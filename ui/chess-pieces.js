@@ -6,7 +6,7 @@ const markerFills = {
   red: "#d65369",
   blue: "#5499e8",
   yellow: "#f2bb43",
-  green: "#58bc82"
+  green: "#59cb96"
 };
 
 // Each profile runs from the left shoulder to the right. The foot closes
