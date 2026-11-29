@@ -270,6 +270,9 @@ export function renderMatch(content, { title, fourPlayer }) {
     if (!boardAcceptsInput() || review) return;
     const data = match();
     const planning = data.state.turn !== data.side;
+    // A click outside a destination choice dismisses the queue. Dragging
+    // still uses the projected position, so a player can chain premoves.
+    if (selected == null && cancelPremoves()) return;
     if (!planning) cancelPremoves();
     if (!planning && selected && currentTargets().some(move => move.to === address)) {
       chooseDestination(selected, address);
@@ -316,7 +319,7 @@ export function renderMatch(content, { title, fourPlayer }) {
 
   function cancelPremoves(lastOnly = false, audible = true) {
     const submitted = premoveInFlight ? 1 : 0;
-    if (premoves.length <= submitted) return;
+    if (premoves.length <= submitted) return false;
     if (lastOnly && premoves.length > 1) premoves.pop();
     else if (submitted) premoves.length = submitted;
     else clearPremoves();
@@ -325,12 +328,16 @@ export function renderMatch(content, { title, fourPlayer }) {
     premoveNotice = "Premove canceled.";
     drawBoard();
     drawStatus();
+    return true;
   }
 
   function cancelPremovesOnClick(event) {
     const path = event.composedPath();
-    if (!path.includes(slot) && !path.includes(dialog) &&
-        !event.target.closest("[data-premove-control], .board-history-controls, .move-history-entry")) cancelPremoves(false, false);
+    if (path.includes(dialog) || event.target.closest("[data-premove-control]")) return;
+    if (path.includes(slot) && event.target.closest("button[data-square]")) return;
+    // Controls already play their own cue. A click on blank space gives
+    // the same cancellation cue as a click on the queued piece.
+    cancelPremoves(false, !event.target.closest("button, a[href], summary, input, select, textarea"));
   }
 
   function invalidatePremoves() {
@@ -948,7 +955,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     if (event.key === "Escape" && !dialog.open) cancelPremoves();
   }
   document.addEventListener("keydown", handlePremoveEscape);
-  document.addEventListener("click", cancelPremovesOnClick);
+  document.addEventListener("click", cancelPremovesOnClick, true);
   function clearBoardInput(keepDrag = false, keepPromotion = false) {
     clearSelection();
     if (!keepDrag) dragSource = null;
@@ -1093,7 +1100,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     evaluation.close();
     bestMove.close();
     hint.close();
-    document.removeEventListener("click", cancelPremovesOnClick);
+    document.removeEventListener("click", cancelPremovesOnClick, true);
     document.removeEventListener("keydown", handlePremoveEscape);
     clearBoardInput();
     drag.destroy();

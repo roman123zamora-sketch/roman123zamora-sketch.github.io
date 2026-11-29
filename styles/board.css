@@ -94,8 +94,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
   button.square.selected:hover { box-shadow: inset 0 0 0 2px #2f2f2f, inset 0 0 0 4px #f3f3f3; }
 }
 .chess-piece { display: block; inline-size: 88%; aspect-ratio: 1; user-select: none; }
-.chess-piece svg { display: block; inline-size: 100%; block-size: 100%; filter: drop-shadow(0 1px 1px #13131355); pointer-events: none; }
-.chess-piece .marker-piece { filter: none; }
+.chess-piece svg { display: block; inline-size: 100%; block-size: 100%; pointer-events: none; }
 .square.drag-enabled .chess-piece { cursor: grab; }
 .piece-dragging, .piece-dragging .square, .piece-dragging .chess-piece { cursor: grabbing; }
 .eliminated { filter: grayscale(1); opacity: .64; }
