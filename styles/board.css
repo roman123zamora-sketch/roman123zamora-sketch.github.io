@@ -95,6 +95,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 }
 .chess-piece { display: block; inline-size: 88%; aspect-ratio: 1; user-select: none; }
 .chess-piece svg { display: block; inline-size: 100%; block-size: 100%; filter: drop-shadow(0 1px 1px #13131355); pointer-events: none; }
+.chess-piece .marker-piece { filter: none; }
 .square.drag-enabled .chess-piece { cursor: grab; }
 .piece-dragging, .piece-dragging .square, .piece-dragging .chess-piece { cursor: grabbing; }
 .eliminated { filter: grayscale(1); opacity: .64; }
@@ -109,7 +110,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
   pointer-events: none;
   opacity: .92;
 }
-.square > .check-marker {
+.square > :is(.check-marker, .premove-marker) {
   position: absolute;
   inset: .08rem .12rem auto auto;
   color: #fff1f3;
@@ -212,12 +213,14 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 .eval-score[data-side="b"] { background: #1b1b1b; color: #f8f8f8; }
 
 /* Keep the trail inside the square so it can coexist with keyboard focus. */
-.square.premove-trail { outline: 2px dashed #c22946; outline-offset: -3px; }
+.square.premove-trail { outline: 2px dashed #606060; outline-offset: -3px; }
 button.square.premove-trail:focus-visible {
   outline-color: var(--square-focus);
   box-shadow: inset 0 0 0 4px #4d4d4d;
 }
 .square > .premove-marker {
+  color: #fff;
+  background: #4a4a4a;
   max-inline-size: calc(100% - .25rem);
   overflow: hidden;
   text-overflow: ellipsis;

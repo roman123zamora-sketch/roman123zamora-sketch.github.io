@@ -7,7 +7,7 @@ import { board } from "./chessboard.js";
 import { getTheme } from "./board-themes.js";
 import { createChessPiece, pieceName, showPromotionChoices } from "./chess-pieces.js";
 import { premoveIntent, projectPremoves } from "../game/premove-preview.js";
-import { action, playManualStepSound, playPickUpSound, playSound, serverNow, session, subscribe, unlockSound } from "../game/session.js";
+import { action, playManualStepSound, playSound, serverNow, session, subscribe, unlockSound } from "../game/session.js";
 
 const displayedResults = new WeakSet();
 
@@ -279,7 +279,6 @@ export function renderMatch(content, { title, fourPlayer }) {
       dropped = null;
       if (selected === address) clearSelection();
       else {
-        playPickUpSound();
         if (planning) selected = address;
         else requestTargets(address);
       }
@@ -315,14 +314,14 @@ export function renderMatch(content, { title, fourPlayer }) {
     return hadMoves;
   }
 
-  function cancelPremoves(lastOnly = false) {
+  function cancelPremoves(lastOnly = false, audible = true) {
     const submitted = premoveInFlight ? 1 : 0;
     if (premoves.length <= submitted) return;
     if (lastOnly && premoves.length > 1) premoves.pop();
     else if (submitted) premoves.length = submitted;
     else clearPremoves();
     clearSelection();
-    playSound("release");
+    if (audible) playSound("release");
     premoveNotice = "Premove canceled.";
     drawBoard();
     drawStatus();
@@ -331,7 +330,7 @@ export function renderMatch(content, { title, fourPlayer }) {
   function cancelPremovesOnClick(event) {
     const path = event.composedPath();
     if (!path.includes(slot) && !path.includes(dialog) &&
-        !event.target.closest("[data-premove-control], .board-history-controls, .move-history-entry")) cancelPremoves();
+        !event.target.closest("[data-premove-control], .board-history-controls, .move-history-entry")) cancelPremoves(false, false);
   }
 
   function invalidatePremoves() {
@@ -930,7 +929,6 @@ export function renderMatch(content, { title, fourPlayer }) {
     begin(from) {
       if (!boardAcceptsInput()) return false;
       dragSource = from;
-      playPickUpSound();
       dropped = null;
       if (match().state.turn === match().side) {
         clearPremoves();
@@ -940,8 +938,7 @@ export function renderMatch(content, { title, fourPlayer }) {
       drawBoard();
       return true;
     },
-    end(returned) {
-      if (returned) playSound("reseat");
+    end() {
       dragSource = null;
       drawBoard();
     },

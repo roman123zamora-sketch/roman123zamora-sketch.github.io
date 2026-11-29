@@ -1,6 +1,6 @@
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
-import { accountStorageKey, playPositionMove, playPickUpSound, playSound, readSetting, writeSetting } from "../game/session.js";
+import { accountStorageKey, playPositionMove, playSound, readSetting, writeSetting } from "../game/session.js";
 import { getTheme } from "../ui/board-themes.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
@@ -196,9 +196,7 @@ export default function learn(content) {
       const to = nextFrame.move.to;
       const cell = square => slot.querySelector(`.square[aria-label^="${square},"]`);
       const origin = cell(from)?.getBoundingClientRect();
-      const timing = playPositionMove(nextFrame.move, frame.state);
-      if (nextFrame.state.status === "checkmate") playSound("mate", timing + .13);
-      else if (nextFrame.state.status === "check") playSound("check", timing + .036);
+      playPositionMove(nextFrame.move, frame.state, nextFrame.state);
       frame = nextFrame;
       selected = undefined;
       render();
@@ -285,7 +283,6 @@ export default function learn(content) {
       if (selected && selected !== square && choose(selected, square)) return;
       if (frame.state.board[square]?.[0] === frame.state.turn) {
         selected = square;
-        playPickUpSound();
         render();
       }
     }

@@ -19,7 +19,6 @@ let replayId = 0;
 let sound = readSetting(settings) !== "off";
 let audio;
 let audioOutput;
-let terminalCue;
 let worker;
 let ready = false;
 const pending = [];
@@ -133,7 +132,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     const prior = session.match;
     if (prior?.matchId !== data.matchId) {
       session.result = null;
-      terminalCue = undefined;
+      resultSoundMatch = undefined;
     }
     if (prior?.matchId !== data.matchId || prior?.revision !== data.revision || data.revision == null) {
       session.legal = null;
@@ -144,18 +143,11 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     if (prior?.matchId !== data.matchId && !moves.length) playSound("setup");
     if (prior?.matchId === data.matchId && moves.length > Object.values(prior.state.history).length) {
       const move = moves.at(-1);
-
-      const landing = playMoveSound(move);
-      const fourMate = Object.entries(data.state.eliminationReason ?? {}).some(([side, reason]) =>
+      const state = data.state;
+      const elimination = Object.entries(state.eliminationReason ?? {}).find(([side, reason]) =>
         reason === "Checkmate" && prior.state.eliminationReason?.[side] !== reason);
-      const terminal = data.state.terminal || ["checkmate", "stalemate", "draw"].includes(data.state.status);
-      if (terminal || fourMate) {
-        if (fourMate && !terminal) playSound("mate", Math.max(0, landing + .044));
-        terminalCue = { matchId: data.matchId, until: performance.now() + (landing + (move.promotion ? .061 : .044)) * 1000 };
-      } else if (data.state.status === "check" || (!data.state.terminal &&
-          Object.values(data.state.checkedColors ?? {}).some(side => side !== move.color))) {
-        playSound("check", Math.max(0, landing + .036));
-      }
+      if (state.terminal || elimination?.[0] === data.side) resultSoundMatch = data.matchId;
+      playSound(moveCue(move, state, elimination ? "mate" : undefined));
     }
     if (prior?.matchId === data.matchId && moves.length < Object.values(prior.state.history).length) playSound("lift");
     session.match = data;
@@ -170,11 +162,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.result = data;
     if (data.matchId !== resultSoundMatch && data.matchId === session.match?.matchId && data.result !== "aborted") {
       resultSoundMatch = data.matchId;
-      const immediate = ["Resignation", "Timeout"].includes(data.reason);
-      const delay = !immediate && terminalCue?.matchId === data.matchId
-        ? Math.max(0, (terminalCue.until - performance.now()) / 1000) : 0;
-      const cue = data.result === "win" ? "win" : data.result === "loss" ? "loss" : "draw";
-      playSound(cue, delay);
+      playSound(data.result === "draw" ? "draw" : "ending");
     }
   }
   if (kind === "inviteRoom") {
@@ -480,7 +468,6 @@ if (typeof window !== "undefined") {
 let placementVariation = 0;
 const fallbackSounds = new Map();
 const audioBuffers = new WeakMap();
-const pendingSounds = new Set();
 const playingSounds = new Set();
 
 function playFallback(sample) {
@@ -499,19 +486,12 @@ function playFallback(sample) {
   return player.play();
 }
 
-export function playSound(name, delay = 0) {
+export function playSound(name) {
   const sample = plasticSample(name, name === "move" ? placementVariation++ : 0);
-  if (!sound) return sample.duration;
+  if (!sound) return;
   if (audio?.state !== "running") {
-    if (!delay) playFallback(sample).catch(() => {});
-    else {
-      const timer = setTimeout(() => {
-        pendingSounds.delete(timer);
-        if (sound) playFallback(sample).catch(() => {});
-      }, delay * 1000);
-      pendingSounds.add(timer);
-    }
-    return sample.duration;
+    playFallback(sample).catch(() => {});
+    return;
   }
   let buffer = audioBuffers.get(sample);
   if (!buffer) {
@@ -522,10 +502,9 @@ export function playSound(name, delay = 0) {
   const source = audio.createBufferSource();
   source.buffer = buffer;
   source.connect(audioOutput);
-  source.start(audio.currentTime + delay);
+  source.start();
   playingSounds.add(source);
   source.onended = () => playingSounds.delete(source);
-  return sample.duration;
 }
 
 function placementCue(move) {
@@ -535,8 +514,14 @@ function placementCue(move) {
   return capture ? "capture" : "move";
 }
 
-function playMoveSound(move) {
-  return playSound(placementCue(move));
+function moveCue(move, after, completion) {
+  if (after?.status === "checkmate") return "mate";
+  if (after?.status === "draw" || after?.status === "stalemate") return "draw";
+  if (after?.terminal) return "ending";
+  if (completion) return completion;
+  if (after?.status === "check" ||
+      Object.values(after?.checkedColors ?? {}).some(side => side !== move.color)) return "check";
+  return placementCue(move);
 }
 
 export function playManualStepSound(move, backwards) {
@@ -546,23 +531,17 @@ export function playManualStepSound(move, backwards) {
   playSound(backwards ? "lift" : placementCue(move ?? {}));
 }
 
-export function playPickUpSound() {
-  return playSound("lift");
-}
-
-export function playPositionMove(move, position) {
-  if (!move || !position?.board) return playSound("move");
-  return playMoveSound({ ...move, captured: position.board[move.to] });
+export function playPositionMove(move, before, after, completion) {
+  if (!move) return;
+  playSound(moveCue({ ...move, captured: before?.board?.[move.to] }, after, completion));
 }
 
 export function soundEnabled() { return sound; }
 export function toggleSound() {
   if (sound) {
     for (const player of fallbackSounds.values()) player.pause();
-    for (const timer of pendingSounds) clearTimeout(timer);
-    pendingSounds.clear();
     for (const source of playingSounds) source.stop();
-    unlockSound("toggle-off");
+    playSound("toggle-off");
     sound = false;
   } else {
     sound = true;

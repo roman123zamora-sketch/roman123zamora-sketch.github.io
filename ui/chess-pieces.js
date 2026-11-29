@@ -1,8 +1,6 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 const palettes = {
-  white: ["#ffffff", "#f1f0ed", "#aeadaa", "#545452", "#ffffff"],
-  black: ["#737373", "#353535", "#151515", "#111111", "#d0d0d0"],
   red: ["#ffd0c5", "#e17469", "#922c36", "#5b222a", "#ffdfd0"],
   blue: ["#c2e6ff", "#5c96dd", "#284f86", "#163454", "#dbf2ff"],
   yellow: ["#fff6c4", "#eabd55", "#a46c20", "#684418", "#fff6cd"],
@@ -72,92 +70,56 @@ const pedestal = `<path d="M28 62h24c2 0 3 1.2 3 3v3H25v-3c0-1.8 1-3 3-3Z" fill=
       <path d="M26 67h28c2.3 0 3.8 1.6 3.8 3.7v1.1c0 1.7-1.3 2.7-3 2.7H25.2
         c-1.7 0-3-1-3-2.7v-1.1c0-2.1 1.5-3.7 3.8-3.7Z" fill="BEVEL"/>`;
 
-// Monochrome silhouettes share a 74-unit baseline and a shallow turned foot.
-const classicProfiles = {
+// The standard set shares a flat baseline at y=72. Each silhouette is one closed path.
+const markerShapes = {
   p: {
-    foot: 17,
-    body: `<path d="M25 65C30 60 35 54 36 47L36.5 42H43.5L44 47C45 54 50 60 55 65Z"/>
-      <circle cx="40" cy="34" r="10"/>`,
-    light: "M33 33Q34 27 40 27 M33 58Q36 54 37 50",
-    inset: "M37.1 47Q40 48.8 42.9 47",
-    engraving: "M29 62.5Q40 64.5 51 62.5"
+    outline: "M25 72Q23 72 23 70V66Q23 63 26 63H28C33 59 35 53 35.5 49C32.2 47.8 30 44.5 30 41A10 10 0 0 1 50 41C50 44.5 47.8 47.8 44.5 49C45 53 47 59 52 63H54Q57 63 57 66V70Q57 72 55 72Z"
   },
   r: {
-    foot: 24,
-    body: `<path d="M19 65L22 59L26 55V37L20 32V19H29V26H35V19H45V26H51V19H60V32L54 37V55L58 59L61 65Z"/>`,
-    surface: `<path d="M21 31H59L54 36H26Z M24 58H56L61 64H19Z M49 38H53V55H49Z" fill="BEVEL" stroke="none"/>`,
-    light: "M22 21H27 M37 21H43 M53 21H58 M25 32H53 M29 39V53",
-    inset: "M27 37H53 M24 58H56",
-    engraving: "M32 39V52 M22 62H57"
+    outline: "M17 72Q15 72 15 70V66Q15 63 18 63H21L25 58L26 42L20 37V24Q20 23 21 23H29V31H36V23H44V31H51V23H59Q60 23 60 24V37L54 42L55 58L59 63H62Q65 63 65 66V70Q65 72 63 72Z",
+    mark: "M26 37H54"
   },
   n: {
-    foot: 22,
-    body: `<path d="M21 65C24 58 34 55 40 47C44 42 45 37 45 33C41 38 35 40 30 41L23 47Q19 50 15 47L11 44Q8 41 12 37L23 27C27 19 32 17 37 16L39 8Q40 6 42 8L48 15C59 19 65 28 65 39C65 49 60 57 57 65Z"/>`,
-    surface: `<path d="M47 17C57 22 61 31 60 40C59 49 55 57 52 64H46C53 54 56 45 55 37C55 28 51 22 47 17Z" fill="BEVEL" stroke="none"/>
-      <path d="M29 26Q32 23 36 26Q33 29.5 29 26Z M14.5 41Q16 38.5 19.5 39.7Q18 42.4 14.5 41Z" fill="EYE" stroke="none"/>`,
-    light: "M15 36L25 28Q29 21 36 19 M40.5 10L44 15",
-    inset: "M16 45Q20 47 24 43 M39 53Q48 46 49 37",
-    engraving: "M50 25C57 35 57 46 50 57"
+    outline: "M19 72Q17 72 17 70V66Q17 63 20 63H24C27 54 36 51 38 42C34 44 31 45 27 45L22 48Q19 49 16 47L11 43Q9 41 11 39L24 28C28 24 31 23 35 22L36 13Q36 11 38 13L46 21C58 24 64 35 64 46C64 52 62 58 59 63H62Q65 63 65 66V70Q65 72 63 72Z",
+    mark: "M24 40Q30 38 34 35"
   },
   b: {
-    foot: 19,
-    body: `<path d="M23 65C30 62 34 55 35 45H45C46 55 50 62 57 65Z"/>
-      <path d="M40 11C43 16 46 19 48.5 23L37 34L51.75 29C57 39 51 47 40 48C30 48 24 42 26 34C28 26 35 20 40 11Z"/>`,
-    surface: `<path d="M28 41Q40 47 52 41Q49 48 40 49Q31 48 28 41Z" fill="BEVEL"/>`,
-    light: "M30 36Q32 26 39 18 M32 44Q40 47 48 44 M38 34L49 30",
-    inset: "M35 49Q40 51 45 49",
-    ornament: `<path d="M40 61C33 61 28 57 21 57C17 57 13 59 10 62L16 63L13 68C17 66 20 65 23 65C29 65 35 69 40 68C45 69 51 65 57 65C60 65 63 66 67 68L64 63L70 62C67 59 63 57 59 57C52 57 47 61 40 61Z" fill="BEVEL"/>`,
-    folds: `<path d="M16 63C23 59 29 63 34 64M64 63C57 59 51 63 46 64" fill="none" stroke-opacity=".58" stroke-width=".85"/>
-      <path d="M35 62Q40 60.5 45 62L44 67Q40 69 36 67Z" fill="BEVEL"/>`
+    outline: "M22 72Q20 72 20 70V66Q20 63 23 63H26C32 58 35 52 35 46C28 44 25 39 27 33C29 25 35 20 39 13Q40 11 41 13C44 17 47 21 49 25L40 32L52 30C56 38 53 44 45 46C45 52 48 58 54 63H57Q60 63 60 66V70Q60 72 58 72Z"
   },
   q: {
-    foot: 22,
-    body: `<path d="M21 65C27 61 30 54 31 44L17 24Q14 20 17 18Q20 16 23 20L31 31L27 17Q26 13 29 12Q32 11 34 16L38 30L37 13Q37 8 40 8Q43 8 43 13L42 30L46 16Q48 11 51 12Q54 13 53 17L49 31L57 20Q60 16 63 18Q66 20 63 24L49 44C50 54 53 61 59 65Z"/>`,
-    surface: `<path d="M28 39Q40 34 52 39L49 45Q40 41 31 45Z" fill="BEVEL" stroke="none"/>`,
-    light: "M19 20L27 32 M30 15L34 26 M40 11V26 M31 40Q40 37 49 40",
-    inset: "M31 45Q40 42 49 45",
-    engraving: "M28 59Q40 55 52 59"
+    outline: "M16 72Q14 72 14 70V66Q14 63 17 63H21C28 58 31 51 31 43C24 36 20 27 17 18Q15 13 19 12Q22 11 25 15L33 25L36 11Q37 8 40 8Q43 8 44 11L47 25L55 15Q58 11 61 12Q65 13 63 18C60 27 56 36 49 43C49 51 52 58 59 63H63Q66 63 66 66V70Q66 72 64 72Z",
+    mark: "M28 36Q40 40 52 36"
   },
   k: {
-    foot: 24,
-    body: `<path d="M36.5 27V17H29Q27 17 27 15V12Q27 10 29 10H36.5V4Q36.5 2 38.5 2H41.5Q43.5 2 43.5 4V10H51Q53 10 53 12V15Q53 17 51 17H43.5V27Z"/>
-      <path d="M19 65C25 61 29 54 30 47C24 43 21 38 22 33C23 25 32 23 40 27C48 23 57 25 58 33C59 38 56 43 50 47C51 54 55 61 61 65Z"/>`,
-    surface: `<path d="M24 39Q32 35 40 40Q48 35 56 39Q54 44 50 47Q40 44 30 47Q26 44 24 39Z" fill="BEVEL" stroke="none"/>`,
-    light: "M30 12H38.5V5 M26 35Q27 29 33 29 M29 40Q35 39 40 42",
-    inset: "M30 47Q40 44 50 47",
-    engraving: "M29 58Q40 54 51 58"
+    outline: "M16 72Q14 72 14 70V66Q14 63 17 63H21C27 58 31 51 31 45C25 41 23 35 26 30C28 26 32 25 36 26V19H28V11H36V4H44V11H52V19H44V26C48 25 52 26 54 30C57 35 55 41 49 45C49 51 53 58 59 63H63Q66 63 66 66V70Q66 72 64 72Z",
+    mark: "M32 42Q40 46 48 42"
   }
 };
 
-function classicPedestal(halfWidth) {
-  const left = 40 - halfWidth;
-  const right = 40 + halfWidth;
-  return { outline: `<path d="M${left + 4} 64H${right - 4}Q${right - 1} 64 ${right - 1} 67
-    L${right} 69V71Q${right} 74 ${right - 3} 74H${left + 3}Q${left} 74 ${left} 71V69
-    L${left + 1} 67Q${left + 1} 64 ${left + 4} 64Z" fill="BEVEL"/>`,
-    rim: `<path d="M${left + 2} 69Q40 70.5 ${right - 2} 69" fill="none" stroke-opacity=".4"/>` };
+function markerArtwork(piece, side, id) {
+  const { outline, mark } = markerShapes[piece];
+  const dark = side === "black";
+  return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
+      aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
+    <path d="${outline}" fill="${dark ? "#000" : "#fff"}" stroke="#000" stroke-width="2.4"/>
+    ${dark ? `<defs><clipPath id="${id}"><path d="${outline}"/></clipPath></defs>
+      <path d="${outline}" fill="none" stroke="#fff" stroke-width="2.4" clip-path="url(#${id})"/>` : ""}
+    ${mark ? `<path d="${mark}" fill="none" stroke="${dark ? "#fff" : "#000"}" stroke-width="${dark ? 2.1 : 1.8}"/>` : ""}
+  </svg>`;
 }
 
 function artwork(piece, side, id) {
+  if (side === "white" || side === "black") return markerArtwork(piece, side, id);
   const [light, fill, shade, edge, detail] = palettes[side];
   const body = id + "-body";
   const bevel = id + "-bevel";
   const shadow = id + "-shadow";
-  const classic = side === "white" || side === "black";
-  const profile = (classic ? classicProfiles : teamProfiles)[piece];
-  const foot = classic ? classicPedestal(profile.foot) : { outline: pedestal, rim: "" };
-  const base = foot.outline.replaceAll("BEVEL", `url(#${bevel})`);
-  const rim = classic ? `M${46 - profile.foot} 66.4H40` : "M26 69.5h16";
-  const ornament = profile.ornament?.replaceAll("BEVEL", `url(#${bevel})`) ?? "";
-  const clip = id + "-contour";
-  const surface = profile.surface?.replaceAll("BEVEL", `url(#${bevel})`)
-    .replaceAll("EYE", side === "white" ? edge : detail) ?? "";
-  const folds = profile.folds?.replaceAll("BEVEL", `url(#${bevel})`) ?? "";
-  const contours = profile.body.replaceAll("BEVEL", `url(#${bevel})`).replaceAll("EYE", side === "white" || side === "yellow" ? edge : detail);
+  const profile = teamProfiles[piece];
+  const base = pedestal.replaceAll("BEVEL", `url(#${bevel})`);
+  const contours = profile.body.replaceAll("BEVEL", `url(#${bevel})`).replaceAll("EYE", side === "yellow" ? edge : detail);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
        preserveAspectRatio="xMidYMid meet" aria-hidden="true" focusable="false">
     <defs>
-      ${classic ? `<clipPath id="${clip}">${profile.body}${base}${ornament}</clipPath>` : ""}
       <radialGradient id="${body}" cx="27%" cy="17%" r="86%">
         <stop stop-color="${light}"/>
         <stop offset=".55" stop-color="${fill}"/>
@@ -173,19 +135,12 @@ function artwork(piece, side, id) {
         <stop offset="1" stop-color="#111111" stop-opacity="0"/>
       </radialGradient>
     </defs>
-    <ellipse cx="40" cy="74.5" rx="${profile.foot ?? 20}" ry="3" fill="url(#${shadow})"/>
-    <g class="piece-finish" fill="url(#${body})" stroke="${edge}" stroke-width="${classic ? 1.15 : 1.25}" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cx="40" cy="74.5" rx="20" ry="3" fill="url(#${shadow})"/>
+    <g class="piece-finish" fill="url(#${body})" stroke="${edge}" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
       ${contours}
-      ${surface ? `<g clip-path="url(#${clip})">${surface}</g>` : ""}
       ${base}
-      ${ornament}
-      <g ${classic ? `clip-path="url(#${clip})"` : ""}>
-        ${foot.rim}
-        ${folds}
-        <path d="${profile.light} ${rim}" fill="none" stroke="${detail}" stroke-opacity=".44" stroke-width="1.45"/>
-        <path d="${profile.inset}" fill="none" stroke="${edge}" stroke-width="${classic ? 1.05 : 1.65}" stroke-opacity=".62"/>
-        ${profile.engraving ? `<path d="${profile.engraving}" fill="none" stroke="${detail}" stroke-width=".9" stroke-opacity=".52"/>` : ""}
-      </g>
+      <path d="${profile.light} M26 69.5h16" fill="none" stroke="${detail}" stroke-opacity=".44" stroke-width="1.45"/>
+      <path d="${profile.inset}" fill="none" stroke="${edge}" stroke-width="1.65" stroke-opacity=".62"/>
     </g>
   </svg>`;
 }

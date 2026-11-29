@@ -96,26 +96,25 @@ document.addEventListener("keydown", event => {
   }
   if (event.isTrusted && !audio.contains(event.target)) unlockSound();
 }, { capture: true });
-let lastFocusCue = -Infinity;
-const themeControl = ".theme-card button[data-board]";
 document.addEventListener("pointerover", event => {
   if (event.pointerType !== "mouse") return;
   const control = event.target.closest(soundControl);
-  if (control && !control.matches(themeControl) && !control.contains(event.relatedTarget)) playSound("hover");
+  if (control && !control.contains(event.relatedTarget)) playSound("hover");
 });
 document.addEventListener("focusin", event => {
   const control = event.target.closest(soundControl);
-  const now = performance.now();
-  if (tabbing && event.isTrusted && control?.matches(":focus-visible") && !control.matches(themeControl) &&
-      now - lastFocusCue >= 100) {
-    lastFocusCue = now;
+  if (tabbing && event.isTrusted && control?.matches(":focus-visible") && !control.contains(event.relatedTarget)) {
     playSound("hover");
   }
 });
 document.addEventListener("click", event => {
   const control = event.target.closest(soundControl);
-  if (!control || control === audio || control.matches(themeControl)) return;
-  if (control.matches("[data-premove-control], [data-step], .move-history-entry, .board-history-controls button, [data-action='undo'], [data-action='start'], [data-action='rematch'], dialog.promotion-dialog:not(.result-dialog) button[value]:not([value=''])")) {
+  if (!control || control === audio) return;
+  // These controls get their cue from the move, result, or history action.
+  if (control.matches(`[data-premove-control], [data-step], .move-history-entry, .board-history-controls button,
+      [data-action="undo"], [data-action="start"], [data-action="rematch"], [data-action="reset"],
+      [data-action="resign"], [data-action="claim"],
+      dialog.promotion-dialog:not(.result-dialog) button[value]:not([value=""])`)) {
     unlockSound();
     return;
   }

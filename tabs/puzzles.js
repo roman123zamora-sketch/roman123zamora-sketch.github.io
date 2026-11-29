@@ -1,7 +1,7 @@
 import { isRatedPuzzle, levelLabel, levelLock, levelOf, levelProgress, levels, solvesToUnlock,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, recommendedLevel, updateRecommendation } from "../game/puzzle-library.js";
 import { loadPractice, migrateLibraryProgress, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
-import { playPositionMove, playPickUpSound, playSound, subscribe } from "../game/session.js";
+import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { getTheme } from "../ui/board-themes.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
@@ -411,7 +411,7 @@ export default function puzzles(content) {
     heartTimer = setTimeout(() => { heartBreak.hidden = true; }, 440);
   }
 
-  function finishPuzzle(active, step, landing) {
+  function finishPuzzle(active, step) {
     const { category, difficulty } = active.puzzle;
     const level = levelOf(difficulty);
     const prior = levelProgress(entries, practice.libraryProgress, level, category);
@@ -447,10 +447,6 @@ export default function puzzles(content) {
         startPuzzle(category, level, { automatic: true });
       }, 1150);
     }
-    if (finished.position.status === "checkmate") {
-      playSound("mate", landing + .13);
-      playSound("solved", landing + .43);
-    } else playSound("solved", landing + .09);
     renderLibrary();
     render();
   }
@@ -499,14 +495,14 @@ export default function puzzles(content) {
     }
     clearTimeout(wrongTimer);
     wrong = null;
-    const landing = playPositionMove(move, currentPosition(active));
+    const finalStep = active.step + 1 === active.puzzle.steps.length;
+    playPositionMove(move, currentPosition(active), step.afterMove ?? step.position, finalStep ? "solved" : undefined);
     active.step++;
     active.hint = 0;
     if (active.step === active.puzzle.steps.length) {
-      finishPuzzle(active, step, landing);
+      finishPuzzle(active, step);
       return;
     }
-    if (step.afterMove?.status === "check") playSound("check", landing + .036);
     outcome = "correct";
     message = "Correct. Find the next move.";
     savePractice(practice);
@@ -515,12 +511,11 @@ export default function puzzles(content) {
       transition = setTimeout(() => {
         animationPosition = null;
         transition = undefined;
-        const replyLanding = playPositionMove(step.response, step.afterMove);
-        if (step.position?.status === "check") playSound("check", replyLanding + .036);
+        playPositionMove(step.response, step.afterMove, step.position);
         render();
       }, 220);
     } else if (step.response) {
-      playPositionMove(step.response, step.afterMove);
+      playPositionMove(step.response, step.afterMove, step.position);
     }
     render();
   }
@@ -546,7 +541,6 @@ export default function puzzles(content) {
     const active = playable();
     const position = currentPosition(active);
     if (position.board[square]?.[0] === active.puzzle.side) {
-      if (selected !== square) playPickUpSound();
       selected = selected === square ? null : square;
       render();
     } else if (selected) choose(selected, square);
@@ -560,7 +554,6 @@ export default function puzzles(content) {
   const drag = bindBoardDrag(slot, {
     begin(from) {
       if (!canMove()) return false;
-      playPickUpSound();
       selected = from;
       slot.querySelector(`[data-square="${from}"]`)?.classList.add("drag-source");
       return true;

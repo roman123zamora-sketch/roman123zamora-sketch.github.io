@@ -116,3 +116,45 @@ local kiwiBoard={
 }
 local kiwi=position(kiwiBoard,{castling={wK=true,wQ=true,bK=true,bQ=true}})
 assert(perft(kiwi,1)==48 and perft(kiwi,2)==2039 and perft(kiwi,3)==97862)
+
+-- A black knight blocks the bishop's ray but cannot move away from its king.
+local bishopPin=position({a1="wK",c4="wB",f7="bN",g8="bK"},{turn="b"})
+assert(not Chess.inCheck(bishopPin,"b") and Chess.public(bishopPin).status=="playing")
+local bishopAttacks=Chess.attacksFrom(bishopPin,"c4")
+assert(table.find(bishopAttacks,"f7") and not table.find(bishopAttacks,"g8"))
+assert(#Chess.legalMoves(bishopPin,"f7")==0)
+assert(table.find(Chess.attacksFrom(bishopPin,"f7"),"e5"))
+local opened=play(position({a1="wK",c4="wB",f7="wN",g8="bK"}),"f7","h6")
+assert(Chess.inCheck(opened,"b") and Chess.public(opened).status=="check")
+
+local interpose=position({a1="wK",c4="wB",d8="bN",g8="bK"},{turn="b"})
+assert(Chess.inCheck(interpose,"b"))
+local blocked=play(interpose,"d8","f7")
+assert(not Chess.inCheck(blocked,"b"))
+
+local rookPin=position({a1="wK",e1="wR",e7="bR",e8="bK"},{turn="b"})
+assert(not legal(rookPin,"e7","d7"))
+assert(not Chess.inCheck(play(rookPin,"e7","e4"),"b"))
+assert(play(rookPin,"e7","e1").board.e1=="bR")
+
+-- A king cannot move into an attack from a pinned piece.
+local pinnedAttack=position({d4="wK",f1="wR",f7="bN",f8="bK"})
+assert(not legal(pinnedAttack,"d4","e5"))
+local doubleCheck=play(position({a1="wK",c4="wB",f7="wR",g8="bK",b8="bR"}),"f7","g7")
+assert(Chess.status(doubleCheck)=="check")
+for _,from in ipairs({"c4","g7"}) do
+ assert(table.find(Chess.attacksFrom(doubleCheck,from),"g8"))
+end
+for _,move in ipairs(Chess.allLegal(doubleCheck)) do assert(move.from=="g8") end
+
+-- Ordinary captures for every piece, including a safe king capture.
+for _,sample in ipairs({
+ {"wP","d4","e5"}, {"wN","d4","f5"}, {"wB","d4","g7"},
+ {"wR","d4","d7"}, {"wQ","d4","a7"}, {"wK","d4","d5"}
+}) do
+ local piece,from,to=table.unpack(sample)
+ local board={a1="wK",h8="bK",[from]=piece,[to]="bP"}
+ if piece=="wK" then board.a1=nil end
+ local capture=play(position(board),from,to)
+ assert(capture.board[to]==piece and capture.board[from]==nil)
+end

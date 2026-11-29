@@ -74,8 +74,12 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
   }
   boardOptions.set(element, options);
   const targets = new Map(options.targets?.map(target => [target.to, target]));
-  const checkedColors = new Set(options.state?.checkedColors ? Object.values(options.state.checkedColors)
-    : options.state?.status === "check" ? [options.state.turn] : []);
+  // A premove or an optimistic move can change the visible attack lines.
+  // Only draw check on the confirmed position that the engine evaluated.
+  const state = options.state;
+  const projected = options.preview?.board && options.preview.board !== state?.board;
+  const checkedColors = new Set(projected ? [] : state?.checkedColors ? Object.values(state.checkedColors)
+    : state?.status === "check" || state?.status === "checkmate" ? [state.turn] : []);
   const last = options.state?.lastMove;
 
   const reverse = options.side === "b";
@@ -142,7 +146,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
       }
       if (checked) {
         square.classList.add("checked");
-        if (!steps) square.append(marker("check-marker", "!"));
+        square.append(marker("check-marker", "!"));
         square.setAttribute("aria-label", square.getAttribute("aria-label") + ", in check");
       }
       if (!corner && !sample) {
@@ -161,7 +165,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
         }
         if (steps) {
           square.classList.add("premove-trail");
-          square.append(marker("check-marker premove-marker", (checked ? "! " : "") + steps.join("·")));
+          square.append(marker("premove-marker", steps.join("·")));
           square.setAttribute("aria-label", square.getAttribute("aria-label") +
             `, queued ${steps.length === 1 ? "move" : "moves"} ${steps.join(", ")}`);
         }
