@@ -107,7 +107,6 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
   left: 0;
   z-index: 4;
   pointer-events: none;
-  opacity: .92;
 }
 .square > :is(.check-marker, .premove-marker) {
   position: absolute;
@@ -227,7 +226,6 @@ button.square.premove-trail:focus-visible {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
-.square.premove-preview:not(.drag-source) .chess-piece { opacity: .82; }
 .premove-controls { justify-content: center; margin-block-start: .45rem; }
 .premove-controls[hidden] { display: none; }
 

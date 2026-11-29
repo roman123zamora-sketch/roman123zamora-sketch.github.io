@@ -73,7 +73,7 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
       return;
     }
     const animation = ghost.animate([
-      { translate: ghost.style.translate, opacity: .92 },
+      { translate: ghost.style.translate, opacity: 1 },
       { translate: `calc(${x}px - 50%) calc(${y}px - 70%)`, opacity: 0 }
     ], { duration: 110, easing: "ease-out" });
     returning = { ghost, animation };

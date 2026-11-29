@@ -1,63 +1,80 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
-const markerColors = {
-  white: { fill: "#fff", ink: "#000" },
-  black: { fill: "#000", ink: "#fff", rim: "#fff", outline: "#000" },
-  red: { fill: "#d64c58", ink: "#270d13", rim: "#ffd1d3" },
-  blue: { fill: "#4f96eb", ink: "#112841", rim: "#d6ecff" },
-  yellow: { fill: "#f4ca4d", ink: "#3e2b0c", rim: "#fff2bc" },
-  green: { fill: "#5db982", ink: "#153623", rim: "#d8f6e2" }
+const markerFills = {
+  white: "#fff",
+  black: "#000",
+  red: "#d65369",
+  blue: "#5499e8",
+  yellow: "#f2bb43",
+  green: "#58bc82"
 };
 
-let nextId = 0;
-
-// All six sides share the same smooth outlines and flat baseline.
+// Each profile runs from the left shoulder to the right. The foot closes
+// the silhouette on the same baseline for every piece.
 const markerShapes = {
   p: {
-    outline: `M25 72Q23 72 23 70V66Q23 63 26 63H27
-      C31 63 34 57 35 51Q35.3 49.5 34 48.5
-      A10 10 0 1 1 46 48.5Q44.7 49.5 45 51C46 57 49 63 53 63H54Q57 63 57 66V70Q57 72 55 72Z`
+    halfFoot: 16,
+    profile: `C33 62 35 54 35 49
+      C35 47.8 34.4 47 33.5 46.2
+      A10.5 10.5 0 1 1 46.5 46.2
+      C45.6 47 45 47.8 45 49
+      C45 54 47 62 51 62`
   },
   r: {
-    outline: `M17 72Q15 72 15 70V66Q15 63 18 63H20Q22 63 24 59L25 43Q25 42 24 41L21 38Q20 37 20 36V24
-      Q20 23 21 23H29V31H36V23H44V31H51V23H59
-      Q60 23 60 24V36Q60 37 59 38L56 41Q55 42 55 43L56 59Q58 63 60 63H62Q65 63 65 66V70Q65 72 63 72Z`,
-    mark: "M26 37H54"
+    halfFoot: 24,
+    profile: `Q25 62 26 55L27 40 22 35V23Q22 22 23 22
+      H29V32H37V22H43V32H51V22H57Q58 22 58 23
+      V35L53 40 54 55Q55 62 59 62`
   },
   n: {
-    outline: `M19 72Q17 72 17 70V66Q17 63 20 63H22C26 63 28 55 33 50Q37 46 38 42C34 44 31 45 28 45
-      Q26 45 24 47Q19 51 15 47L11 43Q9 41 11 39L24 28Q29 23 35 22L36 13Q36 11 38 13L45 20
-      Q46 21 48 21.5C58 25 64 34 64 46C64 52 62 58 60 61Q59 63 62 63Q65 63 65 66V70Q65 72 63 72Z`,
-    mark: "M24 40Q30 38 34 35"
+    halfFoot: 23,
+    profile: `C28 62 29 54 34 49Q39 44 40 39
+      C37 42 33 43 28 43L21 47Q18 48.5 15.5 46L11.5 42
+      Q9.5 40 12 37.5L25 25Q29 21 35 20L36 12
+      Q36.4 10.5 38 12L48 20C58 24 63 33 63 44
+      C63 51 61 56 60 59Q59 62 58 62`
   },
   b: {
-    outline: `M22 72Q20 72 20 70V66Q20 63 23 63H25C30 63 34 54 35 48Q35.2 46.5 33.5 45.6
-      C27 42 25 39 27 33C29 25 35 20 39 13Q40 11 41 13C44 17 47 21 49 25L41 31Q40 32 41.5 31.7
-      L51 30Q52 29.8 52.5 31C56 38 53 43 46.5 45.6Q44.8 46.5 45 48C46 54 50 63 55 63H57Q60 63 60 66V70Q60 72 58 72Z`
+    halfFoot: 18,
+    profile: `C31 62 34 54 35 48Q35.4 46 33.5 45
+      C25 41 25 35 28 29C31 23 35.5 17 39 12
+      Q40 10.5 41 12Q45 17 48 22
+      L39 31Q38.3 31.8 39.5 31.6L52.5 27.5
+      C58 36 54 42 46.5 45Q44.6 46 45 48
+      C46 54 49 62 53 62`
   },
   q: {
-    outline: `M16 72Q14 72 14 70V66Q14 63 17 63H20C26 63 31 51 31 45Q31 43 29.5 41.5
-      C23 35 20 27 17 18Q15 13 19 12Q22 11 25 15L33 25L36 11Q37 8 40 8Q43 8 44 11
-      L47 25L55 15Q58 11 61 12Q65 13 63 18C60 27 57 35 50.5 41.5Q49 43 49 45C49 51 54 63 60 63H63Q66 63 66 66V70Q66 72 64 72Z`,
-    mark: "M28 36Q40 40 52 36"
+    halfFoot: 24,
+    profile: `C27 62 31 51 31 44Q31 41 28 38
+      C23 33 19 23 16.5 16Q15.2 12 18.5 11
+      Q22 10 24.5 14L32.5 24 36 11Q37 7 40 7
+      Q43 7 44 11L47.5 24 55.5 14
+      Q58 10 61.5 11Q64.8 12 63.5 16
+      C61 23 57 33 52 38Q49 41 49 44C49 51 53 62 59 62`,
+    mark: "M29 34Q40 38 51 34"
   },
   k: {
-    outline: `M16 72Q14 72 14 70V66Q14 63 17 63H20C26 63 30.5 53 31 47Q31.2 45.5 29.5 44C24 40 23 35 26 30
-      C28 26 32 25 36 26V19H28V11H36V4H44V11H52V19H44V26
-      C48 25 52 26 54 30C57 35 56 40 50.5 44Q48.8 45.5 49 47C49.5 53 54 63 60 63H63Q66 63 66 66V70Q66 72 64 72Z`,
-    mark: "M32 42Q40 46 48 42"
+    halfFoot: 24,
+    profile: `C26 62 31 53 31 48Q31 45 28.5 42.5
+      C23 37 23 30 28 27Q31.5 24.5 36 26
+      V18H27V11H36V4.5H44V11H53V18H44V26
+      Q48.5 24.5 52 27C57 30 57 37 51.5 42.5
+      Q49 45 49 48C49 53 54 62 59 62`
   }
 };
 
-function markerArtwork(piece, side, id) {
-  const { outline, mark } = markerShapes[piece];
-  const { fill, ink, rim, outline: stroke = ink } = markerColors[side];
+function markerArtwork(piece, side) {
+  const { halfFoot, profile, mark } = markerShapes[piece];
+  const left = 40 - halfFoot;
+  const right = 40 + halfFoot;
+  const outline = `M${left + 5} 62${profile}
+    Q${right} 62 ${right} 67V69Q${right} 72 ${right - 3} 72
+    H${left + 3}Q${left} 72 ${left} 69V67Q${left} 62 ${left + 5} 62Z`;
+  const ink = side === "black" ? "#b9b9bb" : "#202124";
   return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"
-      aria-hidden="true" focusable="false" stroke-linecap="round" stroke-linejoin="round">
-    <path d="${outline}" fill="${fill}" stroke="${stroke}" stroke-width="2.4"/>
-    ${rim ? `<defs><clipPath id="${id}"><path d="${outline}"/></clipPath></defs>
-      <path d="${outline}" fill="none" stroke="${rim}" stroke-width="2.2" clip-path="url(#${id})"/>` : ""}
-    ${mark ? `<path d="${mark}" fill="none" stroke="${ink}" stroke-width="${side === "black" ? 2.1 : 1.8}"/>` : ""}
+      aria-hidden="true" focusable="false" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
+    <path d="${outline}" fill="${markerFills[side]}" stroke-width="3.4"/>
+    ${mark ? `<path d="${mark}" fill="none" stroke-width="2.2"/>` : ""}
   </svg>`;
 }
 
@@ -68,8 +85,7 @@ export function createChessPiece(type, side, theme = "classic") {
   wrapper.dataset.pieceSide = side;
   wrapper.dataset.art = `${piece}-${side}`;
   wrapper.dataset.artTheme = theme;
-  const id = `piece-${++nextId}`;
-  wrapper.innerHTML = markerArtwork(piece, side, id);
+  wrapper.innerHTML = markerArtwork(piece, side);
   return wrapper;
 }
 
