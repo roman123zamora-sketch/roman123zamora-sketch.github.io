@@ -245,3 +245,25 @@ nav a[aria-current] {
   .header-actions { gap: .25rem; }
   .header-actions button { padding-inline: .45rem; font-size: .8rem; }
 }
+
+nav a { touch-action: pinch-zoom; position: relative; }
+nav.reordering-tabs, nav.reordering-tabs a { cursor: grabbing; user-select: none; }
+nav a.tab-dragging { opacity: .45; }
+nav a:is(.drop-before, .drop-after)::after {
+  content: "";
+  position: absolute;
+  inset-block: .25rem;
+  inline-size: 2px;
+  background: var(--ice);
+  border-radius: 2px;
+}
+nav a.drop-before::after { inset-inline-start: -.2rem; }
+nav a.drop-after::after { inset-inline-end: -.2rem; }
+.nav-order-status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

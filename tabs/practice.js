@@ -1,6 +1,8 @@
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
-import { playSound } from "../game/session.js";
+import { playSound, session } from "../game/session.js";
+import { hasLiveCoaching } from "../game/winning-odds.js";
+import { renderMatch } from "../ui/match-view.js";
 import { dismissExercise, firstAttempts, onPracticeChange, practiceData, recordPracticeActivity, restartPendingReview, resumeReview, reviewOdds, reviewPending, saveFirstAttempt, skills, syncPractice } from "../game/practice.js";
 import { getTheme } from "../ui/board-themes.js";
 import { board } from "../ui/chessboard.js";
@@ -17,9 +19,13 @@ const getExercises = () => Object.values(practiceData().reviews ?? {}).flatMap(e
   .filter(exercise => !practiceData().dismissed?.[exercise.id]).sort((a, b) => b.date - a.date);
 const moveLabel = move => move.from + " → " + move.to + (move.promotion ? " = " + move.promotion : "");
 
-function exerciseBoard(content, exercise, returnToResult) {
-  const back = () => { location.hash = returnToResult ? "#chess/result" : "#practice"; };
+function exerciseBoard(content, exercise, source) {
+  const returnToResult = source === "result" || source === "guided-result";
+  const back = () => {
+    location.hash = source === "guided-result" ? "#practice/guided/result" : returnToResult ? "#chess/result" : "#practice";
+  };
   const [title, goal] = skills[exercise.skill];
+  const goalSkill = exercise.goalSkill ?? exercise.skill;
   content.innerHTML = `<section class="panel practice-exercise">
     <div><h1>${title}</h1><p>${goal}</p><p class="practice-feedback" role="status"></p>
     <div class="action-row"></div></div><div class="board-slot"></div></section>
@@ -47,7 +53,7 @@ function exerciseBoard(content, exercise, returnToResult) {
   let replyButton;
   let tryAgain;
 
-  function showReply(reply, nextState) {
+  function showReply(reply, nextState, follow, followState) {
     replyButton?.remove();
     if (!reply || !nextState) return;
     replyButton = button("Play the reply", () => {
@@ -55,6 +61,16 @@ function exerciseBoard(content, exercise, returnToResult) {
       messages.textContent = `Opponent’s reply: ${moveLabel(reply)}.`;
       replyButton.remove();
       replyButton = undefined;
+      if (follow && followState) {
+        replyButton = button("Play the follow-up", () => {
+          state = followState;
+          messages.textContent = `Follow-up: ${moveLabel(follow)}.`;
+          replyButton.remove();
+          replyButton = undefined;
+          draw();
+        });
+        actions.prepend(replyButton);
+      }
       draw();
     });
     actions.prepend(replyButton);
@@ -78,18 +94,18 @@ function exerciseBoard(content, exercise, returnToResult) {
     messages.textContent = "Checking the move…";
     draw();
     try {
-      const answer = await tools.run("practiceMove", { state: exercise.state, move, skill: exercise.skill });
+      const answer = await tools.run("practiceMove", { state: exercise.state, move, skill: goalSkill });
       if (closed) return;
-      if (!answer || (exercise.skill !== "mate" && !answer.report)) throw new Error("Move verification unavailable");
+      if (!answer || (goalSkill !== "mate" && !answer.report)) throw new Error("Move verification unavailable");
       const report = answer.report;
       const odds = report && reviewOdds(report, exercise.context);
-      if (exercise.skill !== "mate" && (!odds?.best || !odds.played || !Number.isFinite(report.playedGain))) {
+      const material = goalSkill === "tactics" ? report?.playedTacticGain : report?.playedGain;
+      if (goalSkill !== "mate" && (!odds?.best || !odds.played || !Number.isFinite(material))) {
         throw new Error("Incomplete move verification");
       }
-      const pass = exercise.skill === "mate" ? answer.state.status === "checkmate" :
+      const pass = goalSkill === "mate" ? answer.state.status === "checkmate" :
         odds.loss <= .04 &&
-        (exercise.skill !== "loose" || Boolean(report.playedGain >= Math.max(170, (exercise.gain ?? 200) - 70))) &&
-        (exercise.skill !== "safety" || report.playedGain >= -150);
+        (["loose", "tactics"].includes(goalSkill) ? material >= Math.max(170, (exercise.gain ?? 200) - 70) : material >= -150);
       if (activityForGoal().some(entry => entry.kind === "reveal")) {
         recordPracticeActivity(exercise.id, "retry", exercise.goal);
       } else {
@@ -104,7 +120,7 @@ function exerciseBoard(content, exercise, returnToResult) {
       playSound(pass ? "solved" : "wrong");
       messages.textContent = pass ? `Solved on try ${tries}.` :
         report?.reply ? `That line falls short. Consider the reply ${moveLabel(report.reply)}.` :
-          exercise.skill === "mate" ? "That move gives the king a way out or leaves it out of check." :
+          goalSkill === "mate" ? "That move gives the king a way out or leaves it out of check." :
             "That move falls short of the material goal.";
       if (!pass) {
         showReply(report?.reply, answer.replyState);
@@ -159,7 +175,7 @@ function exerciseBoard(content, exercise, returnToResult) {
         loose: "Look for an enemy piece that can be taken safely.",
         mate: "Look for a check and count the king’s escape squares."
       };
-      messages.textContent = ++hints === 1 ? firstHint[exercise.skill] :
+      messages.textContent = ++hints === 1 ? firstHint[goalSkill] ?? goal :
         `Consider the piece on ${exercise.best.from}${exercise.threat ? " and the threat on " + exercise.threat : ""}.`;
     }),
     button("Show solution", async () => {
@@ -167,7 +183,7 @@ function exerciseBoard(content, exercise, returnToResult) {
       busy = true;
       try {
         const answer = await tools.run("practiceMove", {
-          state: exercise.state, move: exercise.best, reply: exercise.bestReply, demonstrate: true
+          state: exercise.state, move: exercise.best, reply: exercise.bestReply, follow: exercise.bestFollow, demonstrate: true
         });
         if (closed || !answer) return;
         state = answer.state;
@@ -175,7 +191,7 @@ function exerciseBoard(content, exercise, returnToResult) {
         tryAgain?.remove();
         tryAgain = undefined;
         messages.textContent = `Solution: ${moveLabel(exercise.best)}.`;
-        showReply(exercise.bestReply, answer.replyState);
+        showReply(exercise.bestReply, answer.replyState, exercise.bestFollow, answer.followState);
         recordPracticeActivity(exercise.id, "reveal", exercise.goal);
       } catch {
         if (!closed) messages.textContent = "The solution couldn’t be loaded.";
@@ -205,30 +221,32 @@ function exerciseBoard(content, exercise, returnToResult) {
 }
 
 export default function practice(content) {
-  const synced = syncPractice({ pull: true });
   const [, id, source] = location.hash.slice(1).split("/");
+  if (id === "guided") return renderMatch(content, { title: "Guided Practice", fourPlayer: false, guided: true });
+  const synced = syncPractice({ pull: true });
   if (id) {
     const find = () => getExercises().find(item => encodeURIComponent(item.id) === id);
     const exercise = find();
-    if (exercise) return exerciseBoard(content, exercise, source === "result");
+    if (exercise) return exerciseBoard(content, exercise, source);
     content.innerHTML = '<section class="panel"><p role="status">Looking for this position…</p><a href="#practice">Back to Practice</a></section>';
     let cleanup;
     let disposed = false;
     synced.then(() => {
       if (disposed) return;
       const cached = find();
-      if (cached) cleanup = exerciseBoard(content, cached, source === "result");
+      if (cached) cleanup = exerciseBoard(content, cached, source);
       else content.querySelector("[role=status]").textContent = "Position unavailable.";
     });
     return () => { disposed = true; cleanup?.(); };
   }
   content.innerHTML = `<section class="panel practice-home"><h1>Practice</h1>
     <div class="practice-grid"><section class="inset"><h2>Retry a mistake</h2><div class="practice-list"></div></section>
-    <section class="inset"><h2>Guided bot game</h2><p>Play untimed with an evaluation bar, hints, and optional retries.</p><a href="#chess/guided">Choose a bot</a></section>
+    <section class="inset"><h2>Guided bot game</h2><p>Play untimed with an evaluation bar, hints, and optional retries.</p><a href="#practice/guided">${hasLiveCoaching(session.match) && !session.result ? "Resume guided game" : "Choose a bot"}</a></section>
     <section class="inset"><h2>Your progress</h2><div class="practice-progress"></div><p class="help practice-save"></p></section></div></section>`;
   const list = content.querySelector(".practice-list");
   const progress = content.querySelector(".practice-progress");
   let generation = 0;
+  const openCategories = new Map();
   async function render() {
     const current = ++generation;
     content.querySelector(".practice-save").textContent = practiceData().pending?.length ?
@@ -252,15 +270,32 @@ export default function practice(content) {
     if (!latest) {
       const link = document.createElement("a"); link.href = "#chess/play"; link.textContent = "Play a bot game"; list.append(link);
     }
-    for (const item of ordered.slice(0, 6)) {
-      const row = document.createElement("div");
-      const text = document.createElement("p");
-      text.textContent = `Move ${Math.floor(item.ply / 2) + 1} against Exalted Bot ${item.level} · ${skills[item.skill][0]}`;
-      const link = document.createElement("a");
-      link.href = "#practice/" + encodeURIComponent(item.id);
-      link.textContent = attempted(item) ? "Practice again" : "Try the position";
-      row.append(text, link, button("Dismiss", () => dismissExercise(item.id)));
-      list.append(row);
+    for (const [skill, [title]] of Object.entries(skills)) {
+      const matches = ordered.filter(item => item.skill === skill);
+      const section = document.createElement("details");
+      section.className = "practice-category";
+      section.open = openCategories.get(skill) ?? (matches.length > 0 && ordered[0]?.skill === skill);
+      section.addEventListener("toggle", () => openCategories.set(skill, section.open));
+      const summary = document.createElement("summary");
+      summary.textContent = `${title} · ${matches.length}`;
+      section.append(summary);
+      if (!matches.length) {
+        const empty = document.createElement("p");
+        empty.className = "help";
+        empty.textContent = "Eligible positions appear after bot games.";
+        section.append(empty);
+      }
+      for (const item of matches) {
+        const row = document.createElement("div");
+        const text = document.createElement("p");
+        text.textContent = `Move ${Math.floor(item.ply / 2) + 1} against Exalted Bot ${item.level}`;
+        const link = document.createElement("a");
+        link.href = "#practice/" + encodeURIComponent(item.id);
+        link.textContent = attempted(item) ? "Practice again" : "Try the position";
+        row.append(text, link, button("Dismiss", () => dismissExercise(item.id)));
+        section.append(row);
+      }
+      list.append(section);
     }
     progress.replaceChildren();
     const activityCount = practiceData().activity?.filter(entry => entry.kind === "retry" && Date.now() - entry.date < 604800000).length;

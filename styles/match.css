@@ -305,3 +305,7 @@
 .practice-exercise { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 38rem); gap: 1rem; justify-content: center; }
 .practice-feedback { min-block-size: 3em; }
 @media (max-width: 48rem) { .practice-exercise { grid-template-columns: minmax(0, 1fr); } }
+
+.practice-category { border-block-start: 1px solid var(--stroke); padding-block: .55rem; }
+.practice-category summary { cursor: pointer; font-weight: 650; }
+.practice-category > div { padding-inline-start: 1rem; }

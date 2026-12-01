@@ -3,9 +3,12 @@ import { createPositionTools } from "./position-tools.js";
 import { classifyMove, winningOdds } from "./winning-odds.js";
 
 export const skills = {
+  mate: ["Mate in one", "Find a move that ends the game with checkmate."],
+  opportunity: ["Capitalize on mistakes", "Take advantage of the opponent’s last move."],
+  tactics: ["Tactics", "Find a short sequence that wins material."],
   safety: ["Piece safety", "Find a move that avoids losing material."],
   loose: ["Loose pieces", "Find a move that wins material against the best reply."],
-  mate: ["Mate in one", "Find a move that ends the game with checkmate."]
+  defense: ["Getting out of check", "Find a legal response to check that avoids losing material."]
 };
 const updates = new EventTarget();
 const jobs = new Set();
@@ -159,14 +162,25 @@ export function reviewBotGame(match, result, retry = false) {
       const seen = new Set();
       for (const { ply, payload } of candidates.slice(0, 10)) {
         const report = await tools.run("reviewMove", { ...payload, deep: true });
-        if (!report?.skill || report.forced || seen.has(report.skill) || (report.skill !== "mate" && reviewOdds(report, context).loss < .05)) continue;
-        seen.add(report.skill);
+        if (!report?.skill || report.forced || (report.skill !== "mate" && reviewOdds(report, context).loss < .05)) continue;
+        let skill = report.skill;
+        if (ply > 0 && (skill === "loose" || skill === "tactics")) {
+          const previous = moves[ply - 1];
+          const counter = { side: previous.color, rating: context.opponent, opponent: context.rating };
+          const opponentReport = await tools.run("reviewMove", {
+            state: frames[ply - 1], move: intent(previous), deep: true, classification: true
+          });
+          if (opponentReport && reviewOdds(opponentReport, counter).loss >= .08) skill = "opportunity";
+        }
+        if (seen.has(skill)) continue;
+        seen.add(skill);
         const { state } = payload;
         const goal = JSON.stringify(await tools.run("practiceKey", { state, skill: report.skill }));
-        exerciseList.push({ id: id + ":" + ply, source: id, goal, state, skill: report.skill, ply,
-          level: game.level, gain: report.bestGain, original: payload.move, best: report.best, reply: report.reply,
-          bestReply: report.bestReply, threat: report.threat, context, date: Date.now() });
-        if (seen.size === Object.keys(skills).length) break;
+        exerciseList.push({ id: id + ":" + ply, source: id, goal, state, skill, goalSkill: report.skill, ply,
+          level: game.level, gain: report.skill === "tactics" ? report.tacticGain : report.bestGain,
+          original: payload.move, best: report.best, reply: report.reply, bestReply: report.bestReply,
+          bestFollow: report.bestFollow, threat: report.threat, context, date: Date.now() });
+        if (exerciseList.length === 3) break;
       }
       update({ status: exerciseList.length ? "ready" : "empty", exercises: exerciseList });
     } catch {

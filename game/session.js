@@ -365,7 +365,7 @@ export async function signIn(mode, credentials) {
 export function accountRequest(path) { return request(path); }
 export async function changeAccount(data) {
   const result = await request("/account", { method:"POST", body:JSON.stringify(data) });
-  if (data.kind === "username") session.account = result;
+  if (data.kind === "username" || data.kind === "tabOrder") session.account = { ...session.account, ...result };
   if (data.kind === "logout") {
     writeSetting(tokenKey, "");
     session.match = null;

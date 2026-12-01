@@ -1,3 +1,4 @@
+import { defaultTabOrder, normalizeTabOrder } from "../game/tab-order.js";
 import { checkName, checkPassword, hashPassword, nameKey, newToken, passwordMatches, publicProfile, rankings, sessionKey } from "./accounts.mjs";
 import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
@@ -128,7 +129,7 @@ async function attachPlayer(account) {
     user.seen = Date.now();
     await dispatch("action", user.id, "resume");
   }
-  return { catalog, account: account.username ? { id: account.id, username: account.username } : null };
+  return { catalog, account: account.username ? { id: account.id, username: account.username, tabOrder: account.tabOrder } : null };
 }
 
 async function jsonBody(request, limit = 32_000) {
@@ -259,7 +260,7 @@ async function serve(request, response) {
       return respond(response, 400, { error: "Invalid practice record." });
     }
     if (kind === "attempt" && (!["solved", "missed"].includes(record.outcome) ||
-        !["safety", "loose", "mate"].includes(record.skill) || typeof record.assisted !== "boolean")) {
+        !["safety", "loose", "mate", "opportunity", "defense", "tactics"].includes(record.skill) || typeof record.assisted !== "boolean")) {
       return respond(response, 400, { error: "Invalid practice attempt." });
     }
     if (kind === "review" && (!["running", "ready", "empty", "failed"].includes(record.status) ||
@@ -288,8 +289,21 @@ async function serve(request, response) {
   }
   if (url.pathname === "/api/account" && request.method === "POST") {
     if (!account?.username) return respond(response, 401, { error: "Please log in." });
-    if (!allowedAttempt(request)) return respond(response, 429, { error: "Too many attempts. Try again in a minute." });
     const input = await jsonBody(request) ?? {};
+    if (!allowedAttempt(request)) return respond(response, 429, { error: "Too many attempts. Try again in a minute." });
+    if (input.kind === "tabOrder") {
+      if (!Array.isArray(input.order) || input.order.length !== defaultTabOrder.length ||
+          new Set(input.order).size !== defaultTabOrder.length || input.order.some(tab => !defaultTabOrder.includes(tab))) {
+        return respond(response, 400, { error: "Invalid tab order." });
+      }
+      return transact(async () => {
+        const previous = account.tabOrder;
+        account.tabOrder = normalizeTabOrder(input.order);
+        try { await persist(); }
+        catch (error) { account.tabOrder = previous; throw error; }
+        return respond(response, 200, { tabOrder: account.tabOrder });
+      });
+    }
     if (input.kind === "logout") {
       await transact(async () => {
         const hash = sessionKey(bearer);

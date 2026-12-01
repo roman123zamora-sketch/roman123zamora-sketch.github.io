@@ -126,18 +126,27 @@ return function(op, time, id, first, second)
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
     local after=engine.apply(state,move)
     local report
-    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true) end
-    local replyState
+    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,false,first.skill=="tactics") end
+    local replyState,followState
     local reply=first.reply or report and report.reply
     if reply then
      for _,response in ipairs(engine.allLegal(after)) do
       if response.from==reply.from and response.to==reply.to and response.promotion==reply.promotion then
-       replyState=engine.public(engine.apply(after,response))
+       local replied=engine.apply(after,response)
+       replyState=engine.public(replied)
+       if first.follow and (replyState.status=="playing" or replyState.status=="check") then
+        for _,follow in ipairs(engine.allLegal(replied)) do
+         if follow.from==first.follow.from and follow.to==first.follow.to and follow.promotion==first.follow.promotion then
+          followState=engine.public(engine.apply(replied,follow))
+          break
+         end
+        end
+       end
        break
       end
      end
     end
-    return {state=engine.public(after),report=report,replyState=replyState}
+    return {state=engine.public(after),report=report,replyState=replyState,followState=followState}
    end
   end
   return nil

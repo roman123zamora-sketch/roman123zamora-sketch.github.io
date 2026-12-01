@@ -4,7 +4,7 @@ import rankings from "../tabs/rankings.js";
 import { changeAccount, returnToWelcome, restoreBotGame } from "../game/session.js";
 import chess from "../tabs/chess.js";
 import fourPlayerChess from "../tabs/four-player-chess.js";
-import inventory from "../tabs/inventory.js";
+import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
 import puzzles from "../tabs/puzzles.js";
@@ -14,7 +14,6 @@ import { reviewBotGame, syncPractice } from "../game/practice.js";
 const pages = new Map([
   ["chess", chess],
   ["4-player-chess", fourPlayerChess],
-  ["inventory", inventory],
   ["profile", profile],
   ["rankings", rankings],
   ["learn", learn],
@@ -23,6 +22,7 @@ const pages = new Map([
 ]);
 const content = document.querySelector("#content");
 const links = document.querySelectorAll("nav a");
+const tabOrder = createTabOrder(document.querySelector("nav"));
 
 let cleanup;
 let focusPage = false;
@@ -43,7 +43,8 @@ function navigate() {
   if (document.body.classList.contains("signed-out")) return;
   const previousBoard = content.querySelector(".aligned-board-area .board-and-eval")?.getBoundingClientRect();
   cleanup?.();
-  const hash = ["#boards", "#shop"].includes(location.hash) ? "inventory" : location.hash.slice(1);
+  if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
+  const hash = location.hash.slice(1);
   const page = ["rankings", "practice"].includes(hash.split("/")[0]) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
   for (const link of links) {
     if (link.hash === "#" + page) {
@@ -135,12 +136,17 @@ subscribe((kind, match) => {
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
+  if (match.botMode === "guided" && match.variant === "chess") {
+    if (!location.hash.startsWith("#practice")) location.hash = "#practice/guided";
+    return;
+  }
   if ((location.hash === "#puzzles" || location.hash.startsWith("#practice")) || (!session.network && !["", "#chess", "#4-player-chess"].includes(location.hash))) return;
   const page = match.variant === "four" ? "#4-player-chess" : "#chess";
   if ((location.hash || "#chess") !== page) location.hash = page;
 });
 window.addEventListener("online", () => syncPractice({ pull: true }));
 function enterGame() {
+  tabOrder.load();
   syncPractice({ pull: true });
   if (!new URL(location.href).searchParams.has("invite")) restoreBotGame();
   document.body.classList.remove("signed-out");

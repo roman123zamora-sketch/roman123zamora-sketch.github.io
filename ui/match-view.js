@@ -31,7 +31,7 @@ function boardFrame({ board, turn, lastMove, status, checkedColors, eliminated, 
   return { board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis };
 }
 
-export function renderMatch(content, { title, fourPlayer }) {
+export function renderMatch(content, { title, fourPlayer, guided = false }) {
   const colors = fourPlayer ? ["R", "B", "Y", "G"] : ["w", "b"];
   const variant = fourPlayer ? "four" : "chess";
   let selected;
@@ -41,9 +41,7 @@ export function renderMatch(content, { title, fourPlayer }) {
   let premoveInFlight;
   let premoveNotice = "";
   let promotion;
-  const guidedEntry = !fourPlayer && location.hash === "#chess/guided";
-  let setup = guidedEntry || (!fourPlayer && location.hash === "#chess/play");
-  let botSetting = guidedEntry ? "guided" : "play";
+  let setup = guided || (!fourPlayer && location.hash === "#chess/play");
   let offerRetries = true;
   let retryRevision;
   let grade;
@@ -80,6 +78,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     <div class="match${fourPlayer ? "" : " standard-board-layout"}">
       <aside class="panel setup">
         <h1>${title}</h1>
+        ${guided ? '<p><a href="#practice">Back to Practice</a></p>' : ""}
         <div class="match-controls"></div>
         <div class="divider"></div>
         <h2>Your ratings</h2>
@@ -197,7 +196,7 @@ export function renderMatch(content, { title, fourPlayer }) {
       stored?.status === "failed" ? "Game review couldn’t finish." :
       stored?.status === "empty" ? "No practice position found in this game." : "";
     button.onclick = () => {
-      if (exercise) location.hash = "#practice/" + encodeURIComponent(exercise.id) + "/result";
+      if (exercise) location.hash = "#practice/" + encodeURIComponent(exercise.id) + (guided ? "/guided-result" : "/result");
       else if (id) resumeReview(id);
     };
   }
@@ -229,8 +228,8 @@ export function renderMatch(content, { title, fourPlayer }) {
     output.hidden = false;
     output.textContent = "Move grade unavailable.";
   });
-  const match = () => session.match?.variant === variant ? session.match : null;
-  const lobby = () => session.invite?.variant === variant ? session.invite : null;
+  const match = () => session.match?.variant === variant && hasLiveCoaching(session.match) === guided ? session.match : null;
+  const lobby = () => !guided && session.invite?.variant === variant ? session.invite : null;
   const result = () => match()?.matchId === session.result?.matchId ? session.result : null;
   const currentTargets = () => {
     if (!targetsReady()) return [];
@@ -595,7 +594,7 @@ export function renderMatch(content, { title, fourPlayer }) {
 
   function drawResult() {
     const outcome = result();
-    if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && location.hash !== "#chess/result")) return;
+    if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && !(location.hash === "#chess/result" || location.hash === "#practice/guided/result"))) return;
     displayedResults.add(outcome);
     shownResult = outcome.matchId;
     const labels = { win: "Victory", loss: "Loss", draw: outcome.reason === "Stalemate" ? "Stalemate" : "Draw" };
@@ -842,7 +841,7 @@ export function renderMatch(content, { title, fourPlayer }) {
             `<option value="${rating}"${rating === preferences[side] ? " selected" : ""}>${rating}</option>`).join("")}
         </select>
       </label>`).join("");
-    const botMode = setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
+    const botMode = guided || setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
     const timeLocked = !!(otherMatch || active() || creatingInvite || queued || session.queue);
     const displayedControl = active() && data?.baseSeconds
       ? `${data.baseSeconds / 60} | ${data.increment}`
@@ -873,7 +872,9 @@ export function renderMatch(content, { title, fourPlayer }) {
       return;
     }
     controls.innerHTML = timeControls + (otherMatch
-      ? '<p class="help">A match or challenge is open in the other chess tab.</p>'
+      ? hasLiveCoaching(session.match)
+        ? '<p class="help">A guided game is open. <a href="#practice/guided">Return to Guided Practice</a>.</p>'
+        : '<p class="help">A match or challenge is open in another chess tab.</p>'
       : active()
         ? '<div class="action-stack"><button type="button" data-action="leave">Leave match</button></div>'
         : `
@@ -883,16 +884,13 @@ export function renderMatch(content, { title, fourPlayer }) {
               <button type="button" data-action="createInvite"${creatingInvite ? ' disabled aria-busy="true"' : ""}>Challenge</button>
             </div>
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
-          ${setup ? selector : ""}
-          ${setup && !fourPlayer ? `<label>Bot mode <select data-bot-mode>
-            <option value="play"${botSetting === "play" ? " selected" : ""}>Play</option>
-            <option value="guided"${botSetting === "guided" ? " selected" : ""}>Guided Practice</option></select></label>
-            <p class="help">${botSetting === "guided" ? "Evaluation, hints on request, and optional retries." : "Play an untimed game. Practice suggestions can appear afterward."}</p>
-            ${botSetting === "guided" ? `<label><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Offer retries</label>` : ""}` : ""}
-          <button type="button" class="primary" data-action="${setup ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup ? "Start match" : "Play bots"}</button>
-          ${setup && !starting ? '<button type="button" class="help" data-action="cancelSetup">Back to time controls</button>' : ""}`);
+          ${setup || guided ? selector : ""}
+          ${guided ? `<p class="help">Evaluation, hints on request, and optional retries.</p>
+            <label><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Offer retries</label>` : ""}
+          <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup || guided ? "Start match" : "Play bots"}</button>
+          ${setup && !guided && !starting ? '<button type="button" class="help" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
-    if (session.offer) {
+    if (session.offer && !guided) {
       const panel = document.createElement("div");
       const label = document.createElement("p");
       label.textContent = (session.offer.name || "A player") + (session.offer.kind === "rematchOffer" ? " wants a rematch." : " challenged you.");
@@ -979,7 +977,6 @@ export function renderMatch(content, { title, fourPlayer }) {
       case "setup":
         onlineInfo = false;
         setup = true;
-        botSetting = "play";
         drawControls();
         controls.querySelector("select")?.focus();
         break;
@@ -989,14 +986,14 @@ export function renderMatch(content, { title, fourPlayer }) {
         controls.querySelector('[data-action="setup"]')?.focus();
         break;
       case "start":
-        if (starting || creatingInvite || session.invite || active()) break;
+        if (starting || creatingInvite || session.invite || (session.match && !session.result)) break;
         if (session.queue) action("cancelQueue");
         unlockSound();
         starting = true;
         drawControls();
         action(fourPlayer ? "fourBot" : "bot", fourPlayer
           ? { ratings: { B: preferences.B, Y: preferences.Y, G: preferences.G } }
-          : { rating: preferences.w, botMode: botSetting, offerRetries });
+          : { rating: preferences.w, botMode: guided ? "guided" : "play", offerRetries: guided && offerRetries });
         break;
       case "queue":
         queued = true;
@@ -1063,11 +1060,6 @@ export function renderMatch(content, { title, fourPlayer }) {
   }
 
   function change(event) {
-    if (event.target.matches("[data-bot-mode]")) {
-      botSetting = event.target.value;
-      drawControls();
-      controls.querySelector("[data-bot-mode]")?.focus();
-    }
     if (event.target.matches("[data-offer-retries]")) offerRetries = event.target.checked;
     if (event.target.matches("select[data-rating]")) preferences[event.target.dataset.rating] = event.target.value === "Max" ? "Max" : Number(event.target.value);
   }

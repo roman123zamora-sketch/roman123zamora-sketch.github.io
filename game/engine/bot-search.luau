@@ -485,7 +485,7 @@ local function material(state,side)
  return total
 end
 
-function Bot.reviewMove(engine,state,played,deep,classification)
+function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
  local legal=engine.allLegal(state)
  if #legal<2 then
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
@@ -548,7 +548,8 @@ function Bot.reviewMove(engine,state,played,deep,classification)
   local after=reply and engine.apply(child,reply) or child
   return material(after,state.turn),false,reply,after
  end
- local skill,reply,threat,replyBoard,bestReply
+ local skill,reply,threat,replyBoard,bestReply,bestFollow
+ local tacticGain,playedTacticGain
  local sacrificed=false
  local playedGain,bestGain
  if deep or details.score-actual>=70 then
@@ -559,8 +560,26 @@ function Bot.reviewMove(engine,state,played,deep,classification)
   reply=response; replyBoard=after
   if mate and not playedMate then skill="mate"
   elseif not mate and bestMaterial-playedMaterial>=250 then
-   if original-playedMaterial>=250 and bestMaterial>=original-100 and response then skill="safety"; threat=response.to
+   if original-playedMaterial>=250 and bestMaterial>=original-100 and response then skill=engine.inCheck(state,state.turn) and "defense" or "safety"; threat=response.to
    elseif bestMaterial-original>=200 and bestPosition and state.board[best.to] then skill="loose" end
+  end
+  if deep and not classification and not skill and bestResponse and details.score-actual>=100 then
+   local function follow(position)
+    if not position or engine.status(position)~="playing" and engine.status(position)~="check" then
+     return position and material(position,state.turn)-original or 0
+    end
+    local move=Bot.choose(engine,position,1000,{timeMs=45,depth=3,nodes=4000})
+    if not move then return material(position,state.turn)-original end
+    return material(engine.apply(position,move),state.turn)-original,move
+   end
+   tacticGain,bestFollow=follow(bestPosition)
+   playedTacticGain=follow(after)
+   if bestFollow and bestPosition.board[bestFollow.to] and tacticGain>=250
+      and tacticGain-playedTacticGain>=200 and tacticGain-bestGain>=200 then skill="tactics" end
+  end
+  if tacticalGrade and not playedTacticGain then
+   local follow=after and after.turn==state.turn and Bot.choose(engine,after,1000,{timeMs=45,depth=3,nodes=4000})
+   playedTacticGain=follow and material(engine.apply(after,follow),state.turn)-original or playedGain
   end
   sacrificed=playedMaterial-original<=-280 and actual>=70 and details.score-actual<=25
    and response~=nil and response.to==played.to and (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
@@ -568,7 +587,7 @@ function Bot.reviewMove(engine,state,played,deep,classification)
  return {best=best,bestScore=analysisScore(state,details.score,details.depth),
   playedScore=analysisScore(state,actual,details.depth), secondScore=analysisScore(state,second,details.depth),
   skill=skill,reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
-  playedGain=playedGain,bestGain=bestGain,brilliant=sacrificed}
+  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,bestFollow=bestFollow,brilliant=sacrificed}
 end
 
 function Bot.analyze(engine,state,refine)

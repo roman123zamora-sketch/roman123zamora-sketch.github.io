@@ -3,18 +3,18 @@
 Exalted Chess is a browser game for standard and four-player chess. The GitHub
 Pages version runs the original Luau rules and bots in a browser worker. Bot
 matches, profiles, board themes, and replays work locally.
-In bot games, Hint highlights a suggested move on your turn. During an
+In Guided Practice, Hint highlights a suggested move on your turn. During an
 opponent’s turn, click or drag your pieces to queue premoves. Tinted pieces
 show the planned position, and you can keep planning from their new squares.
 Undo the last premove or clear the queue using the controls below the board.
 Each premove is checked against the actual board when your turn starts.
 
-Classic is the shared monochrome board and interface. Inventory previews the board. The profile counts
+Classic is the shared monochrome board and interface. The profile counts
 actual captures, starting at zero once for profiles from the old shop release.
 
 ## Play and Practice
 
-Standard bot games start in Play mode. Guided Practice enables the evaluation
+Chess and 4-Player Chess offer ordinary bot games. The Practice tab hosts Guided Practice with the evaluation
 bar and on-demand hints, with optional retry prompts in untimed games. Practice
 uses completed Standard bot games to find lesson positions. An exercise uses
 a separate board and does not change the completed match. Guest progress is
@@ -37,7 +37,7 @@ styles/
   base.css                     Shared colors, layouts, navigation, and controls
   board.css                    Squares, coordinates, pieces, and move indicators
   match.css                    Match controls, ratings, clocks, and move history
-  collection.css               Inventory, profile, and replay layouts
+  collection.css               Profile and replay layouts
   learn.css                    Course cards, diagrams, and practice controls
 ui/
   site-navigation.js           Tab routing and site-wide event wiring
@@ -48,7 +48,6 @@ ui/
 tabs/
   chess.js                     Standard chess tab
   four-player-chess.js         Four-player chess tab
-  inventory.js                 Classic board preview
   profile.js                   Ratings, match history, and replay controls
   learn.js                     Interactive course and saved progress
   learn-lessons.js             Course modules, positions, and exercises

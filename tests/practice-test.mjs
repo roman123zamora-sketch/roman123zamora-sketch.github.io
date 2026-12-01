@@ -77,3 +77,20 @@ assert.equal(demonstration.replyState.board.d5, "bP");
 const terminal = state({ a1: "wK", h8: "bK" });
 assert.equal(await cmd("practiceMove", { state: terminal, move: { from: "a1", to: "a2" }, demonstrate: true }), null);
 console.log("Solution playback shows the two legal plies and blocks moves in a drawn exercise.");
+
+const fork = state({ a1: "wK", d4: "wN", h6: "bK", d6: "bQ", a7: "bP" });
+const tactic = await cmd("reviewMove", { state: fork, move: { from: "d4", to: "b3" }, deep: true });
+assert.equal(tactic.skill, "tactics");
+assert(tactic.tacticGain >= 250);
+const sequence = await cmd("practiceMove", {
+  state: fork, move: tactic.best, reply: tactic.bestReply, follow: tactic.bestFollow, demonstrate: true
+});
+assert.equal(sequence.followState.board.d6, "wN");
+const scored = await cmd("practiceMove", { state: fork, move: tactic.best, skill: "tactics" });
+assert(scored.report.playedTacticGain >= 250);
+
+const check = state({ e1: "wK", e8: "bR", h8: "bK", c2: "wQ", d2: "wB" });
+const defense = await cmd("reviewMove", { state: check, move: { from: "d2", to: "e3" }, deep: true });
+assert.equal(defense.skill, "defense");
+assert(defense.playedGain <= -300);
+console.log("A quiet opportunity is demonstrated through its tactical follow-up, and material-losing answers to check are classified separately.");
