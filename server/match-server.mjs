@@ -131,12 +131,12 @@ async function attachPlayer(account) {
   return { catalog, account: account.username ? { id: account.id, username: account.username } : null };
 }
 
-async function jsonBody(request) {
+async function jsonBody(request, limit = 32_000) {
   let size = 0;
   const chunks = [];
   for await (const part of request) {
     size += part.length;
-    if (size > 32_000) throw Object.assign(new Error("Request too large"), { status: 413 });
+    if (size > limit) throw Object.assign(new Error("Request too large"), { status: 413 });
     chunks.push(part);
   }
   try { return JSON.parse(Buffer.concat(chunks)); }
@@ -245,6 +245,46 @@ async function serve(request, response) {
       return { ...attached, token: guestToken };
     });
     return result ? respond(response, 200, result) : respond(response, 401, { error: "Please log in." });
+  }
+  if (url.pathname === "/api/practice" && ["GET", "POST"].includes(request.method)) {
+    if (!account?.username) return respond(response, 401, { error: "Please log in." });
+    response.setHeader("Cache-Control", "no-store");
+    if (request.method === "GET") return respond(response, 200, account.practice ?? {});
+    const input = await jsonBody(request, 80_000);
+    if (!input || typeof input !== "object" || !["review", "attempt", "dismiss", "activity"].includes(input.kind)) {
+      return respond(response, 400, { error: "Invalid practice record." });
+    }
+    const { kind, id, record } = input;
+    if (typeof id !== "string" || id.length < 1 || id.length > 4096 || !record || typeof record !== "object") {
+      return respond(response, 400, { error: "Invalid practice record." });
+    }
+    if (kind === "attempt" && (!["solved", "missed"].includes(record.outcome) ||
+        !["safety", "loose", "mate"].includes(record.skill) || typeof record.assisted !== "boolean")) {
+      return respond(response, 400, { error: "Invalid practice attempt." });
+    }
+    if (kind === "review" && (!["running", "ready", "empty", "failed"].includes(record.status) ||
+        !Array.isArray(record.game?.moves) || record.game.moves.length > 500 || (record.exercises?.length ?? 0) > 3)) {
+      return respond(response, 400, { error: "Invalid practice review." });
+    }
+    const result = await transact(async () => {
+      const storage = account.practice ?? {};
+      const field = { review: "reviews", attempt: "attempts", dismiss: "dismissed", activity: "activity" }[kind];
+      const entries = new Map(Object.entries(storage[field] ?? {}));
+      const existing = entries.get(id);
+      const date = Number.isFinite(record.date) ? Math.min(Date.now(), Math.max(0, record.date)) : Date.now();
+      if (kind === "attempt" && existing && existing.date <= date) return existing;
+      if (kind === "review" && existing && existing.status !== "running" && record.status === "running") return existing;
+      const value = { ...record, date };
+      entries.set(id, value);
+      const cap = { reviews: 40, attempts: 400, dismissed: 140, activity: 300 }[field];
+      const previous = account.practice;
+      account.practice = { ...storage, [field]: Object.fromEntries([...entries]
+        .sort((a, b) => b[1].date - a[1].date).slice(0, cap)) };
+      try { await persist(); }
+      catch (error) { account.practice = previous; throw error; }
+      return value;
+    });
+    return respond(response, 200, result);
   }
   if (url.pathname === "/api/account" && request.method === "POST") {
     if (!account?.username) return respond(response, 401, { error: "Please log in." });

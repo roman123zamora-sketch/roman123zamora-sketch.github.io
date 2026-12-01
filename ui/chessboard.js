@@ -1,3 +1,4 @@
+import { moveBadges } from "../game/winning-odds.js";
 import { createChessPiece, pieceName } from "./chess-pieces.js";
 
 const colors = { w: "white", b: "black", R: "red", B: "blue", Y: "yellow", G: "green" };
@@ -108,7 +109,8 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
       const draggable = !corner && options.select && options.canDrag?.(address);
       const dragging = options.dragSource === address;
       const wrong = options.wrong === address;
-      const visual = [art, theme.id, eliminated, checked, steps?.join("·"), Boolean(legalTarget),
+      const grade = piece && options.grade?.square === address ? options.grade.name : null;
+      const visual = [grade, art, theme.id, eliminated, checked, steps?.join("·"), Boolean(legalTarget),
         Boolean(legalTarget?.capture), isSelected, isMarked, isPlanned, isLast, suggestion, draggable, dragging, wrong].join("|");
       if (reuse && squareVisuals.get(square) === visual) continue;
       squareVisuals.set(square, visual);
@@ -143,6 +145,21 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
           square.append(image);
         }
         image.classList.toggle("eliminated", eliminated);
+      }
+      if (grade && moveBadges[grade]) {
+        const [symbol, color] = moveBadges[grade];
+        const badge = marker("classification-marker", symbol);
+        if (grade === "Best Move" || grade === "Excellent") {
+          const path = grade === "Best Move"
+            ? "M4 1h8v2h3v2c0 2-1.5 3.5-4 4.1a5 5 0 0 1-2 1.4V13h3v2H4v-2h3v-2.5a5 5 0 0 1-2-1.4C2.5 8.5 1 7 1 5V3h3zm0 4H3c0 1 .5 1.7 1.3 2.1zM12 5l-.3 2.1C12.5 6.7 13 6 13 5z"
+            : "M1 7h3v8H1zm5 8V7l3-5c1.5-1 2.5 0 2 2l-.5 2H14c1 0 1.2 1 1 2l-1.3 5.5c-.2.9-.8 1.5-1.7 1.5z";
+          badge.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${path}" fill="currentColor"/></svg>` +
+            (grade === "Best Move" ? "<small>1</small>" : "");
+        }
+        badge.dataset.color = color;
+        badge.title = grade;
+        badge.setAttribute("aria-label", grade);
+        square.append(badge);
       }
       if (checked) {
         square.classList.add("checked");

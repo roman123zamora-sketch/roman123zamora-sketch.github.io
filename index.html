@@ -24,32 +24,17 @@
           <linearGradient id="scene-window" x2="0" y2="1">
             <stop style="stop-color:var(--scene-glass, #979797)"/><stop offset="1" style="stop-color:var(--scene-floor, #363636)"/>
           </linearGradient>
-          <linearGradient id="scene-counter" x2=".4" y2="1">
-            <stop style="stop-color:var(--scene-satin, #6e6e6e)"/><stop offset="1" style="stop-color:var(--scene-mid, #383838)"/>
-          </linearGradient>
-          <radialGradient id="scene-contact">
-            <stop style="stop-color:var(--scene-deep, #161616)" stop-opacity=".75"/>
-            <stop offset="1" style="stop-color:var(--scene-deep, #161616)" stop-opacity="0"/>
-          </radialGradient>
         </defs>
         <path fill="url(#scene-room)" d="M0 0h1200v840H0z"/>
-        <path style="fill:var(--scene-shadow, #1b1b1b)" d="M0 448 226 330h731l243 115v122H0z"/>
-        <path fill="url(#scene-window)" style="stroke:var(--scene-shadow, #2e2e2e)" stroke-width="12" d="M9 144h166v312H9zM1025 144h166v312h-166z"/>
-        <path style="fill:var(--scene-mid, #4e4e4e)" opacity=".84" d="M16 420l53-61 30 32 66-39v95H16Zm1017 1 41-52 27 21 42-61 40 55v63h-150Z"/>
-        <path style="stroke:var(--scene-mid, #424242)" stroke-width="7" d="M91 149v308m-76-172h153m939-136v308m-76-172h153"/>
-        <path fill="url(#scene-floor)" d="M0 508 322 452h553l325 56v332H0Z"/>
-        <path style="fill:var(--scene-glass, #8f8f8f)" opacity=".16" d="M20 490 159 469 427 840H38zM1041 469l139 21-18 350H773z"/>
-        <path fill="none" style="stroke:var(--scene-satin, #696969)" opacity=".48" d="M0 642h1200M0 724h1200M0 811h1200M157 840l282-372m598 372L787 468"/>
-        <g fill="none" stroke-linejoin="round">
-          <path d="M0 628 117 605 196 661 196 698M1200 632l-141-29-71 55v41" style="stroke:var(--scene-deep, #161616)" stroke-width="8"/>
-          <path d="M0 622 117 600 201 659v35M1200 625l-141-27-76 57v40" style="stroke:var(--scene-satin, #969696)" stroke-opacity=".4" stroke-width="2"/>
-          <path d="M7 602l108-20 70 44m1000-39-124-16-65 44" style="stroke:var(--scene-edge, #c1c1c1)" stroke-opacity=".09" stroke-width="4"/>
+        <path style="fill:var(--scene-shadow, #1b1b1b)" d="M0 448 226 330h748l226 118v122H0z"/>
+        <g fill="url(#scene-window)" style="stroke:var(--scene-shadow, #2e2e2e)" stroke-width="12">
+          <rect x="9" y="144" width="166" height="312" rx="3"/>
+          <rect x="1025" y="144" width="166" height="312" rx="3"/>
         </g>
-        <ellipse cx="101" cy="782" rx="170" ry="34" fill="url(#scene-contact)"/>
-        <path d="M0 748l137 13 92-45v7l-92 53L0 763Z" style="fill:var(--scene-deep, #161616)" opacity=".55"/>
-        <path fill="url(#scene-counter)" d="M0 703 146 677l83 39-92 51L0 758Z"/>
-        <path style="fill:var(--scene-floor, #3b3b3b)" d="M0 758l137 9 92-51v35l-89 49L0 784Z"/>
-        <path fill="none" style="stroke:var(--scene-edge, #b6b6b6)" opacity=".58" d="m0 704 144-24 78 36-88 47"/>
+        <path style="stroke:var(--scene-mid, #424242)" stroke-width="7" d="M92 150v300M15 285h154M1108 150v300m-77-165h154"/>
+        <path fill="url(#scene-floor)" d="M0 508 322 452h556l322 56v332H0Z"/>
+        <path style="fill:var(--scene-glass, #8f8f8f)" opacity=".16" d="M20 490 159 469 427 840H38zM1041 469l139 21-18 350H773z"/>
+        <path fill="none" style="stroke:var(--scene-satin, #696969)" opacity=".48" d="M0 642h1200M0 724h1200M0 811h1200M157 840l282-372M1043 840 761 468"/>
       </g>
     </svg>
   </div>
@@ -64,6 +49,7 @@
       <a href="#profile">Profile</a>
       <a href="#learn">Learn</a>
       <a href="#puzzles">Puzzles</a>
+      <a href="#practice">Practice</a>
     </nav>
     <div class="header-actions"><button id="audio" type="button" aria-pressed="true">Sound</button><button id="logout" type="button">Log out</button></div>
   </header>

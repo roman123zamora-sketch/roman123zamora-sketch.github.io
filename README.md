@@ -12,6 +12,20 @@ Each premove is checked against the actual board when your turn starts.
 Classic is the shared monochrome board and interface. Inventory previews the board. The profile counts
 actual captures, starting at zero once for profiles from the old shop release.
 
+## Play and Practice
+
+Standard bot games start in Play mode. Guided Practice enables the evaluation
+bar and on-demand hints, with optional retry prompts in untimed games. Practice
+uses completed Standard bot games to find lesson positions. An exercise uses
+a separate board and does not change the completed match. Guest progress is
+stored in the browser. Signed-in progress syncs to the existing account store.
+
+Move classifications compare the estimated win chances of the best move and
+the move played, from the same search root. The evaluation bar shows estimated
+expected score and retains centipawn and mate labels. Winning odds are
+heuristics, with evaluation, rating, color, and time control as inputs. The
+two-side odds model does not grade four-player positions.
+
 ## Project layout
 
 ```text

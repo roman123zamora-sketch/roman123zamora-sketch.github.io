@@ -12,6 +12,24 @@ const guestProgress = new Map();
 let guestMode = false;
 export const accountStorageKey = name => name + (session.account ? ":" + session.account.id : "");
 const profileKey = () => accountStorageKey(legacyProfileKey);
+const savedBotKey = () => accountStorageKey("exalted-active-bot");
+function persistBot(value) {
+  try {
+    if (value) sessionStorage.setItem(savedBotKey(), JSON.stringify(value));
+    else sessionStorage.removeItem(savedBotKey());
+  } catch { /* A disabled session store leaves the current game playable. */ }
+}
+export function restoreBotGame() {
+  if (session.match || session.invite || localGame) return;
+  let saved;
+  try { saved = JSON.parse(sessionStorage.getItem(savedBotKey())); } catch { return; }
+  if (!saved) return;
+  localGame = true;
+  if (!worker && !startLocalWorker()) return;
+  const message = { op: "action", first: "resumeBot", second: saved };
+  if (ready) worker.postMessage(message);
+  else pending.push(message);
+}
 const settings = "exalted-chess-audio";
 const listeners = new Set();
 const replays = new Map();
@@ -151,6 +169,12 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     }
     if (prior?.matchId === data.matchId && moves.length < Object.values(prior.state.history).length) playSound("lift");
     session.match = data;
+    if (fromWorker && data.mode === "bot") {
+      persistBot(data.state.terminal ? null : {
+        startedAt: data.startedAt, rating: data.level, botMode: data.botMode, offerRetries: data.offerRetries,
+        moves: moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
+      });
+    }
     session.invite = null;
     session.notice = "";
     session.queue = null;
@@ -160,6 +184,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.movePending = false;
     session.submittedMove = null;
     session.result = data;
+    if (fromWorker && session.match?.mode === "bot") persistBot(null);
     if (data.matchId !== resultSoundMatch && data.matchId === session.match?.matchId && data.result !== "aborted") {
       resultSoundMatch = data.matchId;
       playSound(data.result === "draw" ? "draw" : "ending");
@@ -245,6 +270,7 @@ export async function enterAsGuest() {
 }
 
 export function returnToWelcome() {
+  persistBot(null);
   try { sessionStorage.removeItem(learnProgressKey); } catch { /* Storage may be disabled. */ }
   location.reload();
 }
@@ -322,6 +348,11 @@ export async function connect() {
   }
 }
 
+export function requestPractice(record) {
+  if (!session.account) return Promise.reject(new Error("Sign in to sync practice."));
+  return request("/practice", record ? { method: "POST", body: JSON.stringify(record) } : {});
+}
+
 export async function signIn(mode, credentials) {
   const result = await request("/" + mode, { method:"POST", body:JSON.stringify(credentials) });
   writeSetting(tokenKey, result.token);
@@ -391,7 +422,7 @@ export function action(first, second) {
   const browserRecord = session.network && first === "deleteHistoryMatch" && second?.id?.startsWith(localHistoryPrefix);
   if (browserRecord) second = { id: second.id.slice(localHistoryPrefix.length) };
   const useWorker = browserRecord || !session.network || (localGame &&
-    ["bot","fourBot","reset","undo","legal","move","claimDraw","resign","rematch","leave"].includes(first));
+    ["bot","fourBot","reset","undo","retryDecision","legal","move","claimDraw","resign","rematch","leave"].includes(first));
   if (!useWorker && localGame && ["queue","queueFour","createInvite","joinInvite"].includes(first) && session.result) {
     localGame = false;
     clearMatch();
@@ -415,6 +446,7 @@ export function action(first, second) {
   session.notice = "";
   if (first === "legal") session.legal = null;
   if (first === "leave" && useWorker) {
+    if (session.match?.mode === "bot") persistBot(null);
     localGame = false;
     clearMatch();
     if (session.network) action("profile");

@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { createRuntime } from "../game/luau-runtime.js";
+import { classifyMove, hasLiveCoaching, winningOdds } from "../game/winning-odds.js";
+
+const cp = value => ({ kind: "cp", value });
+const white = { side: "w" };
+const black = { side: "b" };
+assert(winningOdds(cp(80), white).win > winningOdds(cp(0), white).win);
+assert(winningOdds(cp(80), black).win < winningOdds(cp(0), black).win);
+assert.equal(winningOdds({ kind: "draw" }).expected, .5);
+const probability = winningOdds(cp(0), { rating: 1700, opponent: 1500 });
+assert(Math.abs(probability.expected - .76) < .02);
+assert(Math.abs(probability.win + probability.draw + probability.loss - 1) < 1e-12);
+assert.equal(classifyMove(cp(2400), cp(1400), white), "Excellent");
+assert.equal(classifyMove(cp(0), cp(-300), white), "Blunder");
+assert.equal(classifyMove(cp(0), cp(0), white, { best: true }), "Best Move");
+assert(!hasLiveCoaching({ variant: "chess", mode: "bot" }));
+assert(!hasLiveCoaching({ variant: "four", mode: "fourBot", botMode: "guided" }));
+assert(hasLiveCoaching({ variant: "chess", mode: "bot", botMode: "guided" }));
+
+const run = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"), { cooperativeSearch: true });
+const cmd = (op, payload) => run(op, 1, 1, payload);
+const state = (board, turn = "w") => ({ board, turn, fullmove: 4, halfmove: 0, analysis: { castling: {}, positions: {} } });
+const pin = state({ a1: "wK", c4: "wB", f7: "bN", g8: "bK" }, "b");
+const pinnedMoves = Object.values(await cmd("practicePosition", { state: pin }));
+assert(pinnedMoves.length > 0 && pinnedMoves.every(move => move.from !== "f7"));
+const mate = state({ f6: "wK", f7: "wQ", h8: "bK" });
+const wrong = { from: "f7", to: "e7" };
+const reviewed = await cmd("reviewMove", { state: mate, move: wrong, deep: true });
+assert.equal(reviewed.skill, "mate");
+const solution = await cmd("practiceMove", { state: mate, move: reviewed.best, skill: "mate" });
+assert.equal(solution.state.status, "checkmate");
+const promotion = state({ a1: "wK", h8: "bK", a7: "wP" });
+const options = Object.values(await cmd("practicePosition", { state: promotion }));
+assert.equal(options.filter(move => move.from === "a7" && move.to === "a8").length, 4);
+assert((await cmd("practiceKey", { state: mate, skill: "mate" })));
+await run("join", 1, 1, "Test");
+let events = await run("action", 2, 1, "resumeBot", {
+  startedAt: 0, rating: 200, botMode: "guided", moves: [{ from: "e2", to: "e4" }]
+});
+const match = Object.values(events).find(event => event.kind === "state").data;
+assert.equal(match.botMode, "guided");
+assert.equal(match.state.board.e4, "wP");
+assert.equal(match.state.turn, "b");
+console.log("Winning odds, analysis gates, pinned practice moves, mate grading, promotion, and guided restoration passed.");
+
+await run("action", 3, 1, "leave");
+const line = ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"]
+  .map(code => ({ from: code.slice(0, 2), to: code.slice(2) }));
+events = await run("action", 4, 1, "resumeBot", { rating: 200, botMode: "guided", offerRetries: true, moves: line });
+const live = Object.values(events).find(event => event.kind === "state").data;
+events = await run("action", 5, 1, "move", { from: "a2", to: "a3", matchId: live.matchId, revision: live.revision });
+const offer = Object.values(events).filter(event => event.kind === "state").at(-1).data;
+assert.equal(offer.retry.skill, "mate");
+events = await run("tick", 10, 1);
+assert(!Object.values(events).some(event => event.kind === "state"));
+events = await run("action", 11, 1, "retryDecision", { matchId: live.matchId, revision: offer.revision, retry: true });
+const restored = Object.values(events).filter(event => event.kind === "state").at(-1).data;
+assert.equal(restored.state.board.a2, "wP");
+assert.equal(restored.state.turn, "w");
+assert.equal(Object.values(restored.state.history).length, line.length);
+events = await run("action", 12, 1, "retryDecision", { matchId: live.matchId, revision: offer.revision, retry: false });
+assert(!Object.values(events).some(event => event.kind === "state"));
+console.log("Guided retry holds the bot, restores and versions the previous position, and discards duplicate decisions.");

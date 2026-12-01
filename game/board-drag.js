@@ -3,6 +3,25 @@ import { createChessPiece } from "../ui/chess-pieces.js";
 export function bindBoardDrag(board, { begin, end: finish, drop }) {
   let gesture;
   let returning;
+  let frame = 0;
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+
+  function float(now) {
+    frame = 0;
+    if (!gesture?.ghost) return;
+    const { ghost, targetX, targetY } = gesture;
+    const elapsed = Math.min(40, now - gesture.lastFrame);
+    gesture.lastFrame = now;
+    const dx = targetX - gesture.floatX;
+    const dy = targetY - gesture.floatY;
+    const distance = Math.hypot(dx, dy);
+    const follow = distance < .25 || reducedMotion.matches ? 1 :
+      Math.max(1 - Math.exp(-elapsed / 32), 1 - 34 / distance);
+    gesture.floatX += dx * follow;
+    gesture.floatY += dy * follow;
+    ghost.style.translate = `calc(${gesture.floatX}px - 50%) calc(${gesture.floatY}px - 70%)`;
+    if (follow < 1) frame = requestAnimationFrame(float);
+  }
   let suppressClick = false;
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -13,6 +32,8 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
     if (returning) finish();
     returning = null;
     if (!gesture) return;
+    cancelAnimationFrame(frame);
+    frame = 0;
     const { id, ghost } = gesture;
     gesture = null;
     board.classList.remove("piece-dragging");
@@ -49,9 +70,15 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
       ghost.style.inlineSize = gesture.size + "px";
       document.body.append(ghost);
       gesture.ghost = ghost;
+      gesture.floatX = gesture.x;
+      gesture.floatY = gesture.y;
+      gesture.lastFrame = performance.now() - 16;
       if (!begin(gesture.from)) { clear(); return; }
     }
-    gesture.ghost.style.translate = `calc(${event.clientX}px - 50%) calc(${event.clientY}px - 70%)`;
+    gesture.targetX = event.clientX;
+    gesture.targetY = event.clientY;
+    if (reducedMotion.matches) float(performance.now());
+    else if (!frame) frame = requestAnimationFrame(float);
   }, options);
 
   function end(event) {
@@ -62,12 +89,14 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
       : null;
     if (!ghost || event.type !== "pointerup") { clear(Boolean(ghost)); return; }
 
+    cancelAnimationFrame(frame);
+    frame = 0;
     gesture = null;
     board.classList.remove("piece-dragging");
     if (board.hasPointerCapture(id)) board.releasePointerCapture(id);
     const accepted = destination && board.contains(destination) && drop(from, destination.dataset.square);
     const reseat = !destination || !board.contains(destination) || destination.dataset.square === from;
-    if (accepted || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (accepted || reducedMotion.matches) {
       ghost.remove();
       finish(!accepted && reseat);
       return;

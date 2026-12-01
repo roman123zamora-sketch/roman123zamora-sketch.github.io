@@ -102,6 +102,37 @@ return function(op, time, id, first, second)
  if op == "catalog" then return boardCatalog end
  if op == "puzzle" then return modules.PuzzleSearch.generate(modules.ChessEngine,modules.BotEngine,first) end
  if op == "analysis" or op == "analysisDeep" then return modules.BotEngine.analyze(modules.ChessEngine,first,op=="analysisDeep") end
+ if op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" then
+  local engine=modules.ChessEngine
+  local state=first.state
+  local analysis=state.analysis
+  state.castling=analysis.castling; state.ep=analysis.ep; state.positions=analysis.positions; state.history={}
+  if op=="practiceKey" then
+   local position=engine.positionKey(state)
+   local repeats={}
+   for key,count in pairs(state.positions or {}) do
+    if count>1 then table.insert(repeats,key.."="..count) end
+   end
+   table.sort(repeats)
+   return {position,first.skill,state.halfmove>=90 and state.halfmove or 0,table.concat(repeats,";")}
+  end
+  local legal=engine.allLegal(state)
+  if op=="practicePosition" then
+   local status=engine.status(state)
+   if status=="draw" or status=="checkmate" or status=="stalemate" then legal={} end
+   return legal
+  end
+  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep) end
+  for _,move in ipairs(legal) do
+   if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
+    local after=engine.apply(state,move)
+    local report
+    if first.skill~="mate" then report=modules.BotEngine.reviewMove(engine,state,move,true) end
+    return {state=engine.public(after),report=report}
+   end
+  end
+  return nil
+ end
  if op == "bestMove" then
   local state=first.state
   local engine=first.variant=="four" and modules.FourPlayerEngine or modules.ChessEngine

@@ -47,8 +47,11 @@ const element = Object.assign(fake(), {
 });
 const bar = createEvaluationBar(element);
 const state = { board: whiteAhead, turn: "w", analysis: {} };
-const match = { variant: "chess", mode: "bot", matchId: "one", side: "w", state };
+const match = { variant: "chess", mode: "bot", botMode: "guided", matchId: "one", side: "w", state };
 const tick = () => new Promise(resolve => setImmediate(resolve));
+bar.update({ ...match, botMode: undefined });
+assert(element.hidden);
+assert.equal(workers.length, 0);
 bar.update(match);
 await tick();
 const obsolete = workers[0];

@@ -412,7 +412,7 @@ function Bot.choose(engine,state,rating,options)
   orderMoves(state,moves,best.searchId,search,0)
   local iterationBest, iterationTies
   local alpha=-MATE
-  local collect=profile and profile.sight and #moves>1 and {} or nil
+  local collect=(options.lines or (profile and profile.sight and #moves>1)) and {} or nil
   for _,move in ipairs(moves) do
    local score
    -- Search one point below alpha so an equal score is exact, rather than an upper bound.
@@ -451,7 +451,7 @@ function Bot.choose(engine,state,rating,options)
   if math.abs(alpha)>MATE-1000 then break end
  end
  if search.cancelled then return nil end
- if candidates then
+ if candidates and not options.lines then
   local picked=chooseGameplayCandidate(engine,state,candidates,completedScore,profile,options.random or math.random,standard)
   if picked then best,completedScore=picked.move,picked.score end
  elseif tiedMoves and #tiedMoves>1 then
@@ -461,25 +461,111 @@ function Bot.choose(engine,state,rating,options)
  end
  -- The order key is private; preserve the move contract for all callers.
  return {from=best.from,to=best.to,promotion=best.promotion,special=best.special,rookFrom=best.rookFrom,rookTo=best.rookTo},
-  {depth=completed,nodes=search.nodes,score=completedScore,maxDepth=maxDepth,maxNodes=search.maxNodes}
+  {depth=completed,nodes=search.nodes,score=completedScore,maxDepth=maxDepth,maxNodes=search.maxNodes,lines=options.lines and candidates or nil}
 end
 -- Position analysis is read-only and uses the same scoring as bot play.
 Bot.evaluatePosition=evaluate
 
-function Bot.analyze(engine,state,refine)
+local function analysisScore(state,score,depth)
+ if not score then return nil end
  local sign=state.turn=="w" and 1 or -1
+ if math.abs(score)>MATE-1000 then
+  return {kind="mate",side=score*sign>0 and "w" or "b",moves=math.ceil((MATE-math.abs(score))/2),depth=depth}
+ end
+ return {kind="cp",value=score*sign,depth=depth}
+end
+
+local materialValue={P=100,N=320,B=330,R=500,Q=900}
+local function material(state,side)
+ local total=0
+ for _,piece in pairs(state.board) do
+  local worth=materialValue[string.sub(piece,2,2)] or 0
+  total+=string.sub(piece,1,1)==side and worth or -worth
+ end
+ return total
+end
+
+function Bot.reviewMove(engine,state,played,deep)
+ local legal=engine.allLegal(state)
+ if #legal<2 then
+  if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
+   local _,details=Bot.choose(engine,state,1000,{timeMs=40,depth=3,nodes=3500})
+   local score=details and analysisScore(state,details.score,details.depth)
+   return {best=legal[1],bestScore=score,playedScore=score,forced=true}
+  end
+  return nil
+ end
+ local candidate
+ for _,move in ipairs(legal) do
+  if move.from==played.from and move.to==played.to and move.promotion==played.promotion then candidate=move; break end
+ end
+ if not candidate then return nil end
+ local checks=engine.checkingMoveTester(state)
+ local mating
+ local playedMates=false
+ for _,move in ipairs(legal) do
+  if checks(move) and engine.status(engine.apply(state,move))=="checkmate" then
+   mating=mating or move
+   if move==candidate then playedMates=true end
+  end
+ end
+ if mating then
+  local score={kind="mate",side=state.turn,moves=1}
+  if playedMates then return {best=candidate,bestScore=score,playedScore=score} end
+  local child=engine.apply(state,candidate)
+  return {best=mating,bestScore=score,playedScore=Bot.analyze(engine,child,false),skill="mate"}
+ end
+ local options=deep and {timeMs=240,depth=5,nodes=20000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
+ local best,details=Bot.choose(engine,state,1000,options)
+ if not details or not details.lines or details.depth<2 and math.abs(details.score)<MATE-1000 then return nil end
+ local actual,second
+ for _,line in ipairs(details.lines) do
+  local move=line.move
+  if move.from==played.from and move.to==played.to and move.promotion==played.promotion then actual=line.score end
+  if move.from~=best.from or move.to~=best.to or move.promotion~=best.promotion then second=math.max(second or -MATE,line.score) end
+ end
+ if actual==nil then return nil end
+ local original=material(state,state.turn)
+ local function continuation(move)
+  local child=engine.apply(state,move)
+  local status=engine.status(child)
+  if status=="checkmate" then return original,true,nil,child end
+  if status=="stalemate" or status=="draw" then return material(child,state.turn),false,nil,child end
+  local reply=Bot.choose(engine,child,1000,{timeMs=40,depth=3,nodes=3500})
+  local after=reply and engine.apply(child,reply) or child
+  return material(after,state.turn),false,reply,after
+ end
+ local skill,reply,threat,replyBoard,bestReply
+ local sacrificed=false
+ local playedGain,bestGain
+ if deep or details.score-actual>=70 then
+  local bestMaterial,mate,bestResponse,bestPosition=continuation(best)
+  bestReply=bestResponse
+  local playedMaterial,playedMate,response,after=continuation(candidate)
+  playedGain=playedMaterial-original; bestGain=bestMaterial-original
+  reply=response; replyBoard=after
+  if mate and not playedMate then skill="mate"
+  elseif not mate and bestMaterial-playedMaterial>=250 then
+   if original-playedMaterial>=250 and bestMaterial>=original-100 and response then skill="safety"; threat=response.to
+   elseif bestMaterial-original>=200 and bestPosition and state.board[best.to] then skill="loose" end
+  end
+  sacrificed=playedMaterial-original<=-280 and actual>=70 and details.score-actual<=25
+   and response~=nil and response.to==played.to and (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
+ end
+ return {best=best,bestScore=analysisScore(state,details.score,details.depth),
+  playedScore=analysisScore(state,actual,details.depth), secondScore=analysisScore(state,second,details.depth),
+  skill=skill,reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
+  playedGain=playedGain,bestGain=bestGain,brilliant=sacrificed}
+end
+
+function Bot.analyze(engine,state,refine)
  local status=engine.status(state)
  if status=="checkmate" then
-  return {kind="mate",side=sign==1 and "b" or "w",moves=0,terminal=true}
+  return {kind="mate",side=state.turn=="w" and "b" or "w",moves=0,terminal=true}
  end
  if status=="stalemate" or status=="draw" then return {kind="draw",terminal=true} end
  local budget=refine and {timeMs=700,depth=9,nodes=65000} or {timeMs=115,depth=4,nodes=8000}
  local _,details=Bot.choose(engine,state,1000,budget)
- if not details or not details.score then return nil end
- local score=details.score
- if math.abs(score)>MATE-1000 then
-  return {kind="mate",side=score*sign>0 and "w" or "b",moves=math.ceil((MATE-math.abs(score))/2),depth=details.depth}
- end
- return {kind="cp",value=score*sign,depth=details.depth}
+ return details and analysisScore(state,details.score,details.depth)
 end
 return Bot

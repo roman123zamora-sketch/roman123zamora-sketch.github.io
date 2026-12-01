@@ -1,3 +1,4 @@
+import { hasLiveCoaching, winningOdds } from "../game/winning-odds.js";
 import { createPositionTools } from "../game/position-tools.js";
 
 function terminalScore(state, outcome) {
@@ -25,6 +26,7 @@ export function createEvaluationBar(element) {
   let preview = false;
   let busy = false;
   let scores = new WeakMap();
+  let oddsContext;
 
   function cancel() {
     generation++;
@@ -44,7 +46,7 @@ export function createEvaluationBar(element) {
   function display(score, pendingLabel = "Analyzing position") {
     const mate = score?.kind === "mate";
     const share = mate ? (score.side === "w" ? 100 : 0) :
-      50 + 48 * Math.tanh((score?.value ?? 0) / 410);
+      100 * (winningOdds(score, oddsContext)?.expected ?? .5);
     if (score) white.style.blockSize = share + "%";
     element.setAttribute("aria-busy", String(!score && pendingLabel === "Analyzing position"));
     const format = value => Math.abs(value) < .5 ? "0.00" :
@@ -65,6 +67,15 @@ export function createEvaluationBar(element) {
         label.textContent = format(side === "w" ? score.value : -score.value);
         label.title = `${name} evaluation: ${label.textContent} pawns`;
       }
+      const odds = winningOdds(score, {
+        ...oddsContext, side,
+        rating: side === "w" ? oddsContext?.rating : oddsContext?.opponent,
+        opponent: side === "w" ? oddsContext?.opponent : oddsContext?.rating
+      });
+      if (odds) {
+        const percent = value => Math.round(value * 100) + "%";
+        label.title += ` · Estimated win ${percent(odds.win)}, draw ${percent(odds.draw)}, loss ${percent(odds.loss)}.`;
+      }
       label.setAttribute("aria-label", label.title);
     }
   }
@@ -72,7 +83,7 @@ export function createEvaluationBar(element) {
   return {
     update(match, review, onChange, history = null, { outcome, projected = false } = {}) {
       const state = history ? history.state : review?.positions[review.ply] ?? match?.state;
-      const eligible = Boolean(match?.variant === "chess" && (review || match.mode === "bot"));
+      const eligible = Boolean(match?.variant === "chess" && (review || hasLiveCoaching(match)));
       element.hidden = !eligible;
       if (!eligible) {
         cancel();
@@ -83,6 +94,8 @@ export function createEvaluationBar(element) {
         return;
       }
 
+      oddsContext = { rating: match.ratings?.w ?? 1500, opponent: Number(match.ratings?.b) || 1500,
+        pace: match.baseSeconds < 180 ? "bullet" : match.baseSeconds < 600 ? "blitz" : match.baseSeconds ? "rapid" : "classical" };
       // Orientation is presentation state and can change without a new analysis.
       element.toggleAttribute("data-flipped", match.side === "b");
       meter.classList.toggle("white-on-top", match.side === "b");

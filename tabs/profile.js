@@ -1,3 +1,4 @@
+import { createMoveClassification, describeGrade } from "../ui/move-classification.js";
 import { addAccountControls } from "../ui/account-view.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -143,15 +144,26 @@ export default function profile(content) {
         <button type="button" data-best-move>Show best move</button>
       </div>
       <p class="help best-move-status replay-best-move" role="status"></p>
+      <p class="help replay-classification" role="status"></p>
       <ol class="inset move-list replay-moves" aria-label="Move history"></ol>`;
     panel.querySelector(".return-history").addEventListener("click", () => history(record.id));
     const evaluation = createEvaluationBar(panel.querySelector(".bot-eval"));
     const bestMove = createBestMoveControl(panel.querySelector("[data-best-move]"),
       panel.querySelector(".best-move-status"), draw);
-    closeReplay = () => { evaluation.close(); bestMove.close(); };
+    let grade;
+    const classification = panel.querySelector(".replay-classification");
+    const classifier = createMoveClassification((result, odds) => {
+      grade = result;
+      classification.textContent = describeGrade(result.name, odds);
+      draw();
+    });
+    closeReplay = () => { evaluation.close(); bestMove.close(); classifier.close(); };
     const output = panel.querySelector(".replay-actions output");
     const holder = panel.querySelector(".board-slot");
-    const match = { variant: record.v, side: record.side };
+    const match = { variant: record.v, side: record.side,
+      baseSeconds: ({ bullet: 60, blitz: 180, rapid: 600 })[record.category],
+      ratings: record.botRating ? { [record.side === "w" ? "b" : "w"]: record.botRating } : undefined
+    };
     const buttons = [...panel.querySelectorAll("[data-step]")];
     const turn = panel.querySelector(".replay-turn");
     const moves = Object.values(record.moves).map((move, index) => {
@@ -174,7 +186,7 @@ export default function profile(content) {
       bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v);
       const frame = board(getTheme(), record.v === "four", false, {
         frame: holder.firstElementChild,
-        state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: record.side, bestMove: bestMove.move
+        state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: record.side, bestMove: bestMove.move, grade
       });
       if (frame !== holder.firstElementChild) holder.replaceChildren(frame);
       output.textContent = `Move ${ply} of ${positions.length - 1}`;
@@ -184,7 +196,12 @@ export default function profile(content) {
     }
     function goToPly(next) {
       const target = Math.max(0, Math.min(positions.length - 1, next));
-      if (target !== ply) playManualStepSound(moves[target - 1], target < ply);
+      if (target !== ply) {
+        playManualStepSound(moves[target - 1], target < ply);
+        grade = undefined;
+        classification.textContent = "";
+        classifier.update(positions, moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c })), target, match);
+      }
       ply = target;
       draw();
     }

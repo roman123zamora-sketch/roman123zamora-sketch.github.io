@@ -79,7 +79,16 @@
   border-radius: .35rem;
   font-size: .95rem;
 }
-.captures { grid-column: 1 / -1; display: flex; align-items: center; flex-wrap: wrap; gap: .15rem; }
+.captures {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: .15rem;
+  block-size: 1.3rem;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.captures > * { flex: none; }
 .captures .chess-piece { inline-size: 1.05rem; }
 .capture-score { margin-inline-start: .25rem; color: var(--ice); font-size: .78rem; font-weight: 750; font-variant-numeric: tabular-nums; }
 .move-list { min-block-size: 3rem; max-block-size: 17rem; overflow: auto; margin: 0; padding-inline-start: 1.9rem; font-size: .85rem; }
@@ -271,11 +280,13 @@
 .match-clock { line-height: 1.3; }
 .players li.turn .match-clock { color: var(--text); }
 .match-record .move-list {
+  block-size: calc(5 * 2.3rem + 1.5rem + 6px);
+  max-block-size: none;
   border-color: transparent;
   background: color-mix(in srgb, var(--recess) 72%, transparent);
 }
 .match-record .empty-moves { font-size: .8rem; }
-.match-record .move-list:has(.empty-moves) { min-block-size: auto; }
+
 .match-record .move-list li::marker { color: var(--muted); font-size: .75em; }
 .match-actions :is([data-action="resign"], [data-action="abort"]) {
   background: transparent;
@@ -286,3 +297,11 @@
   padding-inline: .55rem;
 }
 .promotion-dialog:not(.result-dialog) button[value=""] { margin-inline-start: auto; }
+
+.practice-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+.practice-grid p { margin-block: .5rem; }
+.practice-list > div { padding-block: .65rem; border-block-end: 1px solid var(--stroke); }
+.practice-list button { margin-inline-start: .65rem; }
+.practice-exercise { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 38rem); gap: 1rem; justify-content: center; }
+.practice-feedback { min-block-size: 3em; }
+@media (max-width: 48rem) { .practice-exercise { grid-template-columns: minmax(0, 1fr); } }

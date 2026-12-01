@@ -1,13 +1,15 @@
 import { action, connect, soundEnabled, toggleSound, unlockSound, playSound, session, subscribe } from "../game/session.js";
 import { showWelcome } from "./account-view.js";
 import rankings from "../tabs/rankings.js";
-import { changeAccount, returnToWelcome } from "../game/session.js";
+import { changeAccount, returnToWelcome, restoreBotGame } from "../game/session.js";
 import chess from "../tabs/chess.js";
 import fourPlayerChess from "../tabs/four-player-chess.js";
 import inventory from "../tabs/inventory.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
 import puzzles from "../tabs/puzzles.js";
+import practice from "../tabs/practice.js";
+import { reviewBotGame, syncPractice } from "../game/practice.js";
 
 const pages = new Map([
   ["chess", chess],
@@ -16,7 +18,8 @@ const pages = new Map([
   ["profile", profile],
   ["rankings", rankings],
   ["learn", learn],
-  ["puzzles", puzzles]
+  ["puzzles", puzzles],
+  ["practice", practice]
 ]);
 const content = document.querySelector("#content");
 const links = document.querySelectorAll("nav a");
@@ -41,7 +44,7 @@ function navigate() {
   const previousBoard = content.querySelector(".aligned-board-area .board-and-eval")?.getBoundingClientRect();
   cleanup?.();
   const hash = ["#boards", "#shop"].includes(location.hash) ? "inventory" : location.hash.slice(1);
-  const page = hash.startsWith("rankings/") ? "rankings" : pages.has(hash) ? hash : "chess";
+  const page = ["rankings", "practice"].includes(hash.split("/")[0]) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
   for (const link of links) {
     if (link.hash === "#" + page) {
       link.setAttribute("aria-current", "page");
@@ -125,17 +128,21 @@ document.addEventListener("click", event => {
 }, { capture: true });
 let previousMatch;
 subscribe((kind, match) => {
+  if (kind === "result") reviewBotGame(session.match, match);
   if (kind === "inviteRoom") {
     const page = match.variant === "four" ? "#4-player-chess" : "#chess";
     if ((location.hash || "#chess") !== page) location.hash = page;
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
-  if (location.hash === "#puzzles" || (!session.network && !["", "#chess", "#4-player-chess"].includes(location.hash))) return;
+  if ((location.hash === "#puzzles" || location.hash.startsWith("#practice")) || (!session.network && !["", "#chess", "#4-player-chess"].includes(location.hash))) return;
   const page = match.variant === "four" ? "#4-player-chess" : "#chess";
   if ((location.hash || "#chess") !== page) location.hash = page;
 });
+window.addEventListener("online", () => syncPractice({ pull: true }));
 function enterGame() {
+  syncPractice({ pull: true });
+  if (!new URL(location.href).searchParams.has("invite")) restoreBotGame();
   document.body.classList.remove("signed-out");
   document.querySelector("#logout").textContent = session.account ? "Log out" : "Log In";
   navigate();
