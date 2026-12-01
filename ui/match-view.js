@@ -263,7 +263,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
 
   function boardAcceptsInput(forPremove = false) {
     const data = match();
-    return active() && !pacingDelay(data) && (forPremove || historyPly === null) && !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
+    return active() && !pacingDelay(data) &&
+      (forPremove || (historyPly === null && (data.state.turn !== data.side || !premoves.length))) &&
+      !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
   }
 
   function targetsReady() {
@@ -287,7 +289,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
   function submit(move, queuedMove = false, dragged = false) {
     const data = match();
     if (!boardAcceptsInput(queuedMove) || data.state.turn !== data.side) return;
-    if (!queuedMove) clearPremoves();
     if (claiming) {
       claiming = false;
       action("claimDraw", move);
@@ -367,10 +368,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     if (!boardAcceptsInput() || review) return;
     const data = match();
     const planning = data.state.turn !== data.side;
-    // A click outside a destination choice dismisses the queue. Dragging
-    // still uses the projected position, so a player can chain premoves.
-    if (selected == null && cancelPremoves()) return;
-    if (!planning) cancelPremoves();
     if (!planning && selected && currentTargets().some(move => move.to === address)) {
       chooseDestination(selected, address);
       return;
@@ -414,27 +411,25 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     return hadMoves;
   }
 
-  function cancelPremoves(lastOnly = false, audible = true) {
+  function cancelPremoves(lastOnly = false) {
     const submitted = premoveInFlight ? 1 : 0;
     if (premoves.length <= submitted) return false;
     if (lastOnly && premoves.length > 1) premoves.pop();
     else if (submitted) premoves.length = submitted;
     else clearPremoves();
     clearSelection();
-    if (audible) playSound("release");
+    playSound("release");
     premoveNotice = "Premove canceled.";
     drawBoard();
     drawStatus();
     return true;
   }
 
-  function cancelPremovesOnClick(event) {
-    const path = event.composedPath();
-    if (path.includes(dialog) || event.target.closest("[data-premove-control]")) return;
-    if (path.includes(slot) && event.target.closest("button[data-square]")) return;
-    // Controls already play their own cue. A click on blank space gives
-    // the same cancellation cue as a click on the queued piece.
-    cancelPremoves(false, !event.target.closest("button, a[href], summary, input, select, textarea"));
+  function cancelPremovesOnRightClick(event) {
+    if (event.composedPath().includes(dialog) || !cancelPremoves()) return;
+    event.preventDefault();
+    // A right click that cleared the queue should not also mark a square.
+    event.stopPropagation();
   }
 
   function invalidatePremoves() {
@@ -1081,7 +1076,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       dragSource = from;
       dropped = null;
       if (match().state.turn === match().side) {
-        clearPremoves();
         premoveNotice = "";
         requestTargets(from);
       }
@@ -1094,11 +1088,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     },
     drop: (from, to) => chooseDestination(from, to, true)
   });
-  function handlePremoveEscape(event) {
-    if (event.key === "Escape" && !dialog.open) cancelPremoves();
-  }
-  document.addEventListener("keydown", handlePremoveEscape);
-  document.addEventListener("click", cancelPremovesOnClick, true);
+  document.addEventListener("contextmenu", cancelPremovesOnRightClick, true);
   function clearBoardInput(keepDrag = false, keepPromotion = false) {
     clearSelection();
     if (!keepDrag) dragSource = null;
@@ -1260,8 +1250,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     evaluation.close();
     bestMove.close();
     hint.close();
-    document.removeEventListener("click", cancelPremovesOnClick, true);
-    document.removeEventListener("keydown", handlePremoveEscape);
+    document.removeEventListener("contextmenu", cancelPremovesOnRightClick, true);
     clearBoardInput();
     drag.destroy();
     cancelAnimationFrame(scrollFrame);

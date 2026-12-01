@@ -36,6 +36,14 @@ for (const [side, from, to] of [
   const real = { [from]: side + "P" };
   const intent = premoveIntent(real, from, to, side);
   assert.equal(intent.needsPromotion, true);
-  assert.equal(projectPremoves(real, [{ ...intent, promotion: "N" }]).board[to], side + "N");
+  for (const promotion of ["Q", "R", "B", "N"]) {
+    const first = { ...intent, promotion };
+    const preview = projectPremoves(real, [first]);
+    assert.equal(preview.board[to], side + promotion);
+    const next = premoveIntent(preview.board, to, from, side);
+    assert.equal(next.piece, side + promotion);
+    assert.equal(next.needsPromotion, undefined);
+    assert.equal(projectPremoves(real, [first, next]).board[from], side + promotion);
+  }
 }
 console.log("Chained moves, captures, queue replay, castling and promotion previews passed.");
