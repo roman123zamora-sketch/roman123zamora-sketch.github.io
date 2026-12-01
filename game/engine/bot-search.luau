@@ -549,7 +549,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
   return material(after,state.turn),false,reply,after
  end
  local skill,reply,threat,replyBoard,bestReply,bestFollow
- local tacticGain,playedTacticGain
+ local tacticGain,playedTacticGain,playedTacticFollow
  local sacrificed=false
  local playedGain,bestGain
  if deep or details.score-actual>=70 then
@@ -573,12 +573,13 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
     return material(engine.apply(position,move),state.turn)-original,move
    end
    tacticGain,bestFollow=follow(bestPosition)
-   playedTacticGain=follow(after)
+   playedTacticGain,playedTacticFollow=follow(after)
    if bestFollow and bestPosition.board[bestFollow.to] and tacticGain>=250
       and tacticGain-playedTacticGain>=200 and tacticGain-bestGain>=200 then skill="tactics" end
   end
   if tacticalGrade and not playedTacticGain then
    local follow=after and after.turn==state.turn and Bot.choose(engine,after,1000,{timeMs=45,depth=3,nodes=4000})
+   playedTacticFollow=follow
    playedTacticGain=follow and material(engine.apply(after,follow),state.turn)-original or playedGain
   end
   sacrificed=playedMaterial-original<=-280 and actual>=70 and details.score-actual<=25
@@ -587,7 +588,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
  return {best=best,bestScore=analysisScore(state,details.score,details.depth),
   playedScore=analysisScore(state,actual,details.depth), secondScore=analysisScore(state,second,details.depth),
   skill=skill,reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
-  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,bestFollow=bestFollow,brilliant=sacrificed}
+  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed}
 end
 
 function Bot.analyze(engine,state,refine)

@@ -8,7 +8,7 @@ import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
 import { action, playManualStepSound, replay, session, subscribe } from "../game/session.js";
 
-export default function profile(content) {
+export default function profile(content, resetTabOrder) {
   let disposed = false;
   let opening = false;
   let replayTools;
@@ -39,7 +39,12 @@ export default function profile(content) {
         ${hasBotHistory ? '<button type="button" data-clear-bot-history>Delete bot match history</button>' : ""}
       </div>
       <p class="help history-notice" role="status"></p>
-      <div class="game-history"></div>`;
+      <div class="game-history"></div>
+      <section class="inset profile-tab-order">
+        <div><h2>Tab order</h2><p>Drag tabs to rearrange them, or focus a tab and press Alt + Left or Right.</p></div>
+        <button type="button" data-reset-tabs>Restore default order</button>
+      </section>`;
+    panel.querySelector("[data-reset-tabs]").addEventListener("click", resetTabOrder);
     addAccountControls(panel);
     const list = panel.querySelector(".game-history");
     const clear = panel.querySelector("[data-clear-bot-history]");
@@ -156,7 +161,7 @@ export default function profile(content) {
       grade = result;
       classification.textContent = describeGrade(result.name, odds);
       draw();
-    });
+    }, () => { classification.textContent = "Move grade unavailable."; });
     closeReplay = () => { evaluation.close(); bestMove.close(); classifier.close(); };
     const output = panel.querySelector(".replay-actions output");
     const holder = panel.querySelector(".board-slot");
@@ -201,7 +206,10 @@ export default function profile(content) {
       ply = target;
       grade = undefined;
       classification.textContent = "";
-      classifier.update(positions, intents, target, match, { sound: true });
+      classifier.update(positions, intents, target, match, {
+        sound: true,
+        onPending: () => { classification.textContent = "Checking move quality…"; }
+      });
       draw();
     }
     for (const button of buttons) button.addEventListener("click", () =>

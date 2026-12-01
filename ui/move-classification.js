@@ -2,8 +2,13 @@ import { playSound } from "../game/session.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { reviewClassification, reviewOdds } from "../game/practice.js";
 
+function orderedKeys(_key, value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return value;
+  return Object.fromEntries(Object.keys(value).sort().map(key => [key, value[key]]));
+}
+
 export function createMoveClassification(onGrade, onUnavailable = () => {}) {
-  const cache = new WeakMap();
+  const cache = new Map();
   let worker;
   let request = 0;
 
@@ -13,19 +18,24 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     worker = undefined;
   }
 
-  function update(positions, moves, ply, match, { sound = false } = {}) {
+  function update(positions, moves, ply, match, { sound = false, onPending = () => {} } = {}) {
     close();
     if (match?.variant !== "chess" || !ply || !positions[ply - 1]?.analysis) return;
     const move = moves[ply - 1];
     if (!move) return;
     const position = positions[ply - 1];
-    const key = `${move.from}:${move.to}:${move.promotion ?? ""}`;
-    const cached = cache.get(position)?.get(key);
+    const opponentMove = moves[ply - 2];
+    const priorPosition = positions[ply - 2];
+    const key = JSON.stringify([position.board, position.turn, position.halfmove, position.analysis, move.from, move.to, move.promotion, move.color,
+      priorPosition?.board, priorPosition?.halfmove, priorPosition?.analysis, opponentMove?.from, opponentMove?.to, opponentMove?.promotion,
+      match.ratings?.w, match.ratings?.b, match.baseSeconds], orderedKeys);
+    const cached = cache.get(key);
     const present = ({ grade, odds }) => {
       onGrade(grade, odds);
       if (sound) playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
     };
     if (cached) { present(cached); return; }
+    onPending();
     const current = request;
     let tools;
     try { tools = worker = createPositionTools(); }
@@ -42,9 +52,8 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
       const odds = reviewOdds(report, context(move.color));
       let missed = false;
       if (ply > 1 && odds.loss >= .05) {
-        const opponentMove = moves[ply - 2];
-        if (opponentMove && positions[ply - 2]?.analysis) {
-          const prior = await tools.run("reviewMove", { state: positions[ply - 2], move: opponentMove, deep: true, classification: true });
+        if (opponentMove && priorPosition?.analysis) {
+          const prior = await tools.run("reviewMove", { state: priorPosition, move: opponentMove, deep: true, classification: true });
           if (prior) {
             const priorOdds = reviewOdds(prior, context(opponentMove.color));
             missed = priorOdds.loss >= .05 && odds.played.expected <= 1 - priorOdds.best.expected + .035;
@@ -54,9 +63,9 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
       if (current !== request) return;
       const name = reviewClassification({ ...report, move }, context(move.color), missed);
       if (!name) { onUnavailable(); return; }
-      const result = { grade: { name, square: move.to }, odds };
-      if (!cache.has(position)) cache.set(position, new Map());
-      cache.get(position).set(key, result);
+      const result = { grade: { name, square: move.to, color: move.color }, odds };
+      if (cache.size >= 256) cache.delete(cache.keys().next().value);
+      cache.set(key, result);
       present(result);
     })().catch(() => {
       if (current === request) onUnavailable();
@@ -70,5 +79,5 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
 }
 
 export function describeGrade(name, { best, played }) {
-  return `${name} · estimated win chance ${Math.round(best.win * 100)}% with best play, ${Math.round(played.win * 100)}% after this move.`;
+  return `${name} · ${Math.round(played.win * 100)}% estimated win chance (${Math.round(best.win * 100)}% with the best move).`;
 }

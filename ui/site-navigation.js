@@ -14,7 +14,7 @@ import { reviewBotGame, syncPractice } from "../game/practice.js";
 const pages = new Map([
   ["chess", chess],
   ["4-player-chess", fourPlayerChess],
-  ["profile", profile],
+  ["profile", content => profile(content, tabOrder.reset)],
   ["rankings", rankings],
   ["learn", learn],
   ["puzzles", puzzles],

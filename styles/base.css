@@ -267,3 +267,9 @@ nav a.drop-after::after { inset-inline-end: -.2rem; }
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+nav a.tab-dragging { outline: 1px dashed var(--active-border); outline-offset: -2px; }
+nav a:is(.drop-before, .drop-after)::after { inline-size: 3px; z-index: 1; }
+
+.profile-tab-order { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; margin-block-start: 1rem; }
+.profile-tab-order p { margin: .3rem 0 0; }

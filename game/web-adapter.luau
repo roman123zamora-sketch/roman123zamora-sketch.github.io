@@ -134,9 +134,10 @@ return function(op, time, id, first, second)
       if response.from==reply.from and response.to==reply.to and response.promotion==reply.promotion then
        local replied=engine.apply(after,response)
        replyState=engine.public(replied)
-       if first.follow and (replyState.status=="playing" or replyState.status=="check") then
+       local nextMove=first.follow or report and report.playedTacticFollow
+       if nextMove and (replyState.status=="playing" or replyState.status=="check") then
         for _,follow in ipairs(engine.allLegal(replied)) do
-         if follow.from==first.follow.from and follow.to==first.follow.to and follow.promotion==first.follow.promotion then
+         if follow.from==nextMove.from and follow.to==nextMove.to and follow.promotion==nextMove.promotion then
           followState=engine.public(engine.apply(replied,follow))
           break
          end

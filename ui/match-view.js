@@ -67,6 +67,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
   let reviewTools;
   let historyPly = null;
   let historyTools;
+  let historyNavigationSound = false;
   let guidedTimer;
   let historyFrames = [];
   let warnedClock;
@@ -101,7 +102,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
           <button type="button" data-action="historyNext" aria-label="Next move">→</button>
         </div>
         <p class="board-status" aria-live="polite"></p>
-        <p class="move-grade-status help" role="status" hidden></p>
+        <p class="move-grade-status help" role="status"${guided ? "" : " hidden"}></p>
         <div class="action-row premove-controls" hidden>
           <button type="button" data-premove-control data-action="undoPremove">Undo last premove</button>
           <button type="button" data-premove-control data-action="clearPremoves">Clear premoves</button>
@@ -216,7 +217,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     if (review) reviewAnalysis.textContent = describeGrade(result.name, odds);
     else {
       gradeStatus.hidden = false;
-      gradeStatus.textContent = result.name;
+      gradeStatus.textContent = `${sides[result.color]} · ${result.name}`;
       if (historyPly === null && hasLiveCoaching(match()) && (match()?.state.terminal || session.result)) {
         resultGrade.textContent = "Final move · " + result.name;
         resultGrade.hidden = false;
@@ -244,7 +245,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
 
   function pacingDelay(data = match()) {
     return hasLiveCoaching(data) && data.guidedReadyAt
-      ? Math.max(0, (data.guidedReadyAt - Date.now() / 1000) * 1000) : 0;
+      ? Math.max(0, (data.guidedReadyAt - serverNow()) * 1000) : 0;
   }
 
   function scheduleGuidedTurn() {
@@ -552,11 +553,18 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
 
   function classifyPosition(positions, ply, sound = false) {
     grade = undefined;
-    gradeStatus.hidden = true;
+    gradeStatus.hidden = !guided;
     gradeStatus.textContent = "";
     resultGrade.hidden = true;
     const data = match();
-    classifier.update(positions, Object.values(data?.state.history ?? {}), ply, data, { sound });
+    classifier.update(positions, Object.values(data?.state.history ?? {}), ply, data, {
+      sound,
+      onPending() {
+        const output = review ? reviewAnalysis : gradeStatus;
+        output.hidden = false;
+        output.textContent = "Checking move quality…";
+      }
+    });
   }
 
   async function startReview() {
@@ -764,24 +772,25 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     return goToHistory(ply + direction);
   }
 
-  async function goToHistory(ply) {
+  async function goToHistory(ply, { sound = true } = {}) {
     if (reviewTools) return;
     if (review) {
       const next = Math.max(0, Math.min(review.positions.length - 1, ply));
-      if ((fourPlayer || next === 0) && review.ply !== next) {
+      if (sound && (fourPlayer || next === 0) && review.ply !== next) {
         playManualStepSound(Object.values(match().state.history)[next - 1], next < review.ply);
       }
       review.ply = next;
-      drawReview(true);
+      drawReview(sound);
     } else {
       const data = match();
       if (!data) return;
+      historyNavigationSound = sound;
       const history = Object.values(data.state.history);
       const latest = history.length;
       const next = Math.max(0, Math.min(latest, ply));
       const current = historyPly ?? latest;
       const gradeHistory = !fourPlayer && (hasLiveCoaching(data) || Boolean(result()));
-      if (current !== next && (!gradeHistory || next === 0)) playManualStepSound(history[next - 1], next < current);
+      if (sound && current !== next && (!gradeHistory || next === 0)) playManualStepSound(history[next - 1], next < current);
       if (gradeHistory) classifyPosition([], 0);
       if (next === latest) {
         historyPly = null;
@@ -819,7 +828,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
         }
       }
       const shownPly = historyPly ?? latest;
-      if (gradeHistory && historyFrames[shownPly - 1]?.analysis) classifyPosition(historyFrames, shownPly, true);
+      if (gradeHistory && historyFrames[shownPly - 1]?.analysis) classifyPosition(historyFrames, shownPly, historyNavigationSound);
     }
     drawBoard();
     drawHistory();
@@ -1134,7 +1143,11 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       scheduleGuidedTurn();
       if (!review && wasBrowsing) classifyPosition([], 0);
       if (!review && hasLiveCoaching(data) && moveCount !== lastMoveCount) {
-        classifyPosition(historyFrames, !newMatch && moveCount > lastMoveCount ? moveCount : 0, true);
+        if (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis) {
+          classifyPosition(historyFrames, moveCount, true);
+        } else if (!newMatch && moveCount > 0) {
+          void goToHistory(moveCount, { sound: moveCount > lastMoveCount });
+        } else classifyPosition([], 0);
       }
       const justDragged = dragMove && lastMove?.color === data?.side &&
         lastMove.from === dragMove.from && lastMove.to === dragMove.to;
@@ -1233,6 +1246,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
   drawHistory();
   drawStatus();
   drawResult();
+  if (guided && lastMoveCount && match()) void goToHistory(lastMoveCount, { sound: false });
   return () => {
     retryRevision = undefined;
     retryDialog.close();

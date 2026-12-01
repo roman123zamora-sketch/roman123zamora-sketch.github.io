@@ -12,7 +12,7 @@ export function createTabOrder(nav) {
   let order = defaultTabOrder;
   let drag;
   let suppressClick = false;
-  let saving = false;
+  const saving = new Set();
 
   function read() {
     try { return JSON.parse(readSetting(key())); } catch { return null; }
@@ -20,13 +20,16 @@ export function createTabOrder(nav) {
 
   function apply(next) {
     order = normalizeTabOrder(next);
-    for (const id of order) nav.append(links.get(id));
+    for (const [index, id] of order.entries()) {
+      const link = links.get(id);
+      if (nav.children[index] !== link) nav.insertBefore(link, nav.children[index] ?? null);
+    }
   }
 
   async function sync() {
-    if (!session.account || saving) return;
     const owner = key();
-    saving = true;
+    if (!session.account || saving.has(owner)) return;
+    saving.add(owner);
     try {
       while (key() === owner) {
         const entry = read();
@@ -42,8 +45,15 @@ export function createTabOrder(nav) {
     } catch {
       // The local order remains usable and will sync on reconnect or sign-in.
     } finally {
-      saving = false;
+      saving.delete(owner);
     }
+  }
+
+  function saveOrder(next, announcement) {
+    apply(next);
+    writeSetting(key(), JSON.stringify({ order, pending: Boolean(session.account) }));
+    status.textContent = announcement;
+    sync();
   }
 
   function commit(id, before) {
@@ -52,11 +62,8 @@ export function createTabOrder(nav) {
     next.splice(index, 0, id);
     if (next.every((tab, position) => order[position] === tab)) return;
     const focused = document.activeElement === links.get(id);
-    apply(next);
+    saveOrder(next, `${links.get(id).textContent} moved to position ${index + 1} of ${order.length}.`);
     if (focused) links.get(id).focus({ preventScroll: true });
-    writeSetting(key(), JSON.stringify({ order, pending: Boolean(session.account) }));
-    status.textContent = `${links.get(id).textContent} moved to position ${index + 1} of ${order.length}.`;
-    sync();
   }
 
   function clearTarget() {
@@ -65,9 +72,9 @@ export function createTabOrder(nav) {
 
   nav.addEventListener("dragstart", event => event.preventDefault());
   nav.addEventListener("pointerdown", event => {
-    suppressClick = false;
     const link = event.target.closest("a");
     if (event.button !== 0 || !event.isPrimary || !link) return;
+    suppressClick = false;
     drag = { pointer: event.pointerId, link, x: event.clientX, y: event.clientY };
   });
   window.addEventListener("pointermove", event => {
@@ -101,7 +108,7 @@ export function createTabOrder(nav) {
       suppressClick = true;
       link.click();
     }
-    if (target) {
+    if (target && nav.contains(document.elementFromPoint(event.clientX, event.clientY))) {
       let before = after ? target.nextElementSibling : target;
       if (before === link) before = link.nextElementSibling;
       commit(link.hash.slice(1), before?.hash.slice(1));
@@ -109,6 +116,9 @@ export function createTabOrder(nav) {
   }
   window.addEventListener("pointerup", finish);
   window.addEventListener("pointercancel", finish);
+  window.addEventListener("blur", () => {
+    if (drag) finish({ pointerId: drag.pointer, type: "pointercancel" });
+  });
   nav.addEventListener("click", event => {
     if (!suppressClick || !event.detail) return;
     event.preventDefault();
@@ -127,7 +137,9 @@ export function createTabOrder(nav) {
     }
   });
   window.addEventListener("online", sync);
+  window.addEventListener("focus", sync);
   return {
+    reset() { saveOrder(defaultTabOrder, "Default tab order restored."); },
     load() {
       const local = read();
       apply(local?.pending || !session.account?.tabOrder ? local?.order : session.account.tabOrder);

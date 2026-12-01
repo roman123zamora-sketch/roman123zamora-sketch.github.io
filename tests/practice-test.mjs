@@ -88,6 +88,8 @@ const sequence = await cmd("practiceMove", {
 assert.equal(sequence.followState.board.d6, "wN");
 const scored = await cmd("practiceMove", { state: fork, move: tactic.best, skill: "tactics" });
 assert(scored.report.playedTacticGain >= 250);
+assert.equal(scored.report.playedTacticFollow.to, "d6");
+assert.equal(scored.followState.board.d6, "wN");
 
 const check = state({ e1: "wK", e8: "bR", h8: "bK", c2: "wQ", d2: "wB" });
 const defense = await cmd("reviewMove", { state: check, move: { from: "d2", to: "e3" }, deep: true });

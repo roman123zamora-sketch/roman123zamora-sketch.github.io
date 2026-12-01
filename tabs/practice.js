@@ -1,6 +1,6 @@
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
-import { playSound, session } from "../game/session.js";
+import { playSound, session, subscribe } from "../game/session.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
 import { renderMatch } from "../ui/match-view.js";
 import { dismissExercise, firstAttempts, onPracticeChange, practiceData, recordPracticeActivity, restartPendingReview, resumeReview, reviewOdds, reviewPending, saveFirstAttempt, skills, syncPractice } from "../game/practice.js";
@@ -27,11 +27,15 @@ function exerciseBoard(content, exercise, source) {
   const [title, goal] = skills[exercise.skill];
   const goalSkill = exercise.goalSkill ?? exercise.skill;
   content.innerHTML = `<section class="panel practice-exercise">
-    <div><h1>${title}</h1><p>${goal}</p><p class="practice-feedback" role="status"></p>
+    <div><a class="practice-back" href="#practice">${returnToResult ? "Back to game result" : "Back to Practice"}</a><h1>${title}</h1><p>${goal}</p><p class="practice-feedback" role="status"></p>
     <div class="action-row"></div></div><div class="board-slot"></div></section>
     <dialog class="promotion-dialog" aria-label="Promote pawn"><form method="dialog">
     <div class="action-row"><button value="Q">Queen</button><button value="R">Rook</button>
     <button value="B">Bishop</button><button value="N">Knight</button><button value="">Cancel</button></div></form></dialog>`;
+  content.querySelector(".practice-back").addEventListener("click", event => {
+    event.preventDefault();
+    back();
+  });
   const messages = content.querySelector(".practice-feedback");
   const actions = content.querySelector(".action-row");
   const slot = content.querySelector(".board-slot");
@@ -50,6 +54,8 @@ function exerciseBoard(content, exercise, source) {
   let assisted = activityForGoal().some(entry => entry.kind === "hint");
   let hints = 0;
   let tries = 0;
+  let hintButton;
+  let solutionButton;
   let replyButton;
   let tryAgain;
 
@@ -78,6 +84,9 @@ function exerciseBoard(content, exercise, source) {
 
   function draw() {
     const canMove = !busy && !finished;
+    hintButton.disabled = !canMove;
+    solutionButton.disabled = busy || (finished && !tryAgain);
+    slot.setAttribute("aria-busy", String(busy));
     const frame = board(getTheme(), false, false, {
       frame: slot.firstElementChild, state, side: exercise.state.turn, selected,
       targets: selected ? legal.filter(move => move.from === selected)
@@ -106,13 +115,16 @@ function exerciseBoard(content, exercise, source) {
       const pass = goalSkill === "mate" ? answer.state.status === "checkmate" :
         odds.loss <= .04 &&
         (["loose", "tactics"].includes(goalSkill) ? material >= Math.max(170, (exercise.gain ?? 200) - 70) : material >= -150);
-      if (activityForGoal().some(entry => entry.kind === "reveal")) {
-        recordPracticeActivity(exercise.id, "retry", exercise.goal);
-      } else {
-        const first = await saveFirstAttempt(exercise, pass ? "solved" : "missed",
-          assisted || activityForGoal().some(entry => entry.kind === "hint"));
-        if (!first) recordPracticeActivity(exercise.id, "retry", exercise.goal);
-      }
+      let saved = true;
+      try {
+        if (activityForGoal().some(entry => entry.kind === "reveal")) {
+          recordPracticeActivity(exercise.id, "retry", exercise.goal);
+        } else {
+          const first = await saveFirstAttempt(exercise, pass ? "solved" : "missed",
+            assisted || activityForGoal().some(entry => entry.kind === "hint"));
+          if (!first) recordPracticeActivity(exercise.id, "retry", exercise.goal);
+        }
+      } catch { saved = false; }
       if (closed) return;
       tries++;
       finished = true;
@@ -122,13 +134,18 @@ function exerciseBoard(content, exercise, source) {
         report?.reply ? `That line falls short. Consider the reply ${moveLabel(report.reply)}.` :
           goalSkill === "mate" ? "That move gives the king a way out or leaves it out of check." :
             "That move falls short of the material goal.";
-      if (!pass) {
+      if (!saved) messages.textContent += " This attempt couldn’t be saved.";
+      if (pass) {
+        if (goalSkill === "tactics") showReply(report?.reply, answer.replyState, report?.playedTacticFollow, answer.followState);
+        tryAgain = button("Replay position", reset);
+        actions.prepend(tryAgain);
+      } else {
         showReply(report?.reply, answer.replyState);
         tryAgain = button("Try again", reset);
         actions.prepend(tryAgain);
       }
     } catch {
-      if (!closed) messages.textContent = "That move couldn’t be checked or saved. You can try again.";
+      if (!closed) messages.textContent = "That move couldn’t be checked. You can try again.";
     } finally {
       busy = false;
       if (!closed) draw();
@@ -157,52 +174,56 @@ function exerciseBoard(content, exercise, source) {
     replyButton = undefined;
     state = exercise.state;
     finished = false;
-    messages.textContent = "Try a different move.";
+    selected = undefined;
+    messages.textContent = `${exercise.state.turn === "w" ? "White" : "Black"} to move.`;
     draw();
+    hintButton.focus({ preventScroll: true });
   }
   dialog.addEventListener("close", () => {
     const move = promotion?.find(choice => choice.promotion === dialog.returnValue);
     promotion = undefined;
     if (move) tryMove(move);
   });
-  actions.append(
-    button("Hint", () => {
-      if (busy || finished) return;
-      assisted = true;
-      recordPracticeActivity(exercise.id, "hint", exercise.goal);
-      const firstHint = {
-        safety: "Check what the opponent could capture immediately.",
-        loose: "Look for an enemy piece that can be taken safely.",
-        mate: "Look for a check and count the king’s escape squares."
-      };
-      messages.textContent = ++hints === 1 ? firstHint[goalSkill] ?? goal :
-        `Consider the piece on ${exercise.best.from}${exercise.threat ? " and the threat on " + exercise.threat : ""}.`;
-    }),
-    button("Show solution", async () => {
-      if (busy || (finished && !tryAgain)) return;
-      busy = true;
-      try {
-        const answer = await tools.run("practiceMove", {
-          state: exercise.state, move: exercise.best, reply: exercise.bestReply, follow: exercise.bestFollow, demonstrate: true
-        });
-        if (closed || !answer) return;
-        state = answer.state;
-        finished = true;
-        tryAgain?.remove();
-        tryAgain = undefined;
-        messages.textContent = `Solution: ${moveLabel(exercise.best)}.`;
-        showReply(exercise.bestReply, answer.replyState, exercise.bestFollow, answer.followState);
-        recordPracticeActivity(exercise.id, "reveal", exercise.goal);
-      } catch {
-        if (!closed) messages.textContent = "The solution couldn’t be loaded.";
-      } finally {
-        busy = false;
-        if (!closed) draw();
-      }
-    }),
-    button("Skip", () => { dismissExercise(exercise.id); back(); }),
-    button(returnToResult ? "Back to game result" : "Back to Practice", back)
-  );
+  hintButton = button("Hint", () => {
+    if (busy || finished) return;
+    assisted = true;
+    recordPracticeActivity(exercise.id, "hint", exercise.goal);
+    const firstHint = {
+      safety: "Check what the opponent could capture immediately.",
+      loose: "Look for an enemy piece that can be taken safely.",
+      mate: "Look for a check and count the king’s escape squares.",
+      tactics: "Look at checks and captures, then look one move past the reply.",
+      defense: "Look for a safe king move, a capture of the attacker, or a block."
+    };
+    messages.textContent = ++hints === 1 ? firstHint[goalSkill] ?? goal :
+      `Consider the piece on ${exercise.best.from}${exercise.threat ? " and the threat on " + exercise.threat : ""}.`;
+  });
+  solutionButton = button("Show solution", async () => {
+    if (busy || (finished && !tryAgain)) return;
+    busy = true;
+    draw();
+    try {
+      const answer = await tools.run("practiceMove", {
+        state: exercise.state, move: exercise.best, reply: exercise.bestReply, follow: exercise.bestFollow, demonstrate: true
+      });
+      if (closed) return;
+      if (!answer) throw new Error("Solution unavailable");
+      state = answer.state;
+      finished = true;
+      tryAgain?.remove();
+      tryAgain = button("Replay position", reset);
+      actions.prepend(tryAgain);
+      messages.textContent = `Solution: ${moveLabel(exercise.best)}.`;
+      showReply(exercise.bestReply, answer.replyState, exercise.bestFollow, answer.followState);
+      recordPracticeActivity(exercise.id, "reveal", exercise.goal);
+    } catch {
+      if (!closed) messages.textContent = "The solution couldn’t be loaded.";
+    } finally {
+      busy = false;
+      if (!closed) draw();
+    }
+  });
+  actions.append(hintButton, solutionButton);
   dialog.returnValue = "";
   const drag = bindBoardDrag(slot, {
     begin(from) { selected = from; return true; },
@@ -214,7 +235,7 @@ function exerciseBoard(content, exercise, source) {
     if (closed) return;
     legal = Object.values(moves);
     busy = false;
-    messages.textContent = "";
+    messages.textContent = `${exercise.state.turn === "w" ? "White" : "Black"} to move.`;
     draw();
   }).catch(() => { if (!closed) messages.textContent = "This position couldn’t be loaded."; });
   return () => { closed = true; drag.destroy(); tools.close(); };
@@ -240,91 +261,88 @@ export default function practice(content) {
     return () => { disposed = true; cleanup?.(); };
   }
   content.innerHTML = `<section class="panel practice-home"><h1>Practice</h1>
-    <div class="practice-grid"><section class="inset"><h2>Retry a mistake</h2><div class="practice-list"></div></section>
-    <section class="inset"><h2>Guided bot game</h2><p>Play untimed with an evaluation bar, hints, and optional retries.</p><a href="#practice/guided">${hasLiveCoaching(session.match) && !session.result ? "Resume guided game" : "Choose a bot"}</a></section>
-    <section class="inset"><h2>Your progress</h2><div class="practice-progress"></div><p class="help practice-save"></p></section></div></section>`;
+    <section class="inset practice-guided">
+      <div><h2>Guided bot game</h2><p>Play untimed with move feedback, an evaluation bar, and optional retries.</p></div>
+      <a class="practice-cta" href="#practice/guided"></a>
+    </section>
+    <section class="practice-retries" aria-labelledby="retry-heading"><h2 id="retry-heading">Retry a mistake</h2>
+      <div class="practice-notice" role="status"></div><div class="practice-list"></div></section></section>`;
   const list = content.querySelector(".practice-list");
-  const progress = content.querySelector(".practice-progress");
+  const notice = content.querySelector(".practice-notice");
+  const guidedLink = content.querySelector(".practice-cta");
+  const categories = new Map();
+  const rows = new Map();
   let generation = 0;
-  const openCategories = new Map();
+  for (const [skill, [title, description]] of Object.entries(skills)) {
+    const section = document.createElement("details");
+    section.className = "practice-category";
+    section.innerHTML = `<summary><span>${title}</span><span class="practice-count"></span></summary>
+      <p class="help">${description}</p><p class="practice-empty help">No positions yet.</p><div class="practice-items"></div>`;
+    list.append(section);
+    categories.set(skill, section);
+  }
+
+  function drawGuidedLink() {
+    guidedLink.textContent = hasLiveCoaching(session.match) && !session.result ? "Resume guided game" : "Choose a bot";
+  }
+
   async function render() {
     const current = ++generation;
-    content.querySelector(".practice-save").textContent = practiceData().pending?.length ?
-      "Saved in this browser. Account sync is pending." : "Guest progress stays in this browser. Signed-in progress syncs to your account.";
-    const attempts = await firstAttempts().catch(() => null);
+    drawGuidedLink();
+    const attempts = await firstAttempts().catch(() => []);
     if (current !== generation) return;
-    const tried = new Set(attempts?.map(attempt => attempt.goal));
+    const tried = new Set(attempts.map(attempt => attempt.goal));
     const reviewed = new Set(practiceData().activity?.filter(entry => entry.kind === "reveal").map(entry => entry.goal ?? entry.id));
     const attempted = item => tried.has(item.goal) || reviewed.has(item.goal) || reviewed.has(item.id);
     const exercises = getExercises();
-    const ordered = [...exercises.filter(item => !attempted(item)), ...exercises.filter(item => attempted(item))];
+    const ordered = [...exercises.filter(item => !attempted(item)), ...exercises.filter(attempted)];
     const latest = Object.entries(practiceData().reviews ?? {}).sort((a, b) => b[1].date - a[1].date)[0];
-    list.replaceChildren();
-    const note = document.createElement("p");
-    note.textContent = reviewPending(latest?.[1].status) ? "Finding a position to practice…" :
-      latest?.[1].status === "failed" ? "Game review couldn’t finish." :
-      latest?.[1].status === "empty" ? "No practice position found in this game." :
-      !ordered.length ? "Play a bot game to get positions you can practice afterward." : "";
-    if (note.textContent) list.append(note);
-    if (latest?.[1].status === "failed") list.append(button("Retry review", () => resumeReview(latest[0])));
-    if (!latest) {
-      const link = document.createElement("a"); link.href = "#chess/play"; link.textContent = "Play a bot game"; list.append(link);
+    const message = reviewPending(latest?.[1].status) ? "Finding positions from your last game…" :
+      latest?.[1].status === "failed" ? "Your last game couldn’t be reviewed." :
+      latest?.[1].status === "empty" ? "No retry positions from your last game." :
+      !ordered.length ? "Finish a bot game to find positions to retry here." : "";
+    const noticeKey = latest?.[1].status === "failed" ? latest[0] : message;
+    if (notice.dataset.message !== noticeKey) {
+      notice.dataset.message = noticeKey;
+      notice.textContent = message;
+      if (latest?.[1].status === "failed") notice.append(button("Retry review", () => resumeReview(latest[0])));
     }
-    for (const [skill, [title]] of Object.entries(skills)) {
+    for (const [skill, section] of categories) {
       const matches = ordered.filter(item => item.skill === skill);
-      const section = document.createElement("details");
-      section.className = "practice-category";
-      section.open = openCategories.get(skill) ?? (matches.length > 0 && ordered[0]?.skill === skill);
-      section.addEventListener("toggle", () => openCategories.set(skill, section.open));
-      const summary = document.createElement("summary");
-      summary.textContent = `${title} · ${matches.length}`;
-      section.append(summary);
-      if (!matches.length) {
-        const empty = document.createElement("p");
-        empty.className = "help";
-        empty.textContent = "Eligible positions appear after bot games.";
-        section.append(empty);
-      }
-      for (const item of matches) {
-        const row = document.createElement("div");
-        const text = document.createElement("p");
-        text.textContent = `Move ${Math.floor(item.ply / 2) + 1} against Exalted Bot ${item.level}`;
-        const link = document.createElement("a");
-        link.href = "#practice/" + encodeURIComponent(item.id);
-        link.textContent = attempted(item) ? "Practice again" : "Try the position";
-        row.append(text, link, button("Dismiss", () => dismissExercise(item.id)));
-        section.append(row);
-      }
-      list.append(section);
+      section.querySelector(".practice-count").textContent = String(matches.length);
+      section.querySelector(".practice-empty").hidden = matches.length > 0;
+      const container = section.querySelector(".practice-items");
+      if (!list.dataset.loaded && matches.length && ordered[0]?.skill === skill) section.open = true;
+      matches.forEach((item, index) => {
+        let row = rows.get(item.id);
+        if (!row) {
+          row = document.createElement("div");
+          row.className = "practice-item";
+          const link = document.createElement("a");
+          link.href = "#practice/" + encodeURIComponent(item.id);
+          const label = document.createElement("strong");
+          const detail = document.createElement("span");
+          detail.textContent = `Move ${Math.floor(item.ply / 2) + 1} · ${item.state.turn === "w" ? "White" : "Black"} · Exalted Bot ${item.level}`;
+          link.append(label, detail);
+          const dismiss = button("Dismiss", () => {
+            dismissExercise(item.id);
+            section.querySelector("summary").focus();
+          });
+          dismiss.setAttribute("aria-label", `Dismiss ${detail.textContent}`);
+          row.append(link, dismiss);
+          rows.set(item.id, row);
+        }
+        row.querySelector("strong").textContent = attempted(item) ? "Practice again" : "Try the position";
+        if (container.children[index] !== row) container.insertBefore(row, container.children[index] ?? null);
+      });
+      while (container.children.length > matches.length) container.lastElementChild.remove();
     }
-    progress.replaceChildren();
-    const activityCount = practiceData().activity?.filter(entry => entry.kind === "retry" && Date.now() - entry.date < 604800000).length;
-    if (activityCount) {
-      const summary = document.createElement("p");
-      summary.textContent = `You retried ${activityCount} positions this week.`;
-      progress.append(summary);
-    }
-    if (!attempts) { progress.textContent = "Progress couldn’t be loaded."; return; }
-    for (const [skill, [title]] of Object.entries(skills)) {
-      const label = document.createElement("h3"); label.textContent = title;
-      const entries = attempts.filter(attempt => attempt.skill === skill).sort((a, b) => b.date - a.date);
-      const recent = entries.slice(0, 10);
-      const accuracy = rows => rows.filter(attempt => attempt.outcome === "solved" && !attempt.assisted).length;
-      const description = document.createElement("p");
-      description.textContent = recent.length ? `${accuracy(recent)} of ${recent.length} new positions solved on the first try without hints. ` +
-        (entries.length >= 20 ? `Previous 10: ${accuracy(entries.slice(10, 20))} solved.` : "Building a baseline.") : "No first attempts yet.";
-      progress.append(label, description);
-      const example = ordered.find(item => item.skill === skill);
-      if (example) {
-        const link = document.createElement("a");
-        link.href = "#practice/" + encodeURIComponent(example.id);
-        link.textContent = "Practice this skill";
-        progress.append(link);
-      }
-    }
+    for (const id of rows.keys()) if (!exercises.some(item => item.id === id)) rows.delete(id);
+    if (ordered.length) list.dataset.loaded = "true";
   }
   const unsubscribe = onPracticeChange(render);
+  const stop = subscribe(kind => { if (["state", "result", "leave"].includes(kind)) drawGuidedLink(); });
   restartPendingReview();
   render();
-  return () => { generation++; unsubscribe(); };
+  return () => { generation++; unsubscribe(); stop(); };
 }
