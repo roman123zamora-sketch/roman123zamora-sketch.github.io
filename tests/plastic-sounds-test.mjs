@@ -1,9 +1,13 @@
 import assert from "node:assert/strict";
+import { moveBadges } from "../game/winning-odds.js";
 import { plasticSample, plasticSampleUrl } from "../game/plastic-sounds.js";
 
 const events = ["move", "capture", "castle", "promote", "capturePromote", "lift", "check", "wrong",
   "hover", "button", "toggle-on", "toggle-off", "open", "close", "queue", "release", "clock",
   "setup", "mate", "solved", "ending", "draw"];
+const grades = Object.keys(moveBadges).map(name => "grade-" + name.toLowerCase().replaceAll(" ", "-"));
+events.push(...grades);
+assert.equal(new Set(grades.map(name => plasticSample(name).samples[100])).size, grades.length);
 function peak(samples) {
   return samples.reduce((result, value) => Math.max(result, Math.abs(value)), 0);
 }

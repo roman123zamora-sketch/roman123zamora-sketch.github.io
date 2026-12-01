@@ -485,12 +485,13 @@ local function material(state,side)
  return total
 end
 
-function Bot.reviewMove(engine,state,played,deep)
+function Bot.reviewMove(engine,state,played,deep,classification)
  local legal=engine.allLegal(state)
  if #legal<2 then
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
    local _,details=Bot.choose(engine,state,1000,{timeMs=40,depth=3,nodes=3500})
    local score=details and analysisScore(state,details.score,details.depth)
+   if classification and not score then score=analysisScore(state,evaluate(state),0) end
    return {best=legal[1],bestScore=score,playedScore=score,forced=true}
   end
   return nil
@@ -513,11 +514,23 @@ function Bot.reviewMove(engine,state,played,deep)
   local score={kind="mate",side=state.turn,moves=1}
   if playedMates then return {best=candidate,bestScore=score,playedScore=score} end
   local child=engine.apply(state,candidate)
-  return {best=mating,bestScore=score,playedScore=Bot.analyze(engine,child,false),skill="mate"}
+  local playedScore=Bot.analyze(engine,child,false)
+  if classification and not playedScore then playedScore=analysisScore(child,evaluate(child),0) end
+  return {best=mating,bestScore=score,playedScore=playedScore,skill="mate"}
  end
  local options=deep and {timeMs=240,depth=5,nodes=20000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
  local best,details=Bot.choose(engine,state,1000,options)
- if not details or not details.lines or details.depth<2 and math.abs(details.score)<MATE-1000 then return nil end
+ if not details or not details.lines then
+  if not classification then return nil end
+  details={depth=0,lines={},score=-MATE}
+  for _,move in ipairs(legal) do
+   local child=engine.apply(state,move)
+   local status=engine.status(child)
+   local score=(status=="draw" or status=="stalemate") and 0 or -evaluate(child)
+   table.insert(details.lines,{move=move,score=score})
+   if score>details.score then best=move; details.score=score end
+  end
+ elseif not classification and details.depth<2 and math.abs(details.score)<MATE-1000 then return nil end
  local actual,second
  for _,line in ipairs(details.lines) do
   local move=line.move

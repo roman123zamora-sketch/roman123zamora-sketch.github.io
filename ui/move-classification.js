@@ -1,7 +1,9 @@
+import { playSound } from "../game/session.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { reviewClassification, reviewOdds } from "../game/practice.js";
 
-export function createMoveClassification(onGrade) {
+export function createMoveClassification(onGrade, onUnavailable = () => {}) {
+  const cache = new WeakMap();
   let worker;
   let request = 0;
 
@@ -11,27 +13,38 @@ export function createMoveClassification(onGrade) {
     worker = undefined;
   }
 
-  function update(positions, moves, ply, match) {
+  function update(positions, moves, ply, match, { sound = false } = {}) {
     close();
     if (match?.variant !== "chess" || !ply || !positions[ply - 1]?.analysis) return;
     const move = moves[ply - 1];
     if (!move) return;
+    const position = positions[ply - 1];
+    const key = `${move.from}:${move.to}:${move.promotion ?? ""}`;
+    const cached = cache.get(position)?.get(key);
+    const present = ({ grade, odds }) => {
+      onGrade(grade, odds);
+      if (sound) playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
+    };
+    if (cached) { present(cached); return; }
     const current = request;
-    const tools = worker = createPositionTools();
+    let tools;
+    try { tools = worker = createPositionTools(); }
+    catch { onUnavailable(); return; }
     const context = side => {
       const other = side === "w" ? "b" : "w";
       return { side, rating: Number(match.ratings?.[side]) || 1500, opponent: Number(match.ratings?.[other]) || 1500,
         pace: match.baseSeconds < 180 ? "bullet" : match.baseSeconds < 600 ? "blitz" : match.baseSeconds ? "rapid" : "classical" };
     };
     (async () => {
-      const report = await tools.run("reviewMove", { state: positions[ply - 1], move, deep: true });
-      if (current !== request || !report) return;
+      const report = await tools.run("reviewMove", { state: position, move, deep: true, classification: true });
+      if (current !== request) return;
+      if (!report) { onUnavailable(); return; }
       const odds = reviewOdds(report, context(move.color));
       let missed = false;
       if (ply > 1 && odds.loss >= .05) {
         const opponentMove = moves[ply - 2];
         if (opponentMove && positions[ply - 2]?.analysis) {
-          const prior = await tools.run("reviewMove", { state: positions[ply - 2], move: opponentMove, deep: true });
+          const prior = await tools.run("reviewMove", { state: positions[ply - 2], move: opponentMove, deep: true, classification: true });
           if (prior) {
             const priorOdds = reviewOdds(prior, context(opponentMove.color));
             missed = priorOdds.loss >= .05 && odds.played.expected <= 1 - priorOdds.best.expected + .035;
@@ -40,9 +53,13 @@ export function createMoveClassification(onGrade) {
       }
       if (current !== request) return;
       const name = reviewClassification({ ...report, move }, context(move.color), missed);
-      if (name) onGrade({ name, square: move.to }, odds);
+      if (!name) { onUnavailable(); return; }
+      const result = { grade: { name, square: move.to }, odds };
+      if (!cache.has(position)) cache.set(position, new Map());
+      cache.get(position).set(key, result);
+      present(result);
     })().catch(() => {
-      // Game review remains usable when a search cannot finish.
+      if (current === request) onUnavailable();
     }).finally(() => {
       tools.close();
       if (worker === tools) worker = undefined;

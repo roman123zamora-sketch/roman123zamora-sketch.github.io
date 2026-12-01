@@ -24,7 +24,16 @@ const cues = {
   mate: tap(640, .33, .021, .22),
   solved: tap(725, .25, .014, .22),
   ending: tap(595, .30, .019, .21),
-  draw: tap(665, .26, .017, .21)
+  draw: tap(665, .26, .017, .21),
+  "grade-blunder": tap(465, .25, .017, .18),
+  "grade-bad": tap(555, .21, .012, .19),
+  "grade-inaccuracy": tap(690, .17, .008, .23),
+  "grade-good": tap(835, .16, .006, .25),
+  "grade-excellent": tap(1040, .17, .009, .23),
+  "grade-best-move": tap(1260, .19, .012, .21),
+  "grade-brilliant": tap(1475, .20, .018, .19),
+  "grade-great": tap(1170, .20, .016, .19),
+  "grade-miss": tap(730, .2, .014, .13)
 };
 
 // Small differences in weight and pitch keep successive landings natural.

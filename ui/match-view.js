@@ -69,6 +69,7 @@ export function renderMatch(content, { title, fourPlayer }) {
   let reviewTools;
   let historyPly = null;
   let historyTools;
+  let guidedTimer;
   let historyFrames = [];
   let warnedClock;
   if (session.match?.variant === variant) {
@@ -101,6 +102,7 @@ export function renderMatch(content, { title, fourPlayer }) {
           <button type="button" data-action="historyNext" aria-label="Next move">→</button>
         </div>
         <p class="board-status" aria-live="polite"></p>
+        <p class="move-grade-status help" role="status" hidden></p>
         <div class="action-row premove-controls" hidden>
           <button type="button" data-premove-control data-action="undoPremove">Undo last premove</button>
           <button type="button" data-premove-control data-action="clearPremoves">Clear premoves</button>
@@ -129,6 +131,7 @@ export function renderMatch(content, { title, fourPlayer }) {
       <form method="dialog"><button type="submit" class="result-close" aria-label="Close result">×</button></form>
       <h2 id="match-result-title"></h2>
       <p></p>
+      <p class="result-grade help" role="status" hidden></p>
       <p class="practice-result help" role="status"></p>
       <div class="action-row">
         <button type="button" data-action="practiceMistake" hidden>Practice a mistake</button>
@@ -207,10 +210,24 @@ export function renderMatch(content, { title, fourPlayer }) {
   const hint = createBestMoveControl(content.querySelector(".match-hint"),
     content.querySelector(".match-hint-status"), drawBoard);
   const reviewAnalysis = content.querySelector(".review-analysis");
+  const gradeStatus = content.querySelector(".move-grade-status");
+  const resultGrade = resultDialog.querySelector(".result-grade");
   const classifier = createMoveClassification((result, odds) => {
     grade = result;
     if (review) reviewAnalysis.textContent = describeGrade(result.name, odds);
+    else {
+      gradeStatus.hidden = false;
+      gradeStatus.textContent = result.name;
+      if (historyPly === null && hasLiveCoaching(match()) && (match()?.state.terminal || session.result)) {
+        resultGrade.textContent = "Final move · " + result.name;
+        resultGrade.hidden = false;
+      }
+    }
     drawBoard();
+  }, () => {
+    const output = review ? reviewAnalysis : gradeStatus;
+    output.hidden = false;
+    output.textContent = "Move grade unavailable.";
   });
   const match = () => session.match?.variant === variant ? session.match : null;
   const lobby = () => session.invite?.variant === variant ? session.invite : null;
@@ -226,9 +243,27 @@ export function renderMatch(content, { title, fourPlayer }) {
     return { baseSeconds: minutes * 60, increment };
   };
 
+  function pacingDelay(data = match()) {
+    return hasLiveCoaching(data) && data.guidedReadyAt
+      ? Math.max(0, (data.guidedReadyAt - Date.now() / 1000) * 1000) : 0;
+  }
+
+  function scheduleGuidedTurn() {
+    clearTimeout(guidedTimer);
+    const delay = pacingDelay();
+    if (!delay || !active()) return;
+    guidedTimer = setTimeout(() => {
+      if (!active()) return;
+      if (pacingDelay()) { scheduleGuidedTurn(); return; }
+      checkPremove(match());
+      drawBoard();
+      drawStatus();
+    }, Math.ceil(delay));
+  }
+
   function boardAcceptsInput(forPremove = false) {
     const data = match();
-    return active() && (forPremove || historyPly === null) && !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
+    return active() && !pacingDelay(data) && (forPremove || historyPly === null) && !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
   }
 
   function targetsReady() {
@@ -477,7 +512,7 @@ export function renderMatch(content, { title, fourPlayer }) {
       state: review?.positions[review.ply] ?? historical ?? data?.state, side: data?.side,
       selected: browsing ? undefined : selected, targets: !browsing && selected ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
-      grade: review || (!browsing && !submitted && !preview.destinations && hasLiveCoaching(data)) ? grade : undefined,
+      grade: !submitted && (!preview.destinations || browsing) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
       select: active() && !browsing ? select : undefined, marks: browsing ? undefined : marks,
@@ -507,19 +542,22 @@ export function renderMatch(content, { title, fourPlayer }) {
     reviewTurn.textContent = sides[side] ? `${sides[side]} to move` : "";
   }
 
-  function drawReview() {
+  function drawReview(sound = false) {
     reviewControls.hidden = !review;
     bestMove.update(review?.positions[review.ply], variant);
     if (!review) bestMove.close();
     reviewAnalysis.textContent = fourPlayer && review ? "Move replay" : "";
-    if (review) classifyPosition(review.positions, review.ply);
+    if (review) classifyPosition(review.positions, review.ply, sound);
     else classifyPosition([], 0);
   }
 
-  function classifyPosition(positions, ply) {
+  function classifyPosition(positions, ply, sound = false) {
     grade = undefined;
+    gradeStatus.hidden = true;
+    gradeStatus.textContent = "";
+    resultGrade.hidden = true;
     const data = match();
-    classifier.update(positions, Object.values(data?.state.history ?? {}), ply, data);
+    classifier.update(positions, Object.values(data?.state.history ?? {}), ply, data, { sound });
   }
 
   async function startReview() {
@@ -530,6 +568,9 @@ export function renderMatch(content, { title, fourPlayer }) {
     const worker = recorded ? null : createPositionTools();
     reviewTools = worker;
     status.textContent = "Loading game review…";
+    classifyPosition([], 0);
+    drawBoard();
+    drawHistory();
     try {
       const positions = Object.values(recorded ?? await worker.run("review", {
         variant, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
@@ -545,7 +586,10 @@ export function renderMatch(content, { title, fourPlayer }) {
       if (reviewTools === worker) status.textContent = "Game review could not be loaded. Try again.";
     } finally {
       worker?.close();
-      if (reviewTools === worker) reviewTools = undefined;
+      if (reviewTools === worker) {
+        reviewTools = undefined;
+        drawHistory();
+      }
     }
   }
 
@@ -561,6 +605,10 @@ export function renderMatch(content, { title, fourPlayer }) {
     resultDialog.querySelector('[data-action="newOpponent"]').hidden = !["online", "fourOnline"].includes(match().mode);
     if (dialog.open) dialog.close();
     resultDialog.showModal();
+    if (hasLiveCoaching(match()) && grade) {
+      resultGrade.textContent = "Final move · " + grade.name;
+      resultGrade.hidden = false;
+    }
     updatePracticeResult();
   }
 
@@ -582,7 +630,8 @@ export function renderMatch(content, { title, fourPlayer }) {
         session.movePending ? "Sending move…" :
         claiming ? "Choose a move to support your draw claim." :
         [data.state.status === "check" ? "Check" : "",
-          /bot/i.test(data.mode) && data.state.turn !== data.side ? "Bot thinking" : ""].filter(Boolean).join(" · ");
+          pacingDelay(data) ? "Reviewing the bot’s move…" :
+            /bot/i.test(data.mode) && data.state.turn !== data.side ? "Bot thinking" : ""].filter(Boolean).join(" · ");
     } else if (lobby()) {
       status.textContent = `Waiting for players · ${lobby().count} of ${lobby().needed} joined`;
     } else status.textContent = "";
@@ -697,8 +746,8 @@ export function renderMatch(content, { title, fourPlayer }) {
     const latest = review ? review.positions.length - 1 : history.length;
     const ply = review?.ply ?? historyPly ?? latest;
     historyControls.hidden = !data;
-    historyControls.querySelector('[data-action="historyPrevious"]').disabled = ply === 0;
-    historyControls.querySelector('[data-action="historyNext"]').disabled = ply === latest;
+    historyControls.querySelector('[data-action="historyPrevious"]').disabled = Boolean(reviewTools) || ply === 0;
+    historyControls.querySelector('[data-action="historyNext"]').disabled = Boolean(reviewTools) || ply === latest;
     historyControls.querySelector("output").textContent = review ? `Move ${ply} of ${latest}`
       : historyPly !== null ? (historyFrames[ply] ? `Viewing history · ${ply}/${latest}` : "Loading history…")
       : result() ? "Final position" : "";
@@ -717,11 +766,14 @@ export function renderMatch(content, { title, fourPlayer }) {
   }
 
   async function goToHistory(ply) {
+    if (reviewTools) return;
     if (review) {
       const next = Math.max(0, Math.min(review.positions.length - 1, ply));
-      if (review.ply !== next) playManualStepSound(Object.values(match().state.history)[next - 1], next < review.ply);
+      if ((fourPlayer || next === 0) && review.ply !== next) {
+        playManualStepSound(Object.values(match().state.history)[next - 1], next < review.ply);
+      }
       review.ply = next;
-      drawReview();
+      drawReview(true);
     } else {
       const data = match();
       if (!data) return;
@@ -729,35 +781,46 @@ export function renderMatch(content, { title, fourPlayer }) {
       const latest = history.length;
       const next = Math.max(0, Math.min(latest, ply));
       const current = historyPly ?? latest;
-      if (current !== next) playManualStepSound(history[next - 1], next < current);
-      if (next === latest) returnToLive();
-      else {
+      const gradeHistory = !fourPlayer && (hasLiveCoaching(data) || Boolean(result()));
+      if (current !== next && (!gradeHistory || next === 0)) playManualStepSound(history[next - 1], next < current);
+      if (gradeHistory) classifyPosition([], 0);
+      if (next === latest) {
+        historyPly = null;
+      } else {
         historyPly = next;
         clearBoardInput(false, Boolean(promotion));
         claiming = false;
-        if (!historyFrames[next] && !historyTools) {
-          const worker = createPositionTools();
-          historyTools = worker;
-          drawBoard();
-          drawHistory();
-          try {
-            const frames = Object.values(await worker.run("review", {
-              variant,
-              moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })),
-              fourStates: data.fourStates && Object.values(data.fourStates)
-            }));
-            if (historyTools !== worker) return;
-            historyFrames = frames.map(boardFrame);
-          } catch {
-            if (historyTools !== worker) return;
-            returnToLive();
-            status.textContent = "Move history could not be loaded. Try again.";
-          } finally {
-            worker.close();
-            if (historyTools === worker) historyTools = undefined;
-          }
+      }
+      const needsReplay = !historyFrames[next] || (gradeHistory && next > 0 && !historyFrames[next - 1]?.analysis);
+      if (needsReplay && historyTools) {
+        drawBoard();
+        drawHistory();
+        return;
+      }
+      if (needsReplay) {
+        const worker = createPositionTools();
+        historyTools = worker;
+        drawBoard();
+        drawHistory();
+        try {
+          const frames = Object.values(await worker.run("review", {
+            variant,
+            moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })),
+            fourStates: data.fourStates && Object.values(data.fourStates)
+          }));
+          if (historyTools !== worker) return;
+          historyFrames = frames.map(boardFrame);
+        } catch {
+          if (historyTools !== worker) return;
+          returnToLive();
+          status.textContent = "Move history could not be loaded. Try again.";
+        } finally {
+          worker.close();
+          if (historyTools === worker) historyTools = undefined;
         }
       }
+      const shownPly = historyPly ?? latest;
+      if (gradeHistory && historyFrames[shownPly - 1]?.analysis) classifyPosition(historyFrames, shownPly, true);
     }
     drawBoard();
     drawHistory();
@@ -1076,9 +1139,10 @@ export function renderMatch(content, { title, fourPlayer }) {
       if (newMatch) historyFrames = [];
       else if (moveCount < lastMoveCount) historyFrames.length = moveCount + 1;
       if (data) historyFrames[moveCount] = boardFrame(data.state);
+      scheduleGuidedTurn();
       if (!review && wasBrowsing) classifyPosition([], 0);
       if (!review && hasLiveCoaching(data) && moveCount !== lastMoveCount) {
-        classifyPosition(historyFrames, !newMatch && moveCount > lastMoveCount ? moveCount : 0);
+        classifyPosition(historyFrames, !newMatch && moveCount > lastMoveCount ? moveCount : 0, true);
       }
       const justDragged = dragMove && lastMove?.color === data?.side &&
         lastMove.from === dragMove.from && lastMove.to === dragMove.to;
@@ -1169,6 +1233,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     if (kind === "result") drawResult();
   });
   const clock = setInterval(updateClocks, 250);
+  scheduleGuidedTurn();
   drawControls();
   drawRetry();
   drawBoard();
@@ -1195,6 +1260,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     drag.destroy();
     cancelAnimationFrame(scrollFrame);
     clearInterval(clock);
+    clearTimeout(guidedTimer);
     content.removeEventListener("click", click);
     content.removeEventListener("change", change);
   };

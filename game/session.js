@@ -172,6 +172,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     if (fromWorker && data.mode === "bot") {
       persistBot(data.state.terminal ? null : {
         startedAt: data.startedAt, rating: data.level, botMode: data.botMode, offerRetries: data.offerRetries,
+        guidedReadyAt: data.guidedReadyAt,
         moves: moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
       });
     }

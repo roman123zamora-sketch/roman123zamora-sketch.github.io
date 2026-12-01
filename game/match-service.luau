@@ -127,7 +127,7 @@ local function pair(m,recipient,terminal)
   end
  end
  for _,p in ipairs(recipient and {recipient} or m.players) do
-  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,offerRetries=m.offerRetries,retry=m.retry,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
+  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,offerRetries=m.offerRetries,retry=m.retry,guidedReadyAt=m.guidedReadyAt,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
  end
  return state
 end
@@ -281,6 +281,7 @@ local function newMatch(players,mode,setting,botMode,offerRetries,restored)
  if restored then
   m.state=restored.state; m.snapshots=restored.snapshots; m.humanTurns=restored.humanTurns
   m.startedAt=restored.startedAt or m.startedAt
+  m.guidedReadyAt=restored.guidedReadyAt
  end
  matches[id]=m; for _,p in ipairs(players) do playerMatch[p.UserId]=id end; pair(m); return m
 end
@@ -411,6 +412,7 @@ local function searchBot(m,engine,generation,rating)
 end
 
 local BOT_THINK_SECONDS=1
+local GUIDED_MOVE_SECONDS=2
 local function runFourBots(m,generation)
  while not m.over and m.botGeneration==generation and m.state.turn~="R" do
   task.wait(BOT_THINK_SECONDS)
@@ -427,7 +429,7 @@ local function runFourBots(m,generation)
 end
 
 local function runChessBot(m,generation)
- task.wait(BOT_THINK_SECONDS)
+ task.wait(m.botMode=="guided" and GUIDED_MOVE_SECONDS or BOT_THINK_SECONDS)
  if m.over or m.botGeneration~=generation or m.state.turn~="b" then return end
  local move,details,current=searchBot(m,Chess,generation,m.botRating)
  if not current then return end
@@ -438,6 +440,7 @@ local function runChessBot(m,generation)
  end
  snapshot(m)
  m.state=Chess.apply(m.state,move)
+ if m.botMode=="guided" then m.guidedReadyAt=workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS end
  publish(m)
 end
 local function findMove(engine,state,data)
@@ -504,6 +507,10 @@ local function requestMove(p,data)
  end
  local side=m.sides[p.UserId]
  if side~=m.state.turn then send(p,"reject",{reason="It is not your turn."}); return end
+ if m.guidedReadyAt and workspace:GetServerTimeNow()<m.guidedReadyAt then
+  send(p,"reject",{reason="The move is still being shown. Try again in a moment."})
+  return
+ end
  local engine=engineFor(m)
  local chosen=findMove(engine,m.state,data)
  if not chosen then send(p,"reject",{reason="Illegal move"}); return end
@@ -522,6 +529,7 @@ local function requestMove(p,data)
  end
  if m.mode=="bot" or m.mode=="fourBot" then table.insert(m.humanTurns,#m.snapshots+1) end
  local capturedTarget=m.state.board[to]~=nil or chosen.special=="enpassant"
+ m.guidedReadyAt=nil
  local before=m.state
  snapshot(m); m.botGeneration+=1; m.state=engine.apply(m.state,chosen)
  if m.clocks then m.clockSide=m.state.turn end
@@ -547,6 +555,7 @@ local function undo(p)
  if not m or (m.mode~="bot" and m.mode~="fourBot") or m.over or #m.humanTurns==0 then return end
  m.botGeneration+=1
  m.retry=nil
+ m.guidedReadyAt=nil
  local target=table.remove(m.humanTurns)
  m.state=copy(m.snapshots[target]); for i=#m.snapshots,target,-1 do m.snapshots[i]=nil end
  send(p,"undoState",{}); pair(m)
@@ -640,6 +649,9 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   end
   local status=Chess.status(restored.state)
   if status~="playing" and status~="check" then return end
+  if data.botMode=="guided" and restored.state.turn=="w" and type(data.guidedReadyAt)=="number" then
+   restored.guidedReadyAt=math.min(data.guidedReadyAt,workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS)
+  end
   local m=newMatch({p},"bot",data.rating,data.botMode=="guided" and "guided" or nil,data.offerRetries==true,restored)
   if m then startChessReply(m) end
  elseif kind=="bot" or kind=="fourBot" then

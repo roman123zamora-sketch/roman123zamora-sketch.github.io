@@ -304,3 +304,5 @@ button.square.premove-trail:focus-visible {
 }
 .classification-marker svg { inline-size: .94em; block-size: .94em; }
 .classification-marker small { position: absolute; inset: auto .08em 0 auto; font-size: .55em; }
+
+.move-grade-status { margin-block: .15rem 0; color: var(--ice); text-align: center; }

@@ -194,15 +194,14 @@ export default function profile(content) {
       buttons[0].disabled = ply === 0;
       buttons[1].disabled = ply === positions.length - 1;
     }
+    const intents = moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c }));
     function goToPly(next) {
       const target = Math.max(0, Math.min(positions.length - 1, next));
-      if (target !== ply) {
-        playManualStepSound(moves[target - 1], target < ply);
-        grade = undefined;
-        classification.textContent = "";
-        classifier.update(positions, moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c })), target, match);
-      }
+      if (target !== ply && (record.v === "four" || target === 0)) playManualStepSound(moves[target - 1], target < ply);
       ply = target;
+      grade = undefined;
+      classification.textContent = "";
+      classifier.update(positions, intents, target, match, { sound: true });
       draw();
     }
     for (const button of buttons) button.addEventListener("click", () =>
