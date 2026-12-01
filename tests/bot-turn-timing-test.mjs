@@ -27,10 +27,15 @@ console.log("Standard and all four-player bot turns wait one second, and reset c
 
 await events("action", 108, 1, "leave");
 await events("action", 110, 1, "bot", { rating: 200, botMode: "guided" });
-await events("action", 110, 1, "move", { from: "e2", to: "e4" });
+const first = moves(await events("action", 110, 1, "move", { from: "e2", to: "e4" })).at(-1);
+assert.deepEqual([first.from, first.to, first.color], ["e2", "e4", "w"]);
+assert(first.gradeAnalysis.bestScore && first.gradeAnalysis.playedScore);
 assert.equal(moves(await events("tick", 111.99)).length, 0);
 const guidedReply = (await events("tick", 112)).find(event => event.kind === "state").data;
 assert.equal(guidedReply.state.turn, "w");
+const reply = Object.values(guidedReply.state.history).at(-1);
+assert.equal(reply.color, "b");
+assert(reply.gradeAnalysis.bestScore && reply.gradeAnalysis.playedScore);
 assert.equal(guidedReply.guidedReadyAt, 114);
 const early = await events("action", 113.99, 1, "move", { from: "d2", to: "d4" });
 assert(early.some(event => event.kind === "reject"));

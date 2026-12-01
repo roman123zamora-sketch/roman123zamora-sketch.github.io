@@ -20,50 +20,53 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
 
   function update(positions, moves, ply, match, { sound = false, onPending = () => {} } = {}) {
     close();
-    if (match?.variant !== "chess" || !ply || !positions[ply - 1]?.analysis) return;
+    if (match?.variant !== "chess" || !ply) return;
     const move = moves[ply - 1];
     if (!move) return;
     const position = positions[ply - 1];
     const opponentMove = moves[ply - 2];
     const priorPosition = positions[ply - 2];
+    const context = side => {
+      const other = side === "w" ? "b" : "w";
+      return { side, rating: Number(match.ratings?.[side]) || 1500, opponent: Number(match.ratings?.[other]) || 1500,
+        pace: match.baseSeconds < 180 ? "bullet" : match.baseSeconds < 600 ? "blitz" : match.baseSeconds ? "rapid" : "classical" };
+    };
+    function resultFor(report, prior) {
+      if (!report) return;
+      const odds = reviewOdds(report, context(move.color));
+      const priorOdds = prior && reviewOdds(prior, context(opponentMove.color));
+      const missed = priorOdds?.loss >= .05 && odds.played?.expected <= 1 - priorOdds.best.expected + .035;
+      const name = reviewClassification({ ...report, move }, context(move.color), missed);
+      if (name) return { grade: { name, square: move.to, color: move.color }, odds };
+    }
+    function present({ grade, odds }) {
+      onGrade(grade, odds);
+      if (sound) playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
+    }
+    const recorded = resultFor(move.gradeAnalysis, opponentMove?.gradeAnalysis);
+    if (recorded) { present(recorded); return; }
+    if (!position?.analysis) return;
     const key = JSON.stringify([position.board, position.turn, position.halfmove, position.analysis, move.from, move.to, move.promotion, move.color,
       priorPosition?.board, priorPosition?.halfmove, priorPosition?.analysis, opponentMove?.from, opponentMove?.to, opponentMove?.promotion,
       match.ratings?.w, match.ratings?.b, match.baseSeconds], orderedKeys);
     const cached = cache.get(key);
-    const present = ({ grade, odds }) => {
-      onGrade(grade, odds);
-      if (sound) playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
-    };
     if (cached) { present(cached); return; }
     onPending();
     const current = request;
     let tools;
     try { tools = worker = createPositionTools(); }
     catch { onUnavailable(); return; }
-    const context = side => {
-      const other = side === "w" ? "b" : "w";
-      return { side, rating: Number(match.ratings?.[side]) || 1500, opponent: Number(match.ratings?.[other]) || 1500,
-        pace: match.baseSeconds < 180 ? "bullet" : match.baseSeconds < 600 ? "blitz" : match.baseSeconds ? "rapid" : "classical" };
-    };
     (async () => {
       const report = await tools.run("reviewMove", { state: position, move, deep: true, classification: true });
       if (current !== request) return;
       if (!report) { onUnavailable(); return; }
-      const odds = reviewOdds(report, context(move.color));
-      let missed = false;
-      if (ply > 1 && odds.loss >= .05) {
-        if (opponentMove && priorPosition?.analysis) {
-          const prior = await tools.run("reviewMove", { state: priorPosition, move: opponentMove, deep: true, classification: true });
-          if (prior) {
-            const priorOdds = reviewOdds(prior, context(opponentMove.color));
-            missed = priorOdds.loss >= .05 && odds.played.expected <= 1 - priorOdds.best.expected + .035;
-          }
-        }
+      let prior = opponentMove?.gradeAnalysis;
+      if (!prior && opponentMove && priorPosition?.analysis && reviewOdds(report, context(move.color)).loss >= .05) {
+        prior = await tools.run("reviewMove", { state: priorPosition, move: opponentMove, deep: true, classification: true });
       }
       if (current !== request) return;
-      const name = reviewClassification({ ...report, move }, context(move.color), missed);
-      if (!name) { onUnavailable(); return; }
-      const result = { grade: { name, square: move.to, color: move.color }, odds };
+      const result = resultFor(report, prior);
+      if (!result) { onUnavailable(); return; }
       if (cache.size >= 256) cache.delete(cache.keys().next().value);
       cache.set(key, result);
       present(result);

@@ -428,6 +428,14 @@ local function runFourBots(m,generation)
  end
 end
 
+-- Attach the analysis to the exact accepted move before publishing its board.
+local function recordGuidedAnalysis(before,move,entry)
+ local report=Bot.reviewMove(Chess,before,move,true,true)
+ if not report then return end
+ entry.gradeAnalysis={best=report.best,bestScore=report.bestScore,playedScore=report.playedScore,
+  secondScore=report.secondScore,brilliant=report.brilliant}
+end
+
 local function runChessBot(m,generation)
  task.wait(m.botMode=="guided" and GUIDED_MOVE_SECONDS or BOT_THINK_SECONDS)
  if m.over or m.botGeneration~=generation or m.state.turn~="b" then return end
@@ -439,8 +447,12 @@ local function runChessBot(m,generation)
   if claim then finish(m,nil,claim); return end
  end
  snapshot(m)
- m.state=Chess.apply(m.state,move)
- if m.botMode=="guided" then m.guidedReadyAt=workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS end
+ local before=m.state
+ m.state=Chess.apply(before,move)
+ if m.botMode=="guided" then
+  recordGuidedAnalysis(before,move,m.state.history[#m.state.history])
+  m.guidedReadyAt=workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS
+ end
  publish(m)
 end
 local function findMove(engine,state,data)
@@ -532,6 +544,7 @@ local function requestMove(p,data)
  m.guidedReadyAt=nil
  local before=m.state
  snapshot(m); m.botGeneration+=1; m.state=engine.apply(m.state,chosen)
+ if m.botMode=="guided" then recordGuidedAnalysis(before,chosen,m.state.history[#m.state.history]) end
  if m.clocks then m.clockSide=m.state.turn end
  if capturedTarget then
   local profile=getProfile(p)
@@ -649,8 +662,14 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   end
   local status=Chess.status(restored.state)
   if status~="playing" and status~="check" then return end
-  if data.botMode=="guided" and restored.state.turn=="w" and type(data.guidedReadyAt)=="number" then
-   restored.guidedReadyAt=math.min(data.guidedReadyAt,workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS)
+  if data.botMode=="guided" then
+   local history=restored.state.history
+   for index=math.max(1,#history-1),#history do
+    recordGuidedAnalysis(restored.snapshots[index],history[index],history[index])
+   end
+   if restored.state.turn=="w" and type(data.guidedReadyAt)=="number" then
+    restored.guidedReadyAt=math.min(data.guidedReadyAt,workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS)
+   end
   end
   local m=newMatch({p},"bot",data.rating,data.botMode=="guided" and "guided" or nil,data.offerRetries==true,restored)
   if m then startChessReply(m) end

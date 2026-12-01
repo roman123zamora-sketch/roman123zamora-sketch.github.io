@@ -478,8 +478,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     drawTurn();
     const historical = historyPly === null ? undefined : historyFrames[historyPly];
     const browsing = review || historyPly !== null;
-    const preview = plannedBoard();
-    const submitted = session.submittedMove;
+    const preview = guided && pacingDelay() ? { board: match()?.state.board } : plannedBoard();
+    // A guided move and its engine grade enter the board together.
+    const submitted = guided ? null : session.submittedMove;
     if (submitted && match() && !browsing && !premoveInFlight) {
       const actual = match().state.board;
       const move = submitted.special?.startsWith("castle")
@@ -507,7 +508,8 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       state: review?.positions[review.ply] ?? historical ?? data?.state, side: data?.side,
       selected: browsing ? undefined : selected, targets: !browsing && selected ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
-      grade: !submitted && (!preview.destinations || browsing) ? grade : undefined,
+      grade: !submitted && (!preview.destinations || browsing ||
+        (guided && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
       select: active() && !browsing ? select : undefined, marks: browsing ? undefined : marks,
@@ -1133,8 +1135,8 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       scheduleGuidedTurn();
       if (!review && wasBrowsing) classifyPosition([], 0);
       if (!review && hasLiveCoaching(data) && moveCount !== lastMoveCount) {
-        if (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis) {
-          classifyPosition(historyFrames, moveCount, true);
+        if (lastMove?.gradeAnalysis || (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis)) {
+          classifyPosition(historyFrames, moveCount, !newMatch && moveCount > lastMoveCount);
         } else if (!newMatch && moveCount > 0) {
           void goToHistory(moveCount, { sound: moveCount > lastMoveCount });
         } else classifyPosition([], 0);
