@@ -44,6 +44,21 @@ function exerciseBoard(content, exercise, returnToResult) {
   let assisted = activityForGoal().some(entry => entry.kind === "hint");
   let hints = 0;
   let tries = 0;
+  let replyButton;
+  let tryAgain;
+
+  function showReply(reply, nextState) {
+    replyButton?.remove();
+    if (!reply || !nextState) return;
+    replyButton = button("Play the reply", () => {
+      state = nextState;
+      messages.textContent = `Opponent’s reply: ${moveLabel(reply)}.`;
+      replyButton.remove();
+      replyButton = undefined;
+      draw();
+    });
+    actions.prepend(replyButton);
+  }
 
   function draw() {
     const canMove = !busy && !finished;
@@ -67,8 +82,12 @@ function exerciseBoard(content, exercise, returnToResult) {
       if (closed) return;
       if (!answer || (exercise.skill !== "mate" && !answer.report)) throw new Error("Move verification unavailable");
       const report = answer.report;
+      const odds = report && reviewOdds(report, exercise.context);
+      if (exercise.skill !== "mate" && (!odds?.best || !odds.played || !Number.isFinite(report.playedGain))) {
+        throw new Error("Incomplete move verification");
+      }
       const pass = exercise.skill === "mate" ? answer.state.status === "checkmate" :
-        (report.forced || reviewOdds(report, exercise.context).loss <= .04) &&
+        odds.loss <= .04 &&
         (exercise.skill !== "loose" || Boolean(report.playedGain >= Math.max(170, (exercise.gain ?? 200) - 70))) &&
         (exercise.skill !== "safety" || report.playedGain >= -150);
       if (activityForGoal().some(entry => entry.kind === "reveal")) {
@@ -84,8 +103,14 @@ function exerciseBoard(content, exercise, returnToResult) {
       state = answer.state;
       playSound(pass ? "solved" : "wrong");
       messages.textContent = pass ? `Solved on try ${tries}.` :
-        report?.reply ? `That line falls short. Consider the reply ${moveLabel(report.reply)}.` : "That move does not give checkmate.";
-      if (!pass) actions.prepend(button("Try again", reset));
+        report?.reply ? `That line falls short. Consider the reply ${moveLabel(report.reply)}.` :
+          exercise.skill === "mate" ? "That move gives the king a way out or leaves it out of check." :
+            "That move falls short of the material goal.";
+      if (!pass) {
+        showReply(report?.reply, answer.replyState);
+        tryAgain = button("Try again", reset);
+        actions.prepend(tryAgain);
+      }
     } catch {
       if (!closed) messages.textContent = "That move couldn’t be checked or saved. You can try again.";
     } finally {
@@ -109,8 +134,11 @@ function exerciseBoard(content, exercise, returnToResult) {
     selected = legal.some(move => move.from === square) && selected !== square ? square : undefined;
     draw();
   }
-  function reset(event) {
-    event.currentTarget.remove();
+  function reset() {
+    tryAgain?.remove();
+    tryAgain = undefined;
+    replyButton?.remove();
+    replyButton = undefined;
     state = exercise.state;
     finished = false;
     messages.textContent = "Try a different move.";
@@ -135,14 +163,19 @@ function exerciseBoard(content, exercise, returnToResult) {
         `Consider the piece on ${exercise.best.from}${exercise.threat ? " and the threat on " + exercise.threat : ""}.`;
     }),
     button("Show solution", async () => {
-      if (busy || finished) return;
+      if (busy || (finished && !tryAgain)) return;
       busy = true;
       try {
-        const answer = await tools.run("practiceMove", { state: exercise.state, move: exercise.best, skill: "mate" });
+        const answer = await tools.run("practiceMove", {
+          state: exercise.state, move: exercise.best, reply: exercise.bestReply, demonstrate: true
+        });
         if (closed || !answer) return;
         state = answer.state;
         finished = true;
-        messages.textContent = `Try ${moveLabel(exercise.best)}.${exercise.bestReply ? " One strong reply is " + moveLabel(exercise.bestReply) + "." : ""}`;
+        tryAgain?.remove();
+        tryAgain = undefined;
+        messages.textContent = `Solution: ${moveLabel(exercise.best)}.`;
+        showReply(exercise.bestReply, answer.replyState);
         recordPracticeActivity(exercise.id, "reveal", exercise.goal);
       } catch {
         if (!closed) messages.textContent = "The solution couldn’t be loaded.";

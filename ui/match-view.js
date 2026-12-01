@@ -284,6 +284,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     const move = { from, to };
     if (target.promotion) {
       promotion = { move, matchId: match().matchId, revision: match().revision, dragged };
+      hint.update(undefined, variant);
       showPromotionChoices(dialog, match().side);
       return true;
     }
@@ -302,6 +303,7 @@ export function renderMatch(content, { title, fourPlayer }) {
       }
       if (move.needsPromotion) {
         promotion = { preview: move, matchId: data.matchId };
+        hint.update(undefined, variant);
         showPromotionChoices(dialog, data.side);
       } else queuePremove(move);
       return true;
@@ -366,7 +368,7 @@ export function renderMatch(content, { title, fourPlayer }) {
     }
     if (dialog.returnValue && choice.revision === match().revision) {
       submit({ ...choice.move, promotion: dialog.returnValue }, false, choice.dragged);
-    }
+    } else drawBoard();
   });
 
   function clearPremoves() {

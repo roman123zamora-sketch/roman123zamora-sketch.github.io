@@ -116,19 +116,28 @@ return function(op, time, id, first, second)
    table.sort(repeats)
    return {position,first.skill,state.halfmove>=90 and state.halfmove or 0,table.concat(repeats,";")}
   end
-  local legal=engine.allLegal(state)
-  if op=="practicePosition" then
-   local status=engine.status(state)
-   if status=="draw" or status=="checkmate" or status=="stalemate" then legal={} end
-   return legal
-  end
+  local status=engine.status(state)
+  local active=status=="playing" or status=="check"
+  local legal=active and engine.allLegal(state) or {}
+  if op=="practicePosition" then return legal end
+  if not active then return nil end
   if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
     local after=engine.apply(state,move)
     local report
-    if first.skill~="mate" then report=modules.BotEngine.reviewMove(engine,state,move,true) end
-    return {state=engine.public(after),report=report}
+    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true) end
+    local replyState
+    local reply=first.reply or report and report.reply
+    if reply then
+     for _,response in ipairs(engine.allLegal(after)) do
+      if response.from==reply.from and response.to==reply.to and response.promotion==reply.promotion then
+       replyState=engine.public(engine.apply(after,response))
+       break
+      end
+     end
+    end
+    return {state=engine.public(after),report=report,replyState=replyState}
    end
   end
   return nil

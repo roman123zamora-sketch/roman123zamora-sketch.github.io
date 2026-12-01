@@ -63,3 +63,17 @@ assert.equal(Object.values(restored.state.history).length, line.length);
 events = await run("action", 12, 1, "retryDecision", { matchId: live.matchId, revision: offer.revision, retry: false });
 assert(!Object.values(events).some(event => event.kind === "state"));
 console.log("Guided retry holds the bot, restores and versions the previous position, and discards duplicate decisions.");
+
+const demonstration = await cmd("practiceMove", {
+  state: state({ a1: "wK", h8: "bK", e2: "wP", d7: "bP" }),
+  move: { from: "e2", to: "e4" },
+  reply: { from: "d7", to: "d5" },
+  demonstrate: true
+});
+assert.equal(demonstration.state.turn, "b");
+assert.equal(demonstration.state.board.d7, "bP");
+assert.equal(demonstration.replyState.turn, "w");
+assert.equal(demonstration.replyState.board.d5, "bP");
+const terminal = state({ a1: "wK", h8: "bK" });
+assert.equal(await cmd("practiceMove", { state: terminal, move: { from: "a1", to: "a2" }, demonstrate: true }), null);
+console.log("Solution playback shows the two legal plies and blocks moves in a drawn exercise.");
