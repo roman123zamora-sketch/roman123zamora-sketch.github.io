@@ -130,6 +130,7 @@ document.addEventListener("click", event => {
 let previousMatch;
 subscribe((kind, match) => {
   if (kind === "result") reviewBotGame(session.match, match);
+  if (kind === "state" && !match.state.terminal) reviewBotGame(match);
   if (kind === "inviteRoom") {
     const page = match.variant === "four" ? "#4-player-chess" : "#chess";
     if ((location.hash || "#chess") !== page) location.hash = page;

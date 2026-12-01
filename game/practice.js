@@ -11,7 +11,7 @@ export const skills = {
   defense: ["Getting out of check", "Find a legal response to check that avoids losing material."]
 };
 const updates = new EventTarget();
-const jobs = new Set();
+const jobs = new Map();
 let reviewQueue = Promise.resolve();
 const version = "1";
 const owner = () => accountStorageKey("exalted-practice-v" + version);
@@ -111,84 +111,109 @@ export function reviewClassification(report, context, previous) {
   });
 }
 
-export function reviewBotGame(match, result, retry = false) {
-  if (match?.variant !== "chess" || match.mode !== "bot" || result?.result === "aborted" || !result) return;
-  const moves = Object.values(match.state.history ?? {});
-  if (!moves.length) return;
+export function reviewBotGame(match, result, retry = false, reviewId) {
+  if (match?.variant !== "chess" || match.mode !== "bot" || result?.result === "aborted") return;
+  let moves = Object.values(match.state.history ?? {});
+  const lastPlayerMove = moves.findLastIndex(move => move.color === match.side);
+  if (!result) moves = moves.slice(0, lastPlayerMove + 1);
   const key = owner();
-  // Worker match IDs can restart when the browser worker is recreated.
-  const code = moves.map(move => move.from + move.to + (move.promotion ?? "")).join("");
-  let hash = 2166136261;
-  for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 16777619);
-  const id = `${match.startedAt ?? match.matchId}:${moves.length}:${(hash >>> 0).toString(36)}`;
+  const id = reviewId ?? `game:${match.startedAt ?? match.matchId}:${match.side}`;
   const keyId = key + "/" + id;
-  const stored = read(key).reviews?.[id];
-  if (jobs.has(keyId) || (!retry && ["ready", "empty", "failed"].includes(stored?.status))) return id;
+  const saved = read(key).reviews?.[id];
+  if (lastPlayerMove < 0 && !saved) return;
   const game = {
     level: match.level, side: match.side, ratings: match.ratings,
     mode: match.botMode ?? "play", moves: moves.map(move => ({ f: move.from, t: move.to, p: move.promotion, c: move.color }))
   };
-  const update = fields => {
-    const record = { game, date: Date.now(), ...fields };
+  const signature = game.moves.map(move => move.f + move.t + (move.p ?? "")).join("|");
+  const running = jobs.get(keyId);
+  if (running?.signature === signature && (!result || running.finished)) return id;
+  if (!running && !retry && saved?.signature === signature &&
+      ((!result && saved.status === "live") || ["ready", "empty", "failed"].includes(saved.status))) return id;
+
+  const previous = saved?.cursor == null ? 0 : saved.game.moves.findIndex((move, index) =>
+    move.f !== game.moves[index]?.f || move.t !== game.moves[index]?.t || move.p !== game.moves[index]?.p);
+  const cursor = Math.min(game.moves.length, saved?.cursor ?? 0, previous < 0 ? game.moves.length : previous);
+  const exercises = (saved?.exercises ?? []).filter(exercise => exercise.ply < cursor);
+  const job = { signature, finished: Boolean(result), cursor, exercises };
+  jobs.set(keyId, job);
+  const current = () => key === owner() && jobs.get(keyId) === job;
+  const update = status => {
+    const record = { game, signature, finished: job.finished, cursor: job.cursor,
+      exercises: job.exercises.slice(), date: Date.now(), status };
     const entries = { ...read(key).reviews, [id]: record };
     const reviews = Object.fromEntries(Object.entries(entries).sort((a, b) => b[1].date - a[1].date).slice(0, 40));
     write(key, { reviews });
-    enqueue(key, "review", id, record);
+    if (status === "live" || !reviewPending(status)) enqueue(key, "review", id, record);
   };
-  jobs.add(keyId);
-  update({ status: "queued" });
+  update("queued");
   reviewQueue = reviewQueue.then(async () => {
-    if (key !== owner()) { jobs.delete(keyId); return; }
-    update({ status: "running" });
+    if (!current()) return;
+    update("running");
     let tools;
-    let timeout;
-    const exerciseList = [];
     try {
+      if (!moves.length) {
+        update(job.finished ? "empty" : "live");
+        return;
+      }
       tools = createPositionTools();
-      timeout = setTimeout(() => tools.close(), 25000);
       const frames = Object.values(await tools.run("review", { variant: "chess", moves: game.moves }));
       const context = { side: game.side, opponent: Number(game.level) || 1500, rating: match.ratings?.[game.side] ?? 1500 };
-      const candidates = [];
-      // Screen positions with a bounded pass, then re-evaluate only promising roots.
-      for (let ply = 0; ply < moves.length; ply++) {
-        if (moves[ply].color !== game.side) continue;
-        const payload = { state: frames[ply], move: intent(moves[ply]) };
-        const report = await tools.run("reviewMove", payload);
-        if (!report) continue;
-        const severity = reviewOdds(report, context).loss;
-        if (severity >= .045 || report.skill) candidates.push({ ply, severity, payload });
-      }
-      candidates.sort((a, b) => b.severity - a.severity);
-      const seen = new Set();
-      for (const { ply, payload } of candidates.slice(0, 10)) {
-        const report = await tools.run("reviewMove", { ...payload, deep: true });
-        if (!report?.skill || report.forced || (report.skill !== "mate" && reviewOdds(report, context).loss < .05)) continue;
-        let skill = report.skill;
-        if (ply > 0 && (skill === "loose" || skill === "tactics")) {
-          const previous = moves[ply - 1];
-          const counter = { side: previous.color, rating: context.opponent, opponent: context.rating };
-          const opponentReport = await tools.run("reviewMove", {
-            state: frames[ply - 1], move: intent(previous), deep: true, classification: true
-          });
-          if (opponentReport && reviewOdds(opponentReport, counter).loss >= .08) skill = "opportunity";
+      for (let ply = job.cursor; ply < moves.length && current(); ply++) {
+        const move = moves[ply];
+        if (move.color === game.side) {
+          const state = frames[ply];
+          const payload = { state, move: intent(move), practice: true };
+          const quick = await tools.run("reviewMove", payload);
+          const report = quick?.skill || quick?.uncertain || (quick && reviewOdds(quick, context).loss >= .025)
+            ? await tools.run("reviewMove", { ...payload, deep: true }) : quick;
+          if (!current()) return;
+          if (report?.skill && !report.forced && !report.brilliant) {
+            let skill = report.skill;
+            const labels = new Set(report.labels ?? []);
+            const opportunity = report.bestGain >= 100 || report.tacticGain >= 150 || skill === "mate";
+            if (ply > 0 && opportunity) {
+              const previous = moves[ply - 1];
+              const counter = { side: previous.color, rating: context.opponent, opponent: context.rating };
+              const prior = await tools.run("reviewMove", {
+                state: frames[ply - 1], move: intent(previous), deep: true, classification: true
+              });
+              if (prior && (reviewOdds(prior, counter).loss >= .04 ||
+                  (prior.bestGain ?? 0) - (prior.playedGain ?? 0) >= 100 ||
+                  (report.skill === "mate" && prior.playedScore?.kind === "mate" && prior.bestScore?.kind !== "mate"))) {
+                labels.add("opportunity");
+                if (skill !== "mate" && skill !== "defense") skill = "opportunity";
+              }
+            }
+            labels.add(report.skill);
+            const goal = JSON.stringify(await tools.run("practiceKey", { state, skill: report.skill }));
+            const target = report.bestFollow?.to ?? report.best.to;
+            const signature = [report.skill, report.best.from, target, state.board[target] ?? "", report.threat ?? ""].join(":");
+            const missedChance = ["loose", "tactics", "mate"].includes(report.skill) && (report.playedGain ?? 0) >= 0;
+            const duplicate = job.exercises.find(item => item.goal === goal &&
+              item.original.from === move.from && item.original.to === move.to && item.original.promotion === move.promotion ||
+              missedChance && item.opportunity === signature && ply - item.ply === 2);
+            if (!duplicate) {
+              const severity = reviewOdds(report, context).loss;
+              job.exercises.push({ id: id + ":" + ply, source: id, goal, state, skill, goalSkill: report.avoid ? "safety" : report.skill, ply,
+                labels: [...labels], severity, motif: report.motif, opportunity: missedChance ? signature : undefined,
+                level: game.level, verified: true, avoid: report.avoid, gain: report.skill === "tactics" ? report.tacticGain ?? report.bestGain : report.bestGain,
+                original: payload.move, best: report.best, alternatives: Object.values(report.alternatives ?? {}),
+                reply: report.reply, bestReply: report.bestReply, bestFollow: report.bestFollow,
+                threat: report.threat, explanation: report.explanation, context, date: Date.now() });
+            }
+          }
         }
-        if (seen.has(skill)) continue;
-        seen.add(skill);
-        const { state } = payload;
-        const goal = JSON.stringify(await tools.run("practiceKey", { state, skill: report.skill }));
-        exerciseList.push({ id: id + ":" + ply, source: id, goal, state, skill, goalSkill: report.skill, ply,
-          level: game.level, gain: report.skill === "tactics" ? report.tacticGain : report.bestGain,
-          original: payload.move, best: report.best, reply: report.reply, bestReply: report.bestReply,
-          bestFollow: report.bestFollow, threat: report.threat, context, date: Date.now() });
-        if (exerciseList.length === 3) break;
+        if (!current()) return;
+        job.cursor = ply + 1;
+        if (move.color === game.side) update("running");
       }
-      update({ status: exerciseList.length ? "ready" : "empty", exercises: exerciseList });
+      if (current()) update(job.finished ? job.exercises.length ? "ready" : "empty" : "live");
     } catch {
-      update({ status: "failed" });
+      if (current()) update("failed");
     } finally {
-      clearTimeout(timeout);
       tools?.close();
-      jobs.delete(keyId);
+      if (jobs.get(keyId) === job) jobs.delete(keyId);
     }
   });
   return id;
@@ -196,8 +221,7 @@ export function reviewBotGame(match, result, retry = false) {
 
 export function restartPendingReview() {
   for (const [id, entry] of Object.entries(practiceData().reviews ?? {})) {
-    if (!reviewPending(entry.status) || jobs.has(owner() + "/" + id)) continue;
-    resumeReview(id);
+    if (reviewPending(entry.status) && !jobs.has(owner() + "/" + id)) resumeReview(id);
   }
 }
 
@@ -206,9 +230,9 @@ export function resumeReview(id) {
   if (!entry?.game) return;
   const { game } = entry;
   reviewBotGame({
-    startedAt: id.split(":")[0], mode: "bot", variant: "chess", side: game.side, level: game.level, ratings: game.ratings,
+    mode: "bot", variant: "chess", side: game.side, level: game.level, ratings: game.ratings,
     botMode: game.mode, state: { history: game.moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c })) }
-  }, { result: "review" }, true);
+  }, entry.finished === false ? null : { result: "review" }, true, id);
 }
 
 let database;

@@ -24,7 +24,8 @@ function exerciseBoard(content, exercise, source) {
   const back = () => {
     location.hash = source === "guided-result" ? "#practice/guided/result" : returnToResult ? "#chess/result" : "#practice";
   };
-  const [title, goal] = skills[exercise.skill];
+  const [title, defaultGoal] = skills[exercise.skill];
+  const goal = exercise.avoid ? "Find a move that prevents the opponent from winning material." : defaultGoal;
   const goalSkill = exercise.goalSkill ?? exercise.skill;
   content.innerHTML = `<section class="panel practice-exercise">
     <div><a class="practice-back" href="#practice">${returnToResult ? "Back to game result" : "Back to Practice"}</a><h1>${title}</h1><p>${goal}</p><p class="practice-feedback" role="status"></p>
@@ -103,18 +104,22 @@ function exerciseBoard(content, exercise, source) {
     messages.textContent = "Checking the move…";
     draw();
     try {
-      const answer = await tools.run("practiceMove", { state: exercise.state, move, skill: goalSkill });
+      const answer = await tools.run("practiceMove", { state: exercise.state, move, skill: goalSkill, practice: exercise.verified });
       if (closed) return;
-      if (!answer || (goalSkill !== "mate" && !answer.report)) throw new Error("Move verification unavailable");
+      if (!answer) throw new Error("Move verification unavailable");
+      const verified = exercise.alternatives?.some(option =>
+        option.from === move.from && option.to === move.to && option.promotion === move.promotion);
       const report = answer.report;
       const odds = report && reviewOdds(report, exercise.context);
       const material = goalSkill === "tactics" ? report?.playedTacticGain : report?.playedGain;
-      if (goalSkill !== "mate" && (!odds?.best || !odds.played || !Number.isFinite(material))) {
+      if (goalSkill !== "mate" && !verified && (!odds?.best || !odds.played || !Number.isFinite(material))) {
         throw new Error("Incomplete move verification");
       }
+      const gainFloor = exercise.verified ? 75 : 170;
+      const lossFloor = exercise.verified ? Math.min(0, (exercise.gain ?? 0) - 75) : -150;
       const pass = goalSkill === "mate" ? answer.state.status === "checkmate" :
-        odds.loss <= .04 &&
-        (["loose", "tactics"].includes(goalSkill) ? material >= Math.max(170, (exercise.gain ?? 200) - 70) : material >= -150);
+        verified || (odds.loss <= .04 && !report.avoid &&
+        (["loose", "tactics"].includes(goalSkill) ? material >= Math.max(gainFloor, (exercise.gain ?? 200) - 70) : material >= lossFloor));
       let saved = true;
       try {
         if (activityForGoal().some(entry => entry.kind === "reveal")) {
@@ -134,6 +139,7 @@ function exerciseBoard(content, exercise, source) {
         report?.reply ? `That line falls short. Consider the reply ${moveLabel(report.reply)}.` :
           goalSkill === "mate" ? "That move gives the king a way out or leaves it out of check." :
             "That move falls short of the material goal.";
+      if (exercise.explanation) messages.textContent += " " + exercise.explanation;
       if (!saved) messages.textContent += " This attempt couldn’t be saved.";
       if (pass) {
         if (goalSkill === "tactics") showReply(report?.reply, answer.replyState, report?.playedTacticFollow, answer.followState);
@@ -213,7 +219,7 @@ function exerciseBoard(content, exercise, source) {
       tryAgain?.remove();
       tryAgain = button("Replay position", reset);
       actions.prepend(tryAgain);
-      messages.textContent = `Solution: ${moveLabel(exercise.best)}.`;
+      messages.textContent = `Solution: ${moveLabel(exercise.best)}.${exercise.explanation ? " " + exercise.explanation : ""}`;
       showReply(exercise.bestReply, answer.replyState, exercise.bestFollow, answer.followState);
       recordPracticeActivity(exercise.id, "reveal", exercise.goal);
     } catch {
@@ -297,10 +303,10 @@ export default function practice(content) {
     const exercises = getExercises();
     const ordered = [...exercises.filter(item => !attempted(item)), ...exercises.filter(attempted)];
     const latest = Object.entries(practiceData().reviews ?? {}).sort((a, b) => b[1].date - a[1].date)[0];
-    const message = reviewPending(latest?.[1].status) ? "Finding positions from your last game…" :
+    const message = reviewPending(latest?.[1].status) ? "Analyzing your game…" :
       latest?.[1].status === "failed" ? "Your last game couldn’t be reviewed." :
       latest?.[1].status === "empty" ? "No retry positions from your last game." :
-      !ordered.length ? "Finish a bot game to find positions to retry here." : "";
+      !ordered.length ? "Play a bot game to find positions to retry here." : "";
     const noticeKey = latest?.[1].status === "failed" ? latest[0] : message;
     if (notice.dataset.message !== noticeKey) {
       notice.dataset.message = noticeKey;
@@ -322,7 +328,9 @@ export default function practice(content) {
           link.href = "#practice/" + encodeURIComponent(item.id);
           const label = document.createElement("strong");
           const detail = document.createElement("span");
-          detail.textContent = `Move ${Math.floor(item.ply / 2) + 1} · ${item.state.turn === "w" ? "White" : "Black"} · Exalted Bot ${item.level}`;
+          detail.textContent = [`Move ${Math.floor(item.ply / 2) + 1}`,
+            item.state.turn === "w" ? "White" : "Black", `Exalted Bot ${item.level}`, item.motif,
+            ...(item.labels ?? []).filter(label => label !== item.skill).map(label => skills[label]?.[0])].filter(Boolean).join(" · ");
           link.append(label, detail);
           const dismiss = button("Dismiss", () => {
             dismissExercise(item.id);

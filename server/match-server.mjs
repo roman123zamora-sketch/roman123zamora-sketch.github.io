@@ -251,7 +251,7 @@ async function serve(request, response) {
     if (!account?.username) return respond(response, 401, { error: "Please log in." });
     response.setHeader("Cache-Control", "no-store");
     if (request.method === "GET") return respond(response, 200, account.practice ?? {});
-    const input = await jsonBody(request, 80_000);
+    const input = await jsonBody(request, 2_000_000);
     if (!input || typeof input !== "object" || !["review", "attempt", "dismiss", "activity"].includes(input.kind)) {
       return respond(response, 400, { error: "Invalid practice record." });
     }
@@ -263,8 +263,8 @@ async function serve(request, response) {
         !["safety", "loose", "mate", "opportunity", "defense", "tactics"].includes(record.skill) || typeof record.assisted !== "boolean")) {
       return respond(response, 400, { error: "Invalid practice attempt." });
     }
-    if (kind === "review" && (!["running", "ready", "empty", "failed"].includes(record.status) ||
-        !Array.isArray(record.game?.moves) || record.game.moves.length > 500 || (record.exercises?.length ?? 0) > 3)) {
+    if (kind === "review" && (!["running", "live", "ready", "empty", "failed"].includes(record.status) ||
+        !Array.isArray(record.game?.moves) || record.game.moves.length > 500 || (record.exercises?.length ?? 0) > record.game.moves.length)) {
       return respond(response, 400, { error: "Invalid practice review." });
     }
     const result = await transact(async () => {

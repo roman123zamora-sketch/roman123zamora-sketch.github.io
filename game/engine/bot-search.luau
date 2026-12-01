@@ -485,7 +485,7 @@ local function material(state,side)
  return total
 end
 
-function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
+function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice)
  local legal=engine.allLegal(state)
  if #legal<2 then
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
@@ -502,26 +502,28 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
  end
  if not candidate then return nil end
  local checks=engine.checkingMoveTester(state)
- local mating
+ local mating={}
  local playedMates=false
  for _,move in ipairs(legal) do
   if checks(move) and engine.status(engine.apply(state,move))=="checkmate" then
-   mating=mating or move
+   table.insert(mating,move)
    if move==candidate then playedMates=true end
   end
  end
- if mating then
+ if #mating>0 then
   local score={kind="mate",side=state.turn,moves=1}
   if playedMates then return {best=candidate,bestScore=score,playedScore=score} end
   local child=engine.apply(state,candidate)
   local playedScore=Bot.analyze(engine,child,false)
   if classification and not playedScore then playedScore=analysisScore(child,evaluate(child),0) end
-  return {best=mating,bestScore=score,playedScore=playedScore,skill="mate"}
+  return {best=mating[1],bestScore=score,playedScore=playedScore,skill="mate",alternatives=mating,
+   explanation="A legal checkmate was available in one move."}
  end
  local options=deep and {timeMs=240,depth=5,nodes=20000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
+ if practice and deep then options.timeMs=600; options.nodes=36000 end
  local best,details=Bot.choose(engine,state,1000,options)
  if not details or not details.lines then
-  if not classification then return nil end
+  if not classification then return practice and not deep and {uncertain=true} or nil end
   details={depth=0,lines={},score=-MATE}
   for _,move in ipairs(legal) do
    local child=engine.apply(state,move)
@@ -530,7 +532,9 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
    table.insert(details.lines,{move=move,score=score})
    if score>details.score then best=move; details.score=score end
   end
- elseif not classification and details.depth<2 and math.abs(details.score)<MATE-1000 then return nil end
+ elseif not classification and not (practice and deep) and details.depth<2 and math.abs(details.score)<MATE-1000 then
+  return practice and {uncertain=not deep} or nil
+ end
  local actual,second
  for _,line in ipairs(details.lines) do
   local move=line.move
@@ -539,6 +543,31 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
  end
  if actual==nil then return nil end
  local original=material(state,state.turn)
+ local function exchange(position,square,depth)
+  local balance=material(position,state.turn)
+  if depth==0 then return balance end
+  for _,capture in ipairs(engine.allLegal(position)) do
+   if capture.to==square and position.board[square] then
+    local nextBalance=exchange(engine.apply(position,capture,false),square,depth-1)
+    if position.turn==state.turn then balance=math.max(balance,nextBalance)
+    else balance=math.min(balance,nextBalance) end
+   end
+  end
+  return balance
+ end
+ local function knightChecks(position,square)
+  local color=string.sub(position.board[square] or "",1,1)
+  local king=color=="w" and "bK" or "wK"
+  local x,y=string.byte(square,1),tonumber(string.sub(square,2))
+  for address,piece in pairs(position.board) do
+   if piece==king then
+    local dx=math.abs(x-string.byte(address,1))
+    local dy=math.abs(y-tonumber(string.sub(address,2)))
+    return dx*dy==2
+   end
+  end
+  return false
+ end
  local function continuation(move)
   local child=engine.apply(state,move)
   local status=engine.status(child)
@@ -546,25 +575,48 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
   if status=="stalemate" or status=="draw" then return material(child,state.turn),false,nil,child end
   local reply=Bot.choose(engine,child,1000,{timeMs=40,depth=3,nodes=3500})
   local after=reply and engine.apply(child,reply) or child
-  return material(after,state.turn),false,reply,after
+  local balance=material(after,state.turn)
+  if practice and reply and (child.board[reply.to] or reply.special=="enpassant") then
+   -- Require a legal capture sequence, including the opponent’s recapture.
+   balance=exchange(after,reply.to,3)
+  end
+  return balance,false,reply,after
  end
  local skill,reply,threat,replyBoard,bestReply,bestFollow
  local tacticGain,playedTacticGain,playedTacticFollow
  local sacrificed=false
  local playedGain,bestGain
- if deep or details.score-actual>=70 then
+ local uncertain=false
+ local explanation,motif,alternatives,labels,avoid,follow
+ if deep or practice or details.score-actual>=70 then
   local bestMaterial,mate,bestResponse,bestPosition=continuation(best)
   bestReply=bestResponse
   local playedMaterial,playedMate,response,after=continuation(candidate)
   playedGain=playedMaterial-original; bestGain=bestMaterial-original
   reply=response; replyBoard=after
   if mate and not playedMate then skill="mate"
-  elseif not mate and bestMaterial-playedMaterial>=250 then
-   if original-playedMaterial>=250 and bestMaterial>=original-100 and response then skill=engine.inCheck(state,state.turn) and "defense" or "safety"; threat=response.to
-   elseif bestMaterial-original>=200 and bestPosition and state.board[best.to] then skill="loose" end
+  elseif not mate and bestMaterial-playedMaterial>=(practice and 100 or 250) then
+   if original-playedMaterial>=(practice and 100 or 250) and bestMaterial>=original-50 and response then
+    skill=engine.inCheck(state,state.turn) and "defense" or "safety"
+    threat=response.to
+    explanation="The opponent can win material with "..response.from.."–"..response.to.."."
+   elseif bestMaterial-original>=(practice and 100 or 200) and bestPosition and state.board[best.to] then
+    skill=practice and "tactics" or "loose"
+    explanation="A profitable capture was available on "..best.to.."."
+   end
   end
-  if deep and not classification and not skill and bestResponse and details.score-actual>=100 then
-   local function follow(position)
+  if practice and actual< -MATE+1000 and details.score>= -MATE+1000 then
+   local checked=engine.inCheck(state,state.turn)
+   skill=checked and "defense" or "tactics"
+   avoid=not checked
+   explanation="The chosen move allows a forced mate. Another legal response avoids it."
+  end
+  if practice and not deep then
+   uncertain=not skill and (details.score-actual>=35 or
+    (response and engine.inCheck(after,after.turn)) or (bestResponse and engine.inCheck(bestPosition,bestPosition.turn)))
+  end
+  if deep and not classification and (not skill or practice) and bestResponse and details.score-actual>=(practice and 35 or 100) then
+   follow=function(position)
     if not position or engine.status(position)~="playing" and engine.status(position)~="check" then
      return position and material(position,state.turn)-original or 0
     end
@@ -574,20 +626,62 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade)
    end
    tacticGain,bestFollow=follow(bestPosition)
    playedTacticGain,playedTacticFollow=follow(after)
-   if bestFollow and bestPosition.board[bestFollow.to] and tacticGain>=250
-      and tacticGain-playedTacticGain>=200 and tacticGain-bestGain>=200 then skill="tactics" end
+   if bestFollow and bestPosition.board[bestFollow.to] and tacticGain>=(practice and 150 or 250)
+      and tacticGain-playedTacticGain>=(practice and 100 or 200) and tacticGain-bestGain>=(practice and 100 or 200) then
+    if skill then labels={"tactics"} else skill="tactics" end
+    if state.board[best.from]==state.turn.."N" and bestFollow.from==best.to and
+       knightChecks(engine.apply(state,best,false),best.to) then motif="Knight fork" end
+    if not explanation then explanation="The sequence wins material with "..bestFollow.from.."–"..bestFollow.to.." after the reply." end
+   elseif practice and not skill and response and playedTacticFollow and details.score-actual>=65 then
+    local defended=engine.apply(after,playedTacticFollow)
+    if engine.status(defended)=="playing" or engine.status(defended)=="check" then
+     local payoff=Bot.choose(engine,defended,1000,{timeMs=50,depth=3,nodes=4500})
+     if payoff and defended.board[payoff.to] and material(engine.apply(defended,payoff),state.turn)<=original-150 and
+        bestMaterial>=original-50 and details.score>=actual+65 then
+      skill=engine.inCheck(after,after.turn) and "tactics" or "loose"
+      if skill=="tactics" and after.board[response.to]==(state.turn=="w" and "bN" or "wN") and payoff.from==response.to and knightChecks(after,response.to) then motif="Knight fork" end
+      threat=payoff.to
+      avoid=true
+      explanation="After "..response.from.."–"..response.to.." and "..playedTacticFollow.from.."–"..playedTacticFollow.to..
+       ", the opponent can win material on "..payoff.to.."."
+     end
+    end
+   end
   end
   if tacticalGrade and not playedTacticGain then
    local follow=after and after.turn==state.turn and Bot.choose(engine,after,1000,{timeMs=45,depth=3,nodes=4000})
    playedTacticFollow=follow
    playedTacticGain=follow and material(engine.apply(after,follow),state.turn)-original or playedGain
   end
+  -- A near-best line with a favorable evaluation can justify giving up material.
+  if practice and skill~="mate" and playedGain<0 and actual>=70 and details.score-actual<=25 then
+   skill=nil
+  end
+  if practice and (not tacticGain or tacticGain-bestGain<100 or not bestFollow or not bestPosition.board[bestFollow.to]) then
+   tacticGain=nil
+   bestFollow=nil
+  end
+  if practice and deep and skill and skill~="mate" then
+   alternatives={}
+   for _,line in ipairs(details.lines) do
+    if line.score>=details.score-30 and line.score> -MATE+1000 then
+     local balance,_,_,nextPosition=continuation(line.move)
+     if follow and skill=="tactics" and tacticGain then
+      if follow(nextPosition)>=tacticGain-75 then table.insert(alternatives,line.move) end
+     elseif balance>=bestMaterial-75 then
+      table.insert(alternatives,line.move)
+     end
+    end
+   end
+   if #alternatives==0 then alternatives={best} end
+  end
   sacrificed=playedMaterial-original<=-280 and actual>=70 and details.score-actual<=25
    and response~=nil and response.to==played.to and (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
  end
  return {best=best,bestScore=analysisScore(state,details.score,details.depth),
   playedScore=analysisScore(state,actual,details.depth), secondScore=analysisScore(state,second,details.depth),
-  skill=skill,reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
+  skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
+  reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
   playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed}
 end
 

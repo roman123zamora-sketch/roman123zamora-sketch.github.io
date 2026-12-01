@@ -121,12 +121,12 @@ return function(op, time, id, first, second)
   local legal=active and engine.allLegal(state) or {}
   if op=="practicePosition" then return legal end
   if not active then return nil end
-  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification) end
+  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
     local after=engine.apply(state,move)
     local report
-    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,false,first.skill=="tactics") end
+    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,false,first.skill=="tactics",first.practice) end
     local replyState,followState
     local reply=first.reply or report and report.reply
     if reply then

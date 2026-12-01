@@ -7,28 +7,66 @@ const pawnEnd = { w: 8, b: 1, R: 8, B: 8, Y: 7, G: 7 };
 const point = square => [square.charCodeAt(0), Number(square.slice(1))];
 const squareAt = (file, rank) => String.fromCharCode(file) + rank;
 
+const pawnStart = { w: 2, b: 7, R: 2, B: 2, Y: 13, G: 13 };
+
+function onBoard(square, four) {
+  if (!/^[a-n](?:[1-9]|1[0-4])$/.test(square ?? "")) return false;
+  const [file, rank] = point(square);
+  const column = file - 96;
+  return four ? (column >= 4 && column <= 11) || (rank >= 4 && rank <= 11) :
+    column <= 8 && rank <= 8;
+}
+
 export function premoveIntent(board, from, to, side) {
   const piece = board[from];
-  if (from === to || piece?.[0] !== side || board[to]?.[0] === side) return;
+  const four = side !== "w" && side !== "b";
+  if (from === to || piece?.[0] !== side || !onBoard(from, four) || !onBoard(to, four)) return;
   const move = { from, to, piece };
+  const target = board[to];
+  if (target?.[0] === side) move.requiresCapture = true;
   const [x, y] = point(from);
   const [tx, ty] = point(to);
-  const horizontal = side !== "B" && side !== "G";
-  if (piece[1] === "P" && (horizontal ? ty : tx - 96) === pawnEnd[side]) {
-    move.needsPromotion = true;
+  const dx = tx - x;
+  const dy = ty - y;
+  const sx = Math.sign(dx);
+  const sy = Math.sign(dy);
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  const vertical = side !== "B" && side !== "G";
+  const type = piece[1];
+  function clearLine(end) {
+    for (let fx = x + sx, fy = y + sy; squareAt(fx, fy) !== end; fx += sx, fy += sy) {
+      const square = squareAt(fx, fy);
+      if (!onBoard(square, four) || board[square]) return false;
+    }
+    return true;
   }
-  const [king, low, high] = homes[side];
-  if (piece[1] !== "K" || from !== king ||
-      !(horizontal ? y === ty && Math.abs(tx - x) === 2 : x === tx && Math.abs(ty - y) === 2)) return move;
 
-  const dx = Math.sign(tx - x);
-  const dy = Math.sign(ty - y);
-  const rook = dx + dy < 0 ? low : high;
-  if (board[rook] !== side + "R") return;
-  for (let fx = x + dx, fy = y + dy; squareAt(fx, fy) !== rook; fx += dx, fy += dy) {
-    if (board[squareAt(fx, fy)]) return;
+  if (type === "P") {
+    const distance = (vertical ? dy : dx) * (["b", "Y", "G"].includes(side) ? -1 : 1);
+    const sideStep = vertical ? ax : ay;
+    const axis = vertical ? y : x - 96;
+    if (sideStep === 1 && distance === 1) {
+      // The opponent can move onto the target, or enable en passant.
+      if (!target && four) move.requiresCapture = true;
+    } else if (sideStep !== 0 || target || (distance !== 1 &&
+        !(distance === 2 && axis === pawnStart[side] && clearLine(to)))) return;
+    if ((vertical ? ty : tx - 96) === pawnEnd[side]) move.needsPromotion = true;
+    return move;
   }
-  return { ...move, rookFrom: rook, rookTo: squareAt(x + dx, y + dy) };
+  if (type === "N") return ax * ay === 2 ? move : undefined;
+  if (type === "K") {
+    if (Math.max(ax, ay) === 1) return move;
+    const [king, low, high] = homes[side];
+    if (from !== king || target || !(vertical ? dy === 0 && ax === 2 : dx === 0 && ay === 2)) return;
+    const rook = sx + sy < 0 ? low : high;
+    if (board[rook] !== side + "R" || !clearLine(rook)) return;
+    return { ...move, rookFrom: rook, rookTo: squareAt(x + sx, y + sy) };
+  }
+  const straight = !dx || !dy;
+  const diagonal = ax === ay;
+  if (((type === "Q" && (straight || diagonal)) || (type === "R" && straight) ||
+      (type === "B" && diagonal)) && clearLine(to)) return move;
 }
 
 // The resulting board is only for display and entering intentions.

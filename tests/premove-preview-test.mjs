@@ -40,10 +40,24 @@ for (const [side, from, to] of [
     const first = { ...intent, promotion };
     const preview = projectPremoves(real, [first]);
     assert.equal(preview.board[to], side + promotion);
-    const next = premoveIntent(preview.board, to, from, side);
+    const destination = [..."abcdefghijklmn"].flatMap(file => Array.from({ length: 14 }, (_, index) => file + (index + 1)))
+      .find(square => premoveIntent(preview.board, to, square, side));
+    const next = premoveIntent(preview.board, to, destination, side);
     assert.equal(next.piece, side + promotion);
     assert.equal(next.needsPromotion, undefined);
-    assert.equal(projectPremoves(real, [first, next]).board[from], side + promotion);
+    assert.equal(projectPremoves(real, [first, next]).board[destination], side + promotion);
   }
 }
 console.log("Chained moves, captures, queue replay, castling and promotion previews passed.");
+
+const guard = { b1: "wN", c3: "wP", d2: "wP", e3: "wP", a1: "wR", a2: "wP" };
+const recapture = premoveIntent(guard, "b1", "c3", "w");
+assert.equal(recapture.requiresCapture, true);
+assert.equal(projectPremoves(guard, [recapture]).board.c3, "wN");
+assert.equal(premoveIntent(guard, "d2", "e3", "w").requiresCapture, true);
+assert.equal(premoveIntent(guard, "d2", "d6", "w"), undefined);
+assert.equal(premoveIntent(guard, "a1", "a4", "w"), undefined);
+assert.equal(premoveIntent({ d2: "RP" }, "d2", "d8", "R"), undefined);
+assert.equal(premoveIntent({ g5: "BP", h6: "BP" }, "g5", "h6", "B").requiresCapture, true);
+assert.equal(premoveIntent({ g5: "BP" }, "g5", "i5", "B"), undefined);
+assert.equal(premoveIntent({ d4: "RN" }, "d4", "b3", "R"), undefined);

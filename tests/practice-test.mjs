@@ -96,3 +96,59 @@ const defense = await cmd("reviewMove", { state: check, move: { from: "d2", to: 
 assert.equal(defense.skill, "defense");
 assert(defense.playedGain <= -300);
 console.log("A quiet opportunity is demonstrated through its tactical follow-up, and material-losing answers to check are classified separately.");
+
+const multipleMates = state({ f6: "wK", f7: "wQ", g1: "wR", h8: "bK" });
+const guidedMate = await cmd("reviewMove", {
+  state: multipleMates, move: { from: "f6", to: "g6" }, deep: true, practice: true
+});
+assert.equal(guidedMate.skill, "mate");
+assert(guidedMate.alternatives.length > 1);
+for (const move of guidedMate.alternatives) {
+  const answer = await cmd("practiceMove", { state: multipleMates, move, skill: "mate" });
+  assert.equal(answer.state.status, "checkmate");
+}
+
+const hanging = state({ a1: "wK", h8: "bK", h5: "wQ", g6: "bP", a2: "wP", b7: "bP" });
+const lapse = await cmd("reviewMove", {
+  state: hanging, move: { from: "a2", to: "a3" }, deep: true, practice: true
+});
+assert.equal(lapse.skill, "safety");
+assert.equal(lapse.threat, "h5");
+assert(lapse.alternatives.length > 0);
+
+const harmless = state({ a1: "wK", h8: "bK", b3: "wB", a2: "wP", h7: "bP" });
+const quiet = await cmd("reviewMove", {
+  state: harmless, move: { from: "a2", to: "a3" }, deep: true, practice: true
+});
+assert.equal(quiet?.skill, undefined);
+const auditedDefense = await cmd("reviewMove", {
+  state: check, move: { from: "d2", to: "e3" }, deep: true, practice: true
+});
+assert.equal(auditedDefense.skill, "defense");
+assert(auditedDefense.alternatives.length > 0);
+console.log("Every mating alternative, a hanging queen, a harmless loose bishop, and an avoidable loss in check passed.");
+
+const looseBishop = state({ a1: "wK", h8: "bK", e6: "bN", g2: "wR", h5: "wB", a2: "wP", b7: "bP", g7: "bP" });
+const loose = await cmd("reviewMove", {
+  state: looseBishop, move: { from: "a2", to: "a3" }, deep: true, practice: true
+});
+assert.equal(loose.skill, "loose");
+assert.equal(loose.threat, "h5");
+assert.equal(loose.avoid, true);
+const verifiedFork = await cmd("reviewMove", {
+  state: fork, move: { from: "d4", to: "b3" }, deep: true, practice: true
+});
+assert.equal(verifiedFork.skill, "tactics");
+assert.equal(verifiedFork.motif, "Knight fork");
+assert(verifiedFork.alternatives.length > 0);
+console.log("Delayed material loss and a demonstrated knight fork passed.");
+
+const forcedReply = state({ a1: "wK", a8: "bR", c3: "bK" });
+const forcedMoves = Object.values(await cmd("practicePosition", { state: forcedReply }));
+assert.equal(forcedMoves.length, 1);
+const forced = await cmd("reviewMove", { state: forcedReply, move: forcedMoves[0], deep: true, practice: true });
+assert.equal(forced.forced, true);
+assert.equal(forced.skill, undefined);
+const stalemate = state({ h8: "bK", f7: "wQ", f6: "wK" }, "b");
+assert.equal(await cmd("reviewMove", { state: stalemate, move: { from: "h8", to: "g8" }, practice: true }), null);
+console.log("Forced replies and stalemate do not generate retries.");

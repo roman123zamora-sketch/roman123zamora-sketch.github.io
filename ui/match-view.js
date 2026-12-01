@@ -193,7 +193,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     button.textContent = stored?.status === "failed" ? "Retry review" : "Practice a mistake";
     const details = resultDialog.querySelector(".practice-result");
     details.textContent = exercise ? skills[exercise.skill][0] :
-      reviewPending(stored?.status) ? "Finding a position to practice…" :
+      reviewPending(stored?.status) ? "Analyzing your game…" :
       stored?.status === "failed" ? "Game review couldn’t finish." :
       stored?.status === "empty" ? "No practice position found in this game." : "";
     button.onclick = () => {
@@ -372,7 +372,13 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       chooseDestination(selected, address);
       return;
     }
-    if (plannedBoard().board[address]?.[0] === data.side) {
+    const projected = plannedBoard().board;
+    if (planning && selected && projected[address]?.[0] === data.side &&
+        premoveIntent(projected, selected, address, data.side)?.requiresCapture) {
+      chooseDestination(selected, address);
+      return;
+    }
+    if (projected[address]?.[0] === data.side) {
       dropped = null;
       if (selected === address) clearSelection();
       else {
@@ -462,7 +468,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     const queued = premoves[0];
     premoveRequest = undefined;
     if (!queued || !boardAcceptsInput(true) || data.state.turn !== data.side) return;
-    const target = Object.values(moves).find(move => move.to === queued.to &&
+    const occupant = data.state.board[queued.to];
+    const captureReady = !queued.requiresCapture || (occupant && occupant[0] !== data.side);
+    const target = captureReady && Object.values(moves).find(move => move.to === queued.to &&
       (!queued.promotion || move.promotion === queued.promotion));
     if (target) {
       premoveInFlight = queued;
