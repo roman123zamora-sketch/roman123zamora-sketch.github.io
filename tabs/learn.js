@@ -5,6 +5,8 @@ import { getTheme } from "../ui/board-themes.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
 import { course, sections } from "./learn-lessons.js";
+import { openingFamilies, openingLines } from "./opening-lessons.js";
+import { openOpening } from "./learn-openings.js";
 
 const progressKey = "exalted-chess-learn-v2";
 const outcomes = { checkmate: "Checkmate", stalemate: "Stalemate" };
@@ -30,13 +32,15 @@ export default function learn(content) {
   const saved = readProgress();
   const completed = new Set((saved.completed ?? []).filter(id => course.some(lesson => lesson.id === id)));
   const steps = saved.steps ?? {};
+  const openings = saved.openings ?? {};
+  const expanded = saved.expanded ?? {};
   let active = saved.active;
   let closeExercise;
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(accountStorageKey(progressKey), JSON.stringify({ completed: [...completed], steps, active }));
+  const save = () => writeSetting(accountStorageKey(progressKey), JSON.stringify({ completed: [...completed], steps, active, openings, expanded }));
 
   function home(focus = false) {
     closeExercise?.();
@@ -53,15 +57,45 @@ export default function learn(content) {
           <strong class="learn-up-next">${next.title}</strong>` : "<strong>Course complete. Pick any lesson to replay.</strong>"}
       </div>
       ${sections.map((title, section) => `
-        <section class="learn-section">
-          <h2>${title}</h2>
+        <details class="learn-section" data-section="course-${section}" ${expanded["course-" + section] !== false ? "open" : ""}>
+          <summary><h2>${title}</h2></summary>
           <ol start="${course.findIndex(lesson => lesson.section === section) + 1}">
             ${course.filter(lesson => lesson.section === section).map(lesson => `
               <li><button type="button" class="learn-row" data-open="${lesson.id}" ${next === lesson ? 'aria-current="step"' : ""}>
                 <strong>${lesson.title}</strong><span>${completed.has(lesson.id) ? "Complete" : next === lesson ? "Up next" : "Open"}</span><span aria-hidden="true">→</span>
               </button></li>`).join("")}
           </ol>
-        </section>`).join("")}`;
+        </details>`).join("")}
+      <details class="learn-section learn-openings" data-section="openings" ${expanded.openings ? "open" : ""}>
+        <summary><h2>Openings</h2></summary>
+        ${openingFamilies.map(family => `
+          <details class="opening-family" data-section="${family.id}" ${expanded[family.id] ? "open" : ""}>
+            <summary><h3>${family.title}</h3></summary>
+            <ul>${family.lines.map((line, index) => `
+              <li class="opening-lesson-row">
+                <button type="button" class="learn-row" data-opening="${line.id}">
+                  <strong>${index ? line.title : "Main lesson"}</strong>
+                  <span>${openings[line.id]?.trail?.length ? "Resume" : "Open"}</span><span aria-hidden="true">→</span>
+                </button>
+                ${index ? `<div class="opening-starts action-row">
+                  <button type="button" data-opening="${line.id}" data-start="first">Start from move one</button>
+                  <button type="button" data-opening="${line.id}" data-start="decision">Jump to decision</button>
+                </div>` : ""}
+              </li>`).join("")}</ul>
+          </details>`).join("")}
+      </details>`;
+    for (const group of panel.querySelectorAll("details[data-section]")) {
+      group.ontoggle = () => { expanded[group.dataset.section] = group.open; save(); };
+    }
+    for (const button of panel.querySelectorAll("[data-opening]")) {
+      button.onclick = () => {
+        const lesson = openingLines.find(item => item.id === button.dataset.opening);
+        closeExercise = openOpening(panel, lesson, openings, save, () => {
+          home();
+          panel.querySelector(`[data-opening="${lesson.id}"]`)?.focus();
+        }, button.dataset.start);
+      };
+    }
     for (const button of panel.querySelectorAll("[data-open]")) {
       button.onclick = () => {
         const lesson = course.find(item => item.id === button.dataset.open);

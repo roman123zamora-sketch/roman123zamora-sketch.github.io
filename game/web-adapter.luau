@@ -174,6 +174,25 @@ return function(op, time, id, first, second)
     error("The side waiting to move is in check in this lesson position.")
    end
   end
+  local function notation(move,legal)
+   local kind=string.sub(state.board[move.from],2,2)
+   if move.special=="castleK" then return "O-O" end
+   if move.special=="castleQ" then return "O-O-O" end
+   local capture=state.board[move.to]~=nil or move.special=="enpassant"
+   local head=kind=="P" and (capture and string.sub(move.from,1,1) or "") or kind
+   if kind~="P" then
+    local ambiguous,sameFile,sameRank=false,false,false
+    for _,other in ipairs(legal) do
+     if other.from~=move.from and other.to==move.to and state.board[other.from]==state.board[move.from] then
+      ambiguous=true
+      if string.sub(other.from,1,1)==string.sub(move.from,1,1) then sameFile=true end
+      if string.sub(other.from,2)==string.sub(move.from,2) then sameRank=true end
+     end
+    end
+    if ambiguous then head=head..(not sameFile and string.sub(move.from,1,1) or not sameRank and string.sub(move.from,2) or move.from) end
+   end
+   return head..(capture and "x" or "")..move.to..(move.promotion and "="..move.promotion or "")
+  end
   local function describe(move)
    local view=engine.public(state)
    local legal=engine.allLegal(state)
@@ -184,19 +203,36 @@ return function(op, time, id, first, second)
    end
    local checked={}
    if engine.inCheck(state,state.turn) then table.insert(checked,state.turn) end
-   return {state=view,legal=legal,attacks=attacks,checked=checked,move=move}
+   local frame={state=view,legal=legal,attacks=attacks,checked=checked,move=move}
+   if first.opening then
+    frame.key=engine.positionKey(state)
+    if move then attacks[move.to]=engine.attacksFrom(state,move.to) end
+   end
+   return frame
   end
   local frames={describe()}
   for _,intent in ipairs(first.line or {}) do
-   local chosen
-   for _,move in ipairs(frames[#frames].legal) do
-    if move.from==intent.from and move.to==intent.to and move.promotion==intent.promotion then
-     chosen=move; break
+   local chosen,san
+   local legal=frames[#frames].legal
+   for _,move in ipairs(legal) do
+    if type(intent)=="string" then
+     local token=notation(move,legal)
+     if token==string.gsub(intent,"[+#]$","") then chosen=move; san=token; break end
+    elseif move.from==intent.from and move.to==intent.to and move.promotion==intent.promotion then
+     chosen=move
+     if first.opening then san=notation(move,legal) end
+     break
     end
    end
-   if not chosen then error("Invalid course move: "..intent.from.."-"..intent.to) end
+   if not chosen then error("Invalid course move: "..(type(intent)=="string" and intent or intent.from.."-"..intent.to)) end
    state=engine.apply(state,chosen)
-   table.insert(frames,describe(chosen))
+   local frame=describe(chosen)
+   if first.opening then
+    local status=frame.state.status
+    frame.san=san..(status=="checkmate" and "#" or engine.inCheck(state,state.turn) and "+" or "")
+    if type(intent)=="string" and frame.san~=intent then error("Expected "..intent.." but the engine found "..frame.san) end
+   end
+   table.insert(frames,frame)
   end
   local promotions={}
   if first.promotion then
