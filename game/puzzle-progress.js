@@ -1,5 +1,5 @@
 import { previousLevels, previousMixedLevels } from "./puzzle-legacy-levels.js";
-import { levelOf, levelProgress, puzzleCategories } from "./puzzle-library.js";
+import { bestStars, levelOf, levelProgress, levels, puzzleCategories, solvesToUnlock } from "./puzzle-library.js";
 import { accountStorageKey, readSetting, writeSetting } from "./session.js";
 
 // This key is also the reset marker. Never replace an existing season record
@@ -52,60 +52,50 @@ export function savePractice(practice) {
 }
 
 export function migrateLibraryProgress(entries, practice) {
-  if (practice.previouslyUnlocked) return;
+  if (practice.starProgressMigrated) return;
+  const progress = practice.libraryProgress;
+  const counts = (level, category) => levelProgress(entries, progress, level, category).count;
+  let shared = Math.min(levels.length - 1, Math.max(0, practice.earnedLevel ?? 0));
+  while (shared < levels.length - 1 && puzzleCategories.every(category => counts(shared, category) >= solvesToUnlock)) shared++;
+  const legacyUnlocks = practice.previouslyUnlocked;
   practice.previouslyUnlocked = {};
-  practice.hardest ??= {};
   for (const category of puzzleCategories) {
-    // Before shared milestones, each category required 15 solves and a rating threshold.
-    let level = 0;
-    while (level < levelOf(practice.ratings[category]) &&
-      (level < (practice.earnedLevel ?? 0) || levelProgress(entries, practice.libraryProgress, level, category).count >= 15)) level++;
+    let legacy = legacyUnlocks?.[category] ?? 0;
+    if (!legacyUnlocks) {
+      while (legacy < levelOf(practice.ratings[category]) &&
+        (legacy < (practice.earnedLevel ?? 0) || counts(legacy, category) >= 15)) legacy++;
+    }
     const played = entries.reduce((highest, entry) => entry.category === category &&
-      practice.libraryProgress[entry.id] ? Math.max(highest, levelOf(entry.difficulty)) : highest, 0);
+      (bestStars(progress, entry.id) !== undefined || practice.seen?.[entry.id])
+      ? Math.max(highest, levelOf(entry.difficulty)) : highest, 0);
     const last = practice.lastCategory === category ? practice.lastLevel ?? 0 : 0;
-    practice.previouslyUnlocked[category] = Math.max(level, played, last);
-    practice.hardest[category] = entries.reduce((best, entry) =>
-      entry.category === category && practice.libraryProgress[entry.id] === "solved"
-        ? Math.max(best, entry.difficulty) : best, practice.hardest[category] ?? 0);
+    practice.previouslyUnlocked[category] = Math.max(shared, legacy, played, last);
   }
+  for (const id of Object.keys(progress)) {
+    const best = bestStars(progress, id);
+    if (best !== undefined) progress[id] = best;
+  }
+  // The old flow could continue in practice after the attempt had already failed.
+  if (practice.active?.finishing || practice.active?.hearts === 0) {
+    const id = practice.active.puzzle.id;
+    progress[id] = bestStars(progress, id) ?? 0;
+    practice.active = null;
+  }
+  practice.starProgressMigrated = true;
   savePractice(practice);
 }
 
-export function puzzleRating(rating, { hearts, hintsUsed = 0 }, outcome) {
-  if (outcome === "failed") return rating - 10;
-  if (outcome !== "solved") return rating;
-  return rating + hearts * 5 - Math.min(2, hintsUsed) * 5;
+export function attemptStars({ hearts, hintsUsed = 0 }, outcome) {
+  if (outcome !== "solved" || hearts <= 0 || hintsUsed >= 4) return 0;
+  return Math.min(hearts, hintsUsed >= 2 ? 1 : hintsUsed === 1 ? 2 : 3);
 }
 
 export function resolvePuzzle(practice, active, outcome) {
-  if (active !== practice.active || !active) return 0;
-  const { category, id } = active.puzzle;
-  const prior = practice.ratings[category];
-  if (active.fresh && outcome !== "skipped" && !active.finishing && !practice.libraryProgress[id]) {
-    practice.firstAttempts ??= [];
-    practice.firstAttempts.push({ category, level: levelOf(active.puzzle.difficulty), outcome,
-      hearts: active.hearts, hints: active.hintsUsed ?? 0 });
-    active.fresh = false;
-  }
-  if (outcome !== "skipped" && !active.finishing) {
-    if (active.rated && !practice.rated.includes(id) && !practice.libraryProgress[id]) {
-      practice.ratings[category] = puzzleRating(prior, active, outcome);
-      practice.rated.push(id);
-    }
-    if (practice.libraryProgress[id] !== "solved") practice.libraryProgress[id] = outcome;
-  }
-  if (outcome === "failed") {
-    active.rated = false;
-    active.finishing = true;
-  } else {
-    if (outcome === "solved") {
-      practice.libraryProgress[id] = "solved";
-      practice.hardest ??= {};
-      practice.hardest[category] = Math.max(practice.hardest[category] ?? 0, active.puzzle.difficulty);
-    }
-    practice.active = null;
-  }
-  // Persist rating, credit, and the exact position together before advancing.
+  if (!active || active !== practice.active) return;
+  const { id } = active.puzzle;
+  const stars = attemptStars(active, outcome);
+  practice.libraryProgress[id] = Math.max(bestStars(practice.libraryProgress, id) ?? 0, stars);
+  practice.active = null;
   savePractice(practice);
-  return practice.ratings[category] - prior;
+  return stars;
 }

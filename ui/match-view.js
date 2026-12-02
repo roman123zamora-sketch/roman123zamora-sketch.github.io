@@ -1,3 +1,4 @@
+import { startingElo } from "../game/match-season.js";
 import puzzles from "../tabs/puzzles.js";
 import { timeGroups } from "../game/time-controls.js";
 import { personIcon, timeIcon } from "./time-control-art.js";
@@ -73,7 +74,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   let historyPly = null;
   let historyTools;
   let historyNavigationSound = false;
-  let guidedTimer;
   let historyFrames = [];
   let warnedClock;
   if (session.match?.variant === variant) {
@@ -252,33 +252,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     return { baseSeconds: minutes * 60, increment };
   };
 
-  function pacingDelay(data = match()) {
-    // Guided bot games run in the local worker and use the browser clock.
-    return hasLiveCoaching(data) && data.guidedReadyAt
-      ? Math.max(0, Math.ceil(data.guidedReadyAt * 1000) - Date.now()) : 0;
-  }
-
-  function scheduleGuidedTurn() {
-    clearTimeout(guidedTimer);
-    const delay = pacingDelay();
-    if (!delay || !active()) return;
-    guidedTimer = setTimeout(() => {
-      if (!active()) return;
-      if (pacingDelay()) { scheduleGuidedTurn(); return; }
-      checkPremove(match());
-      drawBoard();
-      drawStatus();
-    }, Math.ceil(delay));
-  }
-
-  function planningMove(data) {
-    return data.state.turn !== data.side || Boolean(pacingDelay(data));
-  }
-
   function boardAcceptsInput(executingPremove = false) {
     const data = match();
     return active() && !review &&
-      (executingPremove ? !planningMove(data) : historyPly === null && (planningMove(data) || !premoves.length)) &&
+      (executingPremove ? data.state.turn === data.side : historyPly === null && (data.state.turn !== data.side || !premoves.length)) &&
       !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
   }
 
@@ -302,7 +279,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
 
   function submit(move, queuedMove = false, dragged = false) {
     const data = match();
-    if (!boardAcceptsInput(queuedMove) || planningMove(data)) return;
+    if (!boardAcceptsInput(queuedMove) || data.state.turn !== data.side) return;
     if (claiming) {
       claiming = false;
       action("claimDraw", move);
@@ -345,7 +322,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   function chooseDestination(from, to, dragged = false) {
     const data = match();
     if (!boardAcceptsInput() || !from || from === to || !to) return false;
-    if (planningMove(data)) {
+    if (data.state.turn !== data.side) {
       const move = premoveIntent(plannedBoard().board, from, to, data.side);
       if (!move) {
         playSound("wrong");
@@ -381,7 +358,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   function select(address) {
     if (!boardAcceptsInput() || review) return;
     const data = match();
-    const planning = planningMove(data);
+    const planning = data.state.turn !== data.side;
     if (!planning && selected && currentTargets().some(move => move.to === address)) {
       chooseDestination(selected, address);
       return;
@@ -501,8 +478,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const historical = historyPly === null ? undefined : historyFrames[historyPly];
     const browsing = review || historyPly !== null;
     const preview = plannedBoard();
-    // A guided move and its engine grade enter the board together.
-    const submitted = coached ? null : session.submittedMove;
+    const submitted = session.submittedMove;
     if (submitted && match() && !browsing && !premoveInFlight) {
       const actual = match().state.board;
       const move = submitted.special?.startsWith("castle")
@@ -518,7 +494,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const origin = move && slot.querySelector(`[data-square="${move.from}"]`)?.getBoundingClientRect();
     const focused = document.activeElement?.dataset.square;
     const data = match();
-    hint.update(!browsing && !dialog.open && !retryDialog.open && boardAcceptsInput() && hasLiveCoaching(data) && !planningMove(data)
+    hint.update(!browsing && !dialog.open && !retryDialog.open && boardAcceptsInput() && hasLiveCoaching(data) && data.state.turn === data.side
       ? data.state : undefined, variant);
     evaluation.update(data, review, null, historyPly === null ? null : { state: historical }, {
       outcome: !browsing || review?.ply === review?.positions.length - 1 ? result()?.result : undefined,
@@ -528,7 +504,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const nextFrame = board(getTheme(), fourPlayer, false, {
       frame: slot.firstElementChild,
       state: review?.positions[review.ply] ?? historical ?? data?.state, side: data?.side,
-      selected: browsing ? undefined : selected, targets: !browsing && selected && !planningMove(data) ? currentTargets() : [],
+      selected: browsing ? undefined : selected, targets: !browsing && selected && data.state.turn === data.side ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
       grade: !submitted && (!preview.destinations || browsing ||
         (coached && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
@@ -660,8 +636,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         session.movePending ? "Sending move…" :
         claiming ? "Choose a move to support your draw claim." :
         [data.state.status === "check" ? "Check" : "",
-          pacingDelay(data) ? "Reviewing the bot’s move…" :
-            /bot/i.test(data.mode) && data.state.turn !== data.side ? "Bot thinking" : ""].filter(Boolean).join(" · ");
+          /bot/i.test(data.mode) && data.state.turn !== data.side ? "Bot thinking" : ""].filter(Boolean).join(" · ");
     } else if (lobby()) {
       status.textContent = `Waiting for players · ${lobby().count} of ${lobby().needed} joined`;
     } else status.textContent = "";
@@ -1008,11 +983,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   function drawRatings() {
     const profile = session.profile;
     content.querySelector(".ratings").innerHTML = `
-      <div><dt>Bullet Elo</dt><dd>${profile.ranked?.bullet?.rating ?? 1000}</dd></div>
-      <div><dt>Blitz Elo</dt><dd>${profile.ranked?.blitz?.rating ?? 1000}</dd></div>
-      <div><dt>Rapid Elo</dt><dd>${profile.ranked?.rapid?.rating ?? 1000}</dd></div>
-      <div><dt>4-Player Elo</dt><dd>${profile.fourElo}</dd></div>
-      <div><dt>${profile.league} League</dt><dd>${profile.leaguePoints} pts</dd></div>`;
+      <div><dt>Bullet Elo</dt><dd>${profile.ranked?.bullet?.rating ?? startingElo}</dd></div>
+      <div><dt>Blitz Elo</dt><dd>${profile.ranked?.blitz?.rating ?? startingElo}</dd></div>
+      <div><dt>Rapid Elo</dt><dd>${profile.ranked?.rapid?.rating ?? startingElo}</dd></div>
+      <div><dt>4-Player Elo</dt><dd>${profile.fourElo}</dd></div>`;
     const queueStatus = session.queue ? `Waiting for players (${session.queue.players ?? session.queue.count}/${session.queue.needed})` : "";
     content.querySelector(".match-notice").textContent = session.notice || queueStatus;
   }
@@ -1195,7 +1169,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       if (!boardAcceptsInput()) return false;
       dragSource = from;
       dropped = null;
-      if (!planningMove(match())) {
+      if (match()?.state.turn === match()?.side) {
         premoveNotice = "";
         requestTargets(from);
       }
@@ -1228,7 +1202,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         return;
       }
       if (!targetsReady()) return;
-      if (dropped && boardAcceptsInput() && !planningMove(match())) finishDestination(selected, dropped.to, dropped.dragged);
+      if (dropped && boardAcceptsInput() && match()?.state.turn === match()?.side) finishDestination(selected, dropped.to, dropped.dragged);
       else drawBoard();
       return;
     }
@@ -1254,7 +1228,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         clearPremoves();
       }
       if (data) historyFrames[moveCount] = boardFrame(data.state);
-      scheduleGuidedTurn();
       if (!review && wasBrowsing) classifyPosition([], 0);
       if (!review && coaching(data) && moveCount !== lastMoveCount) {
         if (lastMove?.bookMove || lastMove?.gradeAnalysis || (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis)) {
@@ -1277,7 +1250,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       lastMoveCount = moveCount;
       if (newMatch || data?.revision !== lastRevision) {
         const keepDrag = !newMatch && dragSource && active() &&
-          planningMove(data) && plannedBoard().board?.[dragSource]?.[0] === data.side;
+          data.state.turn !== data.side && plannedBoard().board?.[dragSource]?.[0] === data.side;
         clearBoardInput(keepDrag, !newMatch && active() && Boolean(promotion?.preview));
         premoveRequest = undefined;
         claiming = false;
@@ -1369,7 +1342,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   });
   reportTimePresence();
   const clock = setInterval(updateClocks, 250);
-  scheduleGuidedTurn();
   drawControls();
   drawRetry();
   drawBoard();
@@ -1399,7 +1371,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     if (!coached && presenceSent && session.network && !["#chess", "#4-player-chess"].includes(location.hash)) action("timePresence", {});
     cancelAnimationFrame(scrollFrame);
     clearInterval(clock);
-    clearTimeout(guidedTimer);
     content.removeEventListener("click", click);
     content.removeEventListener("change", change);
   };

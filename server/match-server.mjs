@@ -1,3 +1,4 @@
+import { resetPreviousSeason } from "../game/match-season.js";
 import { timeChoices } from "../game/time-controls.js";
 import { defaultTabOrder, normalizeTabOrder } from "../game/tab-order.js";
 import { checkName, checkPassword, hashPassword, nameKey, newToken, passwordMatches, publicProfile, rankings, sessionKey } from "./accounts.mjs";
@@ -29,7 +30,14 @@ let nextId = Math.max(0, ...Object.values(saved).map(entry => entry.id));
 // Only registered profiles belong in the persistent store.
 const legacyGuests = Object.keys(saved).filter(key => !saved[key]?.username);
 for (const key of legacyGuests) delete saved[key];
-if (legacyGuests.length) await store.write(JSON.stringify(saved));
+let migrated = legacyGuests.length > 0;
+for (const entry of Object.values(saved)) {
+  const profile = resetPreviousSeason(entry.profile);
+  if (profile === entry.profile) continue;
+  entry.profile = profile;
+  migrated = true;
+}
+if (migrated) await store.write(JSON.stringify(saved));
 
 const live = new Map();
 const guests = new Map();

@@ -1,3 +1,4 @@
+import { startingElo } from "../game/match-season.js";
 import { createHash, randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 
@@ -29,8 +30,8 @@ export const newToken = () => randomBytes(32).toString("hex");
 export function publicProfile(entry) {
   const profile = entry.profile ?? {};
   const ratings = Object.fromEntries(["bullet","blitz","rapid"].map(category =>
-    [category, profile.ranked?.[category]?.rating ?? 1000]));
-  return { id: entry.id, username: entry.username, ratings, fourElo: profile.fourElo ?? 1000,
+    [category, profile.ranked?.[category]?.rating ?? startingElo]));
+  return { id: entry.id, username: entry.username, ratings, fourElo: profile.fourElo ?? startingElo,
     allTimeCaptures: profile.allTimeCaptures ?? 0, history: Object.values(profile.history ?? {}).map(({ id, v, category, result, reason, place, ts, opp, moves, fourStates }) =>
       ({ id, v, category, result, reason, place, ts, opp, reviewable: Boolean(id && Object.values(moves ?? {}).length && (v !== "four" || fourStates)) })) };
 }

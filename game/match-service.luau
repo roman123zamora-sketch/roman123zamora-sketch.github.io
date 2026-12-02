@@ -1,4 +1,4 @@
--- Server-owned matchmaking, chess state, bot games, Elo, league points, and player profiles.
+-- Server-owned matchmaking, chess state, bot games, Elo and player profiles.
 local Players=game:GetService("Players")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local DataStoreService=game:GetService("DataStoreService")
@@ -21,13 +21,8 @@ local queue,queueFour,queueControls={},{},{}
 local inviteRooms, playerRoom = {}, {}
 local challengeOffers={}; local challengeGroups={}; local challengeInvite={}
 local profileCache={}
-local defaultProfile={chessElo=1000,fourElo=1000,leaguePoints=0,allTimeCaptures=0,history={},equippedBoard="classic"}
-local POINTS={Soil={20,6,-5},Grass={18,5,-6},Copper={16,4,-7},Silver={14,3,-8},Gold={12,3,-9},Stone={10,2,-10},Sapphire={8,2,-11}}
-local THRESHOLDS={{"Soil",0},{"Grass",300},{"Copper",600},{"Silver",900},{"Gold",1200},{"Stone",1500},{"Sapphire",1800}}
+local defaultProfile={chessElo=400,fourElo=400,matchSeason=1,allTimeCaptures=0,history={},equippedBoard="classic"}
 local function copy(t) local r={}; for k,v in pairs(t) do r[k]=type(v)=="table" and copy(v) or v end; return r end
-local function league(points)
- local found="Soil"; for _,pair in ipairs(THRESHOLDS) do if points>=pair[2] then found=pair[1] end end; return found
-end
 local function send(p,kind,data) if p and p.Parent then if typeof(p)=="Instance" then Update:FireClient(p,kind,data) end end end
 local function historyId(history)
  while true do
@@ -44,12 +39,12 @@ local function getProfile(p)
  local profile=copy(defaultProfile); local ok,saved=false,nil
  if Profiles then ok,saved=pcall(function() return Profiles:GetAsync(id) end) end
  if ok and type(saved)=="table" then for k,v in pairs(saved) do profile[k]=v end end
- profile.botStars=nil; profile.leaguePoints=math.clamp(tonumber(profile.leaguePoints) or 0,0,2100)
+ profile.botStars=nil; profile.leaguePoints=nil; profile.league=nil
  local needsCaptureReset=profile.captureStatsVersion~=1
  profile.allTimeCaptures=needsCaptureReset and 0 or math.max(0,math.floor(tonumber(profile.allTimeCaptures) or 0))
  profile.captureStatsVersion=1
  profile.pieceStorage=nil; profile.ownedBoards=nil
- profile.chessElo=tonumber(profile.chessElo) or 1000; profile.fourElo=tonumber(profile.fourElo) or 1000; profile.history=type(profile.history)=="table" and profile.history or {}
+ profile.chessElo=tonumber(profile.chessElo) or 400; profile.fourElo=tonumber(profile.fourElo) or 400; profile.history=type(profile.history)=="table" and profile.history or {}
  for _,record in ipairs(profile.history) do
   if type(record)=="table" and not record.id then record.id=historyId(profile.history) end
  end
@@ -64,7 +59,7 @@ local function saveProfile(p)
  local profile=profileCache[tostring(p.UserId)]; if profile and Profiles then pcall(function() Profiles:SetAsync(tostring(p.UserId),profile) end) end
 end
 local function profileView(p)
- local v=getProfile(p); return {ranked=v.ranked,chessElo=v.chessElo,fourElo=v.fourElo,leaguePoints=v.leaguePoints,league=league(v.leaguePoints),allTimeCaptures=v.allTimeCaptures,history=v.history or {},equippedBoard=v.equippedBoard}
+ local v=getProfile(p); return {ranked=v.ranked,chessElo=v.chessElo,fourElo=v.fourElo,allTimeCaptures=v.allTimeCaptures,history=v.history or {},equippedBoard=v.equippedBoard}
 end
 local function fourMode(m) return m.mode=="fourBot" or m.mode=="fourOnline" end
 local function engineFor(m) return fourMode(m) and Four or Chess end
@@ -128,7 +123,7 @@ local function pair(m,recipient,terminal)
   end
  end
  for _,p in ipairs(recipient and {recipient} or m.players) do
-  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,offerRetries=m.offerRetries,retry=m.retry,guidedReadyAt=m.guidedReadyAt,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
+  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,offerRetries=m.offerRetries,retry=m.retry,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
  end
  return state
 end
@@ -146,7 +141,7 @@ local function updateOnlineRatings(m,winner,placements)
   local category=rankedCategory(m)
   local function record(profile)
    profile.ranked=profile.ranked or {}
-   local row=profile.ranked[category] or {rating=1000,wins=0,draws=0,losses=0}
+   local row=profile.ranked[category] or {rating=400,wins=0,draws=0,losses=0}
    profile.ranked[category]=row
    return row
   end
@@ -161,8 +156,7 @@ local function updateOnlineRatings(m,winner,placements)
   end
   local k=32; r1.chessElo=math.max(100,math.floor(a+k*(s1-expected(a,b))+.5)); r2.chessElo=math.max(100,math.floor(b+k*((1-s1)-expected(b,a))+.5))
   for _,p in ipairs({p1,p2}) do
-   local prof=getProfile(p); local tier=league(prof.leaguePoints); local reward=POINTS[tier][winner==nil and 2 or (m.sides[p.UserId]==winner and 1 or 3)]
-   prof.leaguePoints=math.clamp(prof.leaguePoints+reward,0,2100); saveProfile(p); send(p,"profile",profileView(p))
+   saveProfile(p); send(p,"profile",profileView(p))
   end
  elseif m.mode=="fourOnline" and placements then
   local scores={[1]=1,[2]=.67,[3]=.33,[4]=0}; local playerProfiles={}
@@ -283,7 +277,6 @@ local function newMatch(players,mode,setting,botMode,offerRetries,restored)
  if restored then
   m.state=restored.state; m.snapshots=restored.snapshots; m.humanTurns=restored.humanTurns
   m.startedAt=restored.startedAt or m.startedAt
-  m.guidedReadyAt=restored.guidedReadyAt
  end
  matches[id]=m; for _,p in ipairs(players) do playerMatch[p.UserId]=id end; pair(m); return m
 end
@@ -414,7 +407,6 @@ local function searchBot(m,engine,generation,rating)
 end
 
 local BOT_THINK_SECONDS=1
-local GUIDED_MOVE_SECONDS=2
 local function runFourBots(m,generation)
  while not m.over and m.botGeneration==generation and m.state.turn~="R" do
   task.wait(BOT_THINK_SECONDS)
@@ -430,20 +422,15 @@ local function runFourBots(m,generation)
  end
 end
 
--- Attach the analysis to the exact accepted move before publishing its board.
-local function recordGuidedAnalysis(before,move,entry)
+-- Mark known openings here. Other move grades run in the client's analysis worker.
+local function markBookMove(before,move,entry)
  local book=modules.OpeningBook[Chess.positionKey(before)]
  local moveKey=move.from..move.to..(move.promotion or "")
- if book and table.find(book,moveKey) then entry.bookMove=true; return end
- local report=Bot.reviewMove(Chess,before,move,true,true,false,false,true)
- if not report then return end
- entry.gradeAnalysis={best=report.best,bestScore=report.bestScore,playedScore=report.playedScore,
-  secondScore=report.secondScore,brilliant=report.brilliant,forced=report.forced,
-  avoidableMate=report.avoidableMate,mateReply=report.mateReply,missedMate=report.missedMate,version=2}
+ if book and table.find(book,moveKey) then entry.bookMove=true end
 end
 
 local function runChessBot(m,generation)
- task.wait(m.botMode=="guided" and GUIDED_MOVE_SECONDS or BOT_THINK_SECONDS)
+ task.wait(BOT_THINK_SECONDS)
  if m.over or m.botGeneration~=generation or m.state.turn~="b" then return end
  local move,details,current=searchBot(m,Chess,generation,m.botRating)
  if not current then return end
@@ -456,8 +443,7 @@ local function runChessBot(m,generation)
  local before=m.state
  m.state=Chess.apply(before,move)
  if m.botMode=="guided" then
-  recordGuidedAnalysis(before,move,m.state.history[#m.state.history])
-  m.guidedReadyAt=workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS
+  markBookMove(before,move,m.state.history[#m.state.history])
  end
  publish(m)
 end
@@ -525,10 +511,6 @@ local function requestMove(p,data)
  end
  local side=m.sides[p.UserId]
  if side~=m.state.turn then send(p,"reject",{reason="It is not your turn."}); return end
- if m.guidedReadyAt and workspace:GetServerTimeNow()<m.guidedReadyAt then
-  send(p,"reject",{reason="The move is still being shown. Try again in a moment."})
-  return
- end
  local engine=engineFor(m)
  local chosen=findMove(engine,m.state,data)
  if not chosen then send(p,"reject",{reason="Illegal move"}); return end
@@ -547,11 +529,10 @@ local function requestMove(p,data)
  end
  if m.mode=="bot" or m.mode=="fourBot" then table.insert(m.humanTurns,#m.snapshots+1) end
  local capturedTarget=m.state.board[to]~=nil or chosen.special=="enpassant"
- m.guidedReadyAt=nil
  local before=m.state
  snapshot(m); m.botGeneration+=1; m.state=engine.apply(m.state,chosen)
  if m.botMode=="guided" or m.mode=="guidedOnline" then
-  recordGuidedAnalysis(before,chosen,m.state.history[#m.state.history])
+  markBookMove(before,chosen,m.state.history[#m.state.history])
  end
  if m.guidedRequest and m.guidedRequest.kind~="hide" then
   m.guidedRequest=nil
@@ -580,7 +561,6 @@ local function undo(p)
  if not m or (m.mode~="bot" and m.mode~="fourBot") or m.over or #m.humanTurns==0 then return end
  m.botGeneration+=1
  m.retry=nil
- m.guidedReadyAt=nil
  local target=table.remove(m.humanTurns)
  m.state=copy(m.snapshots[target]); for i=#m.snapshots,target,-1 do m.snapshots[i]=nil end
  send(p,"undoState",{}); pair(m)
@@ -677,10 +657,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   if data.botMode=="guided" then
    local history=restored.state.history
    for index=math.max(1,#history-1),#history do
-    recordGuidedAnalysis(restored.snapshots[index],history[index],history[index])
-   end
-   if restored.state.turn=="w" and type(data.guidedReadyAt)=="number" then
-    restored.guidedReadyAt=math.min(data.guidedReadyAt,workspace:GetServerTimeNow()+GUIDED_MOVE_SECONDS)
+    markBookMove(restored.snapshots[index],history[index],history[index])
    end
   end
   local m=newMatch({p},"bot",data.rating,data.botMode=="guided" and "guided" or nil,data.offerRetries==true,restored)

@@ -142,13 +142,12 @@ message. Local development can use its normal profile file.
 
 Signup creates a session immediately. Passwords use salted scrypt hashes and
 the store keeps digests of session tokens. Sessions expire after 30 days.
-Changing a password revokes the other sessions on the account. Guest progress
-is temporary and resets when the player reloads or leaves the page.
+Changing a password revokes the other sessions on the account. Guest match history is temporary. Guest puzzle progress stays in the current browser.
 Bot history and practice progress remain browser-local and are separated by
 account. Public records use results recorded by the match server.
 
 Rankings count completed standard online matches by selected time control.
-Each category starts at 1,000 Elo and ranks players after their first result.
+Each category starts at 400 Elo and ranks players after their first result.
 Legacy matches had no per-category rating history, so they do not affect these
 leaderboards. Four-Player Elo is displayed on profiles.
 
@@ -219,16 +218,15 @@ node tests/learn-course-test.mjs
 
 ## Puzzles
 
-Puzzles has ten bands through 2500. Ten unique Checkmate solves and ten
-unique Material solves in a band unlock the next one. Hinted solves and
-solves after a failed attempt count. Collection completion is optional.
-Choose the next level or keep practicing when it unlocks. Ordinary solves
-continue in the same band.
+Each puzzle category has ten Elo bands of 25 puzzles. Ten distinct puzzles
+with a saved score of at least one star in a band unlock its next band.
+Automatic selection tries unplayed puzzles first, then unfinished attempts.
+Any unlocked puzzle can be selected directly by number.
 
-Each category keeps its own rating, personal best and practice recommendation.
-Recommendations use recent first attempts, considering hints and hearts.
-Replays and retries remain available as practice. Solves and earned access
-carry over when new positions are added.
+Attempts start with three hearts. The result is capped by remaining hearts
+and hints used. Four hints or an unfinished attempt earns no stars. Replays
+save only the highest score. Profile Puzzle Elo is the highest band with a
+qualifying solve, across both categories.
 
 See [the library documentation](assets/puzzles/README.md) for verification and
 publishing.

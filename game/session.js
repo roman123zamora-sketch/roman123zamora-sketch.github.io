@@ -1,10 +1,11 @@
+import { matchSeason, resetPreviousSeason, startingElo } from "./match-season.js";
 import { plasticSample, plasticSampleUrl } from "./plastic-sounds.js";
 
 const legacyProfileKey = "exalted-chess-profile-v1";
 const tokenKey = "exalted-account-session";
 const learnProgressKey = "exalted-chess-learn-v2";
 const legacyGuestKeys = [
-  legacyProfileKey, "exalted-chess-puzzle-progression-v2", "exalted-chess-learn-v1", learnProgressKey,
+  legacyProfileKey, "exalted-chess-learn-v1", learnProgressKey,
   "exalted-chess-puzzle-attempts-v1", "exalted-chess-puzzles-v1",
   "exalted-server-token", "exalted-guest-mode"
 ];
@@ -23,7 +24,7 @@ export function restoreBotGame() {
   if (session.match || session.invite || localGame) return;
   let saved;
   try { saved = JSON.parse(sessionStorage.getItem(savedBotKey())); } catch { return; }
-  if (!saved) return;
+  if (!saved || saved.matchSeason !== matchSeason) { persistBot(null); return; }
   localGame = true;
   if (!worker && !startLocalWorker()) return;
   const message = { op: "action", first: "resumeBot", second: saved };
@@ -88,7 +89,7 @@ export function writeSetting(name, value) {
 export const session = {
   account: null,
   catalog: null,
-  profile: { chessElo: 1000, fourElo: 1000, league: "Soil", leaguePoints: 0, allTimeCaptures: 0, equippedBoard: "classic" },
+  profile: { chessElo: startingElo, fourElo: startingElo, allTimeCaptures: 0, equippedBoard: "classic" },
   match: null,
   result: null,
   legal: null,
@@ -178,8 +179,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.match = data;
     if (fromWorker && data.mode === "bot") {
       persistBot(data.state.terminal ? null : {
-        startedAt: data.startedAt, rating: data.level, botMode: data.botMode, offerRetries: data.offerRetries,
-        guidedReadyAt: data.guidedReadyAt,
+        matchSeason, startedAt: data.startedAt, rating: data.level, botMode: data.botMode, offerRetries: data.offerRetries,
         moves: moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
       });
     }
@@ -386,8 +386,14 @@ export async function changeAccount(data) {
 }
 
 function savedLocalProfile() {
-  try { return JSON.parse(readSetting(profileKey())); }
-  catch { return null; }
+  try {
+    const key = profileKey();
+    const saved = JSON.parse(readSetting(key));
+    if (!saved) return null;
+    const profile = resetPreviousSeason(saved);
+    if (profile !== saved) writeSetting(key, JSON.stringify(profile));
+    return profile;
+  } catch { return null; }
 }
 
 function startLocalWorker() {

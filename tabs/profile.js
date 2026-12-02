@@ -1,3 +1,6 @@
+import { libraryEntries, puzzleElo } from "../game/puzzle-library.js";
+import { loadPractice } from "../game/puzzle-progress.js";
+import { startingElo } from "../game/match-season.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "../ui/move-classification.js";
 import { addAccountControls } from "../ui/account-view.js";
@@ -29,11 +32,11 @@ export default function profile(content, resetTabOrder, shared) {
     panel.innerHTML = `
       <h1>Profile</h1>
       <dl class="profile-stats">
-        <div><dt>Bullet Elo</dt><dd>${data.ranked?.bullet?.rating ?? 1000}</dd></div>
-        <div><dt>Blitz Elo</dt><dd>${data.ranked?.blitz?.rating ?? 1000}</dd></div>
-        <div><dt>Rapid Elo</dt><dd>${data.ranked?.rapid?.rating ?? 1000}</dd></div>
+        <div><dt>Bullet Elo</dt><dd>${data.ranked?.bullet?.rating ?? startingElo}</dd></div>
+        <div><dt>Blitz Elo</dt><dd>${data.ranked?.blitz?.rating ?? startingElo}</dd></div>
+        <div><dt>Rapid Elo</dt><dd>${data.ranked?.rapid?.rating ?? startingElo}</dd></div>
         <div><dt>4-Player Elo</dt><dd>${data.fourElo}</dd></div>
-        <div><dt>League points</dt><dd>${data.leaguePoints}</dd></div>
+        <div><dt>Puzzle Elo</dt><dd data-puzzle-elo>Unrated</dd></div>
         <div><dt>All-time pieces captured</dt><dd>${Number(data.allTimeCaptures ?? 0).toLocaleString()}</dd></div>
       </dl>
       <div class="replay-heading">
@@ -48,6 +51,10 @@ export default function profile(content, resetTabOrder, shared) {
       </section>`;
     panel.querySelector("[data-reset-tabs]").addEventListener("click", resetTabOrder);
     addAccountControls(panel);
+    const puzzleRating = panel.querySelector("[data-puzzle-elo]");
+    void libraryEntries().then(entries => {
+      if (!disposed && puzzleRating.isConnected) puzzleRating.textContent = puzzleElo(entries, loadPractice());
+    }).catch(() => {});
     const list = panel.querySelector(".game-history");
     const clear = panel.querySelector("[data-clear-bot-history]");
     clear?.addEventListener("click", () => {
