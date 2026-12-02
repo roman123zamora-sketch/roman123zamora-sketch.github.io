@@ -293,6 +293,10 @@ async function poll() {
       eventCursor = event.id;
       if (!localGame || !["state","result","legal","left","error","reject","queued","challengeWait"].includes(event.kind)) receive(event);
     }
+    if (JSON.stringify(session.timePresence) !== JSON.stringify(data.timePresence)) {
+      session.timePresence = data.timePresence;
+      notify("timePresence");
+    }
     if (JSON.stringify(session.players) !== JSON.stringify(data.players)) {
       session.players = data.players;
       notify("players");

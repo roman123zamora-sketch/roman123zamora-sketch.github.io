@@ -186,7 +186,7 @@ Bc4|Put pressure on f7 and control d5.
 Bd7|Develop and free c8 for a rook.
 O-O-O|Move White’s king to the queenside.
 Rc8|Use the half-open c-file to pressure the queenside. The Najdorf sample uses …b5–b4 instead.
-`, { 10: "Sicilian Defense → Dragon", 15: "Dragon → Yugoslav Attack" }),
+`, { 10: "Sicilian Defense → Dragon", 14: "Dragon → Yugoslav Attack" }),
     line("richter-rauzer", "Classical Sicilian, Richter–Rauzer Attack", openSicilian, `
 Nc6|Bring out the b8 knight and attack White’s knight on d4.
 Bg5|Attack Nf6 and enter the Richter–Rauzer Attack.
@@ -204,7 +204,7 @@ Qxd5|Recapture and look down the d-file.
 d4|Claim the center and attack c5.
 Nc6|Develop and pressure d4.
 Nf3|Defend d4 with the knight.
-Bg4|Pin Nf3 to the queen on d1. The knight can move legally, but doing so exposes the queen.
+Bg4|Pin Nf3 to the queen on d1. Moving the knight off that diagonal can expose the queen. The pin is to the queen, so it does not automatically make knight moves illegal.
 `, { 3: "Sicilian Defense → Alapin Variation" })
   ]),
   family("french", "French Defense", french, { 2: "French Defense" }, [
@@ -224,7 +224,7 @@ Nxd4|Accept the offer with the c6 knight.
 Nxd4|Trade the f3 knight for Black’s knight.
 Qxd4|Recapture and keep the extra pawn.
 Nc3|Develop the b1 knight. White has activity and Black’s queen is exposed in the center.
-`, { 5: "French Defense → Advance Variation", 16: "French Advance → Milner–Barry Gambit" }),
+`, { 5: "French Defense → Advance Variation", 11: "French Advance → Milner–Barry Gambit", 15: "Milner–Barry Gambit → Main Line" }),
     line("french-exchange", "French Defense, Exchange Variation", french, `
 exd5|Trade the e-pawn for Black’s d-pawn.
 exd5|Recapture with the e-pawn, opening the e-file and creating a symmetrical center.
@@ -297,7 +297,7 @@ Bd3|Develop toward h7.
 O-O|Secure Black’s king.
 Nf3|Develop and control e5. A future b4–b5 can challenge the c6 support pawn.
 `, { 7: "Queen’s Gambit Declined → Exchange Variation" }, { plan: ["b4", "b5", "c6"] }),
-    line("qga", "Queen’s Gambit Accepted, Classical Variation", queensGambit, `
+    line("qga", "Queen’s Gambit Accepted, Classical Defense", queensGambit, `
 dxc4|Take the offered pawn and leave d5.
 Nf3|Control e5 while developing.
 Nf6|Control e4 while developing.
@@ -310,7 +310,7 @@ a6|Make it easier to play …b5 next, which would push the bishop off c4.
 Qe2|Support a future e4 and move the queen off the d-file.
 b5|Attack Bc4 and open b7 for the light-squared bishop.
 Bb3|Retreat and keep the diagonal toward f7.
-`, { 4: "Queen’s Gambit → Accepted", 10: "Queen’s Gambit Accepted → Classical Variation" }),
+`, { 4: "Queen’s Gambit → Accepted", 10: "Queen’s Gambit Accepted → Classical Defense" }),
     line("slav", "Slav Defense, Czech Variation", queensGambit, `
 c6|Support d5 and preserve the c8 bishop’s route to f5.
 Nf3|Support d4 and control e5.
@@ -342,7 +342,7 @@ export const openingDecisions = new Map([
   ["e4 c5", "Nf3 prepares the Open Sicilian with d4. c3 prepares d4 with pawn support in the Alapin."],
   ["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3", "…a6 controls b5. …g6 makes room for the bishop on g7. …Nc6 immediately attacks Nd4."],
   ["e4 e6 d4 d5", "e5 locks the center. exd5 opens it after the recapture. Nd2 leaves the c-pawn free. Nc3 develops and allows the Winawer pin."],
-  ["d4 d5 c4", "…e6 supports d5 with the e-pawn. …dxc4 takes the offered pawn. …c6 supports d5 and frees the c8 bishop’s diagonal."],
+  ["d4 d5 c4", "…e6 supports d5 with the e-pawn. …dxc4 takes the offered pawn. …c6 supports d5 and leaves the c8 bishop’s route open."],
   ["d4 d5 c4 e6 Nc3 Nf6", "Bg5 pins the knight and can lead to the Orthodox setup. cxd5 starts the Exchange Variation."]
 ]);
 

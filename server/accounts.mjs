@@ -31,8 +31,8 @@ export function publicProfile(entry) {
   const ratings = Object.fromEntries(["bullet","blitz","rapid"].map(category =>
     [category, profile.ranked?.[category]?.rating ?? 1000]));
   return { id: entry.id, username: entry.username, ratings, fourElo: profile.fourElo ?? 1000,
-    allTimeCaptures: profile.allTimeCaptures ?? 0, history: Object.values(profile.history ?? {}).map(({ v, category, result, reason, place, ts, opp }) =>
-      ({ v, category, result, reason, place, ts, opp })) };
+    allTimeCaptures: profile.allTimeCaptures ?? 0, history: Object.values(profile.history ?? {}).map(({ id, v, category, result, reason, place, ts, opp, moves, fourStates }) =>
+      ({ id, v, category, result, reason, place, ts, opp, reviewable: Boolean(id && Object.values(moves ?? {}).length && (v !== "four" || fourStates)) })) };
 }
 
 export function rankings(entries, category, requestedPage, query) {

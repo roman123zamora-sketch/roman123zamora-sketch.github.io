@@ -485,7 +485,7 @@ local function material(state,side)
  return total
 end
 
-function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice)
+function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice,live)
  local legal=engine.allLegal(state)
  if #legal<2 then
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
@@ -588,7 +588,9 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  local playedGain,bestGain
  local uncertain=false
  local explanation,motif,alternatives,labels,avoid,follow
- if deep or practice or details.score-actual>=70 then
+ local possibleSacrifice=classification and actual>=70 and details.score-actual<=25 and
+  (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
+ if (not live and (deep or practice or details.score-actual>=70)) or possibleSacrifice then
   local bestMaterial,mate,bestResponse,bestPosition=continuation(best)
   bestReply=bestResponse
   local playedMaterial,playedMate,response,after=continuation(candidate)

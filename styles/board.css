@@ -333,9 +333,19 @@ button.square.premove-trail:focus-visible {
   block-size: 1.32em;
   padding: 0;
 }
-.classification-marker svg { inline-size: .94em; block-size: .94em; }
+.classification-marker svg { display: block; inline-size: 1em; block-size: 1em; shape-rendering: geometricPrecision; }
+@media (max-resolution: 1.25dppx) {
+  .classification-marker svg { inline-size: round(nearest, 1em, 1px); block-size: round(nearest, 1em, 1px); }
+}
 .classification-marker small { position: absolute; inset: auto .08em 0 auto; font-size: .55em; }
 
 .move-grade-status { min-block-size: 1.4em; margin-block: .15rem 0; color: var(--ice); text-align: center; }
 
-.square > .classification-marker[data-color="tan"] { background: #d9bb88; color: #302217; }
+.square > .classification-marker[data-color="tan"] { background: #d7b4a1; color: #302217; }
+
+.annotation-host { position: relative; }
+.board-annotations { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
+.board-annotations g { opacity: .71; color: #d49332; }
+.board-annotations polyline { stroke: currentColor; stroke-linejoin: round; fill: none; }
+.board-annotations polygon { fill: currentColor; }
+.square.analysis-marked { background-image: linear-gradient(#b83048a6, #b83048a6) !important; }

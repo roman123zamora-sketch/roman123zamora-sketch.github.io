@@ -328,3 +328,21 @@
 .guided-request-panel p { margin: 0; }
 .guided-request-panel p:empty { display: none; }
 .practice-challenge { margin-block-start: .8rem; }
+
+.review-loader { max-inline-size: min(26rem, calc(100% - 2rem)); }
+.review-loader progress { display: block; inline-size: 100%; margin-block: 1rem .5rem; accent-color: var(--ice); }
+.review-loader p { margin-block: .5rem 1rem; }
+
+.time-category-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: .35rem; }
+.time-card { display: grid; justify-items: center; align-content: center; aspect-ratio: 1; min-inline-size: 0; padding: .2rem; gap: .08rem; transform: scale(.92); }
+.time-category-grid:not(:has([aria-pressed="true"])) .time-card, .time-card[aria-pressed="true"] { transform: none; }
+.time-art { inline-size: 52%; max-inline-size: 2rem; }
+.time-population { display: inline-flex; align-items: center; justify-content: center; gap: .14rem; font-size: .72rem; font-variant-numeric: tabular-nums; }
+.time-population svg { width: .8rem; height: .8rem; fill: currentColor; }
+.time-options { margin-block: .65rem; }
+.time-options button { display: grid; justify-items: center; }
+.idle-puzzle-host:not([hidden]), .embedded-puzzles { display: contents; }
+.idle-puzzle-host .puzzle-progress-panel, .match > [hidden] { display: none !important; }
+@media (width > 65rem) {
+  .embedded-puzzles > .puzzle-play { grid-column: 2; grid-row: 1; }
+}

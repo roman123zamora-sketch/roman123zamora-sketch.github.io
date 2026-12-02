@@ -1,3 +1,4 @@
+import { timeChoices } from "../game/time-controls.js";
 import { defaultTabOrder, normalizeTabOrder } from "../game/tab-order.js";
 import { checkName, checkPassword, hashPassword, nameKey, newToken, passwordMatches, publicProfile, rankings, sessionKey } from "./accounts.mjs";
 import { randomUUID } from "node:crypto";
@@ -16,7 +17,7 @@ const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|puzzles\/(?:index|arch
 const actions = new Set([
   "profile", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "fourBot", "queue", "queueFour", "challenge",
   "challengeRespond", "createInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
-  "rematch", "rematchRespond", "rematchCancel", "guidedRequest", "guidedResponse"
+  "rematch", "rematchRespond", "rematchCancel", "timePresence", "guidedRequest", "guidedResponse"
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8" };
 const runtime = await createRuntime(path => readFile(resolve(root, "game", path), "utf8"));
@@ -102,6 +103,10 @@ async function dispatch(op, id, first, second) {
       user.account.profile = event.data;
       if (user.account.username) changed = true;
     } else {
+      if (event.kind === "state") {
+        const { mode, variant, baseSeconds, increment } = event.data;
+        user.activeControl = mode === "online" || mode === "fourOnline" ? { variant, control: `${baseSeconds / 60} | ${increment}` } : undefined;
+      } else if (event.kind === "result") user.activeControl = undefined;
       user.events.push({ id: ++user.cursor, kind: event.kind, data: event.data });
       if (user.events.length > 500) user.events.shift();
       wakePolls(user);
@@ -183,6 +188,17 @@ function selectData(kind, data) {
     case "challengeRespond": case "rematchRespond": return { accept: input.accept === true };
     default: return undefined;
   }
+}
+
+function timePopulation() {
+  const population = { chess: {}, four: {} };
+  for (const user of live.values()) {
+    const selection = user.activeControl ?? user.timePresence;
+    if (!selection?.control || !timeChoices.has(selection.control)) continue;
+    const bucket = population[selection.variant];
+    bucket[selection.control] = (bucket[selection.control] ?? 0) + 1;
+  }
+  return population;
 }
 
 async function serve(request, response) {
@@ -358,6 +374,16 @@ async function serve(request, response) {
     if (!["bullet","blitz","rapid"].includes(category)) return respond(response, 400, { error: "Unknown time control." });
     return respond(response, 200, rankings([...accountsById.values()], category, url.searchParams.get("page"), (url.searchParams.get("q") ?? "").slice(0,24)));
   }
+  const sharedReplay = /^\/api\/players\/(\d+)\/games\/([a-z0-9-]{1,48})$/i.exec(url.pathname);
+  if (sharedReplay && request.method === "GET") {
+    const profile = accountsById.get(Number(sharedReplay[1]))?.profile;
+    const game = Object.values(profile?.history ?? {}).find(record => String(record.id) === sharedReplay[2]);
+    if (!game || !Object.values(game.moves ?? {}).length || (game.v === "four" && !game.fourStates)) {
+      return respond(response, 404, { error: "This replay is unavailable." });
+    }
+    const { id, v, side, category, result, botRating, moves, fourStates } = game;
+    return respond(response, 200, { id, v, side, category, result, botRating, moves, fourStates });
+  }
   if (/^\/api\/players\/\d+$/.test(url.pathname) && request.method === "GET") {
     const entry = accountsById.get(Number(url.pathname.split("/").at(-1)));
     return entry ? respond(response, 200, publicProfile(entry)) : respond(response, 404, { error: "Player not found." });
@@ -405,6 +431,7 @@ async function serve(request, response) {
         waiting: url.searchParams.has("wait"),
         serverTime: Date.now() / 1000,
         events: user.events.filter(event => event.id > after),
+        timePresence: timePopulation(),
         players: [...live.values()].filter(player => player !== user).map(({ id, name }) => ({ id, name }))
       });
     }
@@ -413,8 +440,20 @@ async function serve(request, response) {
       if (!actions.has(kind)) return respond(response, 400, "Unknown action.");
       const accepted = await transact(async () => {
         if (live.get(user.id) !== user || authorized(bearer) !== account) return false;
-        await dispatch("action", user.id, kind, selectData(kind, data));
+        if (kind === "timePresence") {
+          user.timePresence = ["chess", "four"].includes(data?.variant) && timeChoices.has(data.control) ?
+            { variant: data.variant, control: data.control } : undefined;
+          for (const member of live.values()) wakePolls(member);
+          return true;
+        }
+        const selected = selectData(kind, data);
+        if (kind === "queue" || kind === "queueFour") {
+          const control = `${selected.baseSeconds / 60} | ${selected.increment ?? 0}`;
+          if (timeChoices.has(control)) user.timePresence = { variant: kind === "queueFour" ? "four" : "chess", control };
+        }
+        await dispatch("action", user.id, kind, selected);
         if (kind === "leave") {
+          user.activeControl = undefined;
           user.events.push({ id: ++user.cursor, kind: "left" });
           if (user.events.length > 500) user.events.shift();
       wakePolls(user);

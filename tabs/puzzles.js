@@ -1,3 +1,4 @@
+import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { isRatedPuzzle, levelLabel, levelLock, levelOf, levelProgress, levels, solvesToUnlock,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, recommendedLevel, updateRecommendation } from "../game/puzzle-library.js";
 import { loadPractice, migrateLibraryProgress, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
@@ -10,9 +11,9 @@ import { board } from "../ui/chessboard.js";
 const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
 
-export default function puzzles(content) {
+export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
-    <div class="match standard-board-layout puzzle-library-layout">
+    <div class="match standard-board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
       <section class="board-area aligned-board-area puzzle-play" aria-label="Puzzle board">
         <p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p>
         <div class="board-and-eval">
@@ -70,6 +71,7 @@ export default function puzzles(content) {
 
   const practice = loadPractice();
   const slot = content.querySelector(".puzzle-board-slot");
+  const annotations = bindBoardAnnotations(slot);
   const dialog = content.querySelector("dialog");
   const status = content.querySelector(".puzzle-message");
   const skip = content.querySelector("[data-skip]");
@@ -621,7 +623,12 @@ export default function puzzles(content) {
   startAttemptClock();
   render();
   renderLibrary();
-  loadLibrary().catch(error => {
+  loadLibrary().then(() => {
+    if (!disposed && embedded && !libraryFailed && !playable()) {
+      const category = practice.lastCategory ?? "checkmate";
+      return startPuzzle(category, recommendedLevel(entries, practice, category), { automatic: true });
+    }
+  }).catch(error => {
     if (disposed) return;
     console.error("Puzzle library unavailable.", error);
     checkingSavedPuzzle = false;
@@ -636,6 +643,7 @@ export default function puzzles(content) {
     controller.abort();
     stopAnimation();
     drag.destroy();
+    annotations.destroy();
     unsubscribe();
   };
 }

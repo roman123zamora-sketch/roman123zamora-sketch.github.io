@@ -122,7 +122,9 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
           else child.remove();
         }
       }
+      const annotationMark = square.classList.contains("analysis-marked");
       square.className = corner ? "square cutout" : (row + column) % 2 ? "square dark" : "square";
+      if (annotationMark) square.classList.add("analysis-marked");
       if (draggable) square.classList.add("drag-enabled");
       if (dragging) square.classList.add("drag-source");
       if (wrong) square.classList.add("puzzle-wrong");
@@ -149,7 +151,18 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
       if (grade && moveBadges[grade]) {
         const [symbol, color] = moveBadges[grade];
         const badge = marker("classification-marker", symbol);
-        if (grade === "Book Move") {
+        const marks = {
+          Blunder: "M1 4q3-4 5 0 1 2-2 4v1m0 3v1M9 4q3-4 5 0 1 2-2 4v1m0 3v1",
+          Bad: "M5 4q3-4 6 0 2 3-3 5v1m0 3v1",
+          Inaccuracy: "M1 4q3-4 5 0 1 2-2 4v1m0 3v1m8-11v7m0 3v1",
+          Good: "m3 8 3 3 7-7",
+          Brilliant: "M5 3v7m0 3v1m6-11v7m0 3v1",
+          Great: "M8 3v7m0 3v1",
+          Miss: "m4 4 8 8m0-8-8 8"
+        };
+        if (marks[grade]) {
+          badge.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${marks[grade]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        } else if (grade === "Book Move") {
           badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M8 4C6 2.5 3.8 2.5 1.5 3v9c2.4-.5 4.5-.4 6.5 1 2-1.4 4.1-1.5 6.5-1V3C12.2 2.5 10 2.5 8 4zm0 0v9"/></svg>';
         } else if (grade === "Best Move" || grade === "Excellent") {
           const path = grade === "Best Move"

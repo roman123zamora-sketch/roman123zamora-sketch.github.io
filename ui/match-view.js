@@ -1,6 +1,10 @@
+import puzzles from "../tabs/puzzles.js";
+import { timeGroups } from "../game/time-controls.js";
+import { personIcon, timeIcon } from "./time-control-art.js";
+import { bindBoardAnnotations } from "./board-annotations.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
 import { onPracticeChange, practiceData, recordPracticeActivity, resumeReview, reviewBotGame, reviewPending, skills } from "../game/practice.js";
-import { createMoveClassification, describeGrade } from "./move-classification.js";
+import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "./move-classification.js";
 import { drawMoveList } from "./move-history.js";
 import { createBestMoveControl } from "./review-best-move.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -16,11 +20,6 @@ const displayedResults = new WeakSet();
 
 const offlineNotice = "Online play requires a connected match server. This site currently supports bot games.";
 
-const timeGroups = [
-  ["Bullet", ["1 | 0", "1 | 1", "2 | 1"]],
-  ["Blitz", ["3 | 0", "3 | 2", "5 | 0"]],
-  ["Rapid", ["10 | 0", "10 | 5", "15 | 10"]]
-];
 const sides = { w: "White", b: "Black", R: "Red", B: "Blue", Y: "Yellow", G: "Green" };
 const captureValue = { K: 20, Q: 9, R: 5, B: 3, N: 3, P: 1 };
 const captureOrder = "KQRBNP";
@@ -31,19 +30,23 @@ function boardFrame({ board, turn, lastMove, status, checkedColors, eliminated, 
   return { board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis, openingKey };
 }
 
-export function renderMatch(content, { title, fourPlayer, guided = false, guidedChallenge = false }) {
+export function renderMatch(content, { title, fourPlayer, guided = false, guidedChallenge = false, idlePuzzles = false }) {
   const coached = guided || guidedChallenge;
   const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline";
   const colors = fourPlayer ? ["R", "B", "Y", "G"] : ["w", "b"];
   const variant = fourPlayer ? "four" : "chess";
   let selected;
-  let marks = new Set();
   const premoves = [];
   let premoveRequest;
   let premoveInFlight;
   let premoveNotice = "";
   let promotion;
   let setup = guided || (!fourPlayer && location.hash === "#chess/play");
+  let timeGroup;
+  let choosingGame = false;
+  let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
+  let stopPuzzles;
+  let presenceSent;
   let offerRetries = true;
   let retryRevision;
   let grade;
@@ -88,6 +91,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         <dl class="ratings"></dl>
         <p class="match-notice help" aria-live="polite"></p>
       </aside>
+      ${idlePuzzles ? '<div class="idle-puzzle-host" hidden></div>' : ""}
       <section class="board-area${fourPlayer ? "" : " aligned-board-area"}" aria-label="${title} board">
         <p class="match-review-turn board-turn-label" role="status" hidden></p>
         <button class="quick-play primary" type="button" data-action="setup">Set up bots</button>
@@ -140,6 +144,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         <button type="button" class="primary" data-action="rematch">Rematch</button>
         <button type="button" data-action="newOpponent">New game</button>
         <button type="button" data-action="review">Review</button>
+        <button type="button" data-action="backPuzzles">Back to puzzles</button>
       </div>
     </dialog>
     <dialog class="promotion-dialog retry-dialog" aria-labelledby="retry-title">
@@ -436,7 +441,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   }
 
   function cancelPremovesOnRightClick(event) {
-    if (event.composedPath().includes(dialog) || !cancelPremoves()) return;
+    if (event.composedPath().includes(dialog) || event.composedPath().includes(slot) || !cancelPremoves()) return;
     event.preventDefault();
     // A right click that cleared the queue should not also mark a square.
     event.stopPropagation();
@@ -524,8 +529,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         (coached && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
-      select: active() && !browsing ? select : undefined, marks: browsing ? undefined : marks,
-      mark: address => { if (marks.has(address)) marks.delete(address); else marks.add(address); }
+      select: active() && !browsing ? select : undefined
     });
     if (nextFrame !== slot.firstElementChild) slot.replaceChildren(nextFrame);
     if (origin) {
@@ -567,7 +571,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     resultGrade.hidden = true;
     const data = match();
     classifier.update(positions, Object.values(data?.state.history ?? {}), ply, data, {
-      sound,
+      sound, prepared: review?.grades,
       onPending() {
         const output = review ? reviewAnalysis : gradeStatus;
         output.hidden = false;
@@ -581,8 +585,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     if (!result() || review || reviewTools) return;
     const history = Object.values(data.state.history);
     const recorded = result().review;
-    const worker = recorded ? null : createPositionTools();
+    const worker = createPositionTools();
     reviewTools = worker;
+    const loader = createReviewLoader(content);
+    loader.open(() => worker.close());
     status.textContent = "Loading game review…";
     classifyPosition([], 0);
     drawBoard();
@@ -592,7 +598,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         variant, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
       }));
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
-      review = { positions, ply: positions.length - 1 };
+      const grades = await prepareReviewGrades(worker, positions, history, data, loader.progress);
+      if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
+      review = { positions, grades, ply: positions.length - 1 };
       drawReview();
       drawBoard();
       drawControls();
@@ -601,7 +609,8 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     } catch {
       if (reviewTools === worker) status.textContent = "Game review could not be loaded. Try again.";
     } finally {
-      worker?.close();
+      loader.close();
+      worker.close();
       if (reviewTools === worker) {
         reviewTools = undefined;
         drawHistory();
@@ -843,6 +852,15 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     drawHistory();
   }
 
+  function reportTimePresence() {
+    if (coached || !session.network) return;
+    const control = timeGroup ? preferences.control : null;
+    const key = variant + (control ?? "");
+    if (presenceSent === key) return;
+    presenceSent = key;
+    action("timePresence", { variant, control });
+  }
+
   function drawControls() {
     const data = match();
     const waiting = lobby();
@@ -864,13 +882,31 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const displayedControl = active() && data?.baseSeconds
       ? `${data.baseSeconds / 60} | ${data.increment}`
       : preferences.control;
+    const activeTimeGroup = active() ? timeGroups.find(([, options]) => options.includes(displayedControl))?.[0] : timeGroup;
+    const counts = session.timePresence?.[variant] ?? {};
+    const online = (count, key) => `<span class="time-population" title="${count ?? 0} online" aria-label="${count ?? 0} online" data-presence="${key}">${personIcon}<span>${count ?? 0}</span></span>`;
     const timeControls = botMode ? "" : `
       <h2>Time control</h2>
-      <div class="time-controls">
-        ${timeGroups.map(([name, options]) => `<div class="time-row"><span>${name}</span>
-          ${options.map(time => `<button type="button" aria-pressed="${time === displayedControl}" data-time="${time}"${timeLocked ? " disabled" : ""}>${time}</button>`).join("")}
-        </div>`).join("")}
-      </div>`;
+      <div class="time-category-grid">${timeGroups.map(([name, options]) =>
+        `<button type="button" class="time-card" data-time-group="${name}" aria-pressed="${name === activeTimeGroup}"${timeLocked ? " disabled" : ""}>
+          <strong>${name}</strong>${timeIcon(name)}${online(options.reduce((total, time) => total + (counts[time] ?? 0), 0), name)}
+        </button>`).join("")}</div>
+      ${activeTimeGroup ? `<div class="time-options action-row" aria-label="${activeTimeGroup} time controls">
+        ${timeGroups.find(([name]) => name === activeTimeGroup)[1].map(time =>
+          `<button type="button" aria-pressed="${time === displayedControl}" data-time="${time}"${timeLocked ? " disabled" : ""}>
+            ${time.endsWith(" | 0") ? time.split(" ")[0] + " min" : time}${online(counts[time], time)}</button>`).join("")}</div>` : ""}`;
+    function swapPuzzle() {
+      if (!idlePuzzles) return;
+      const host = content.querySelector(".idle-puzzle-host");
+      const puzzleMode = !waiting && !otherMatch && !active() && !review && !reviewTools && !setup &&
+        !choosingGame && !starting && !creatingInvite && !queued && !session.queue && (!result() || afterResultPuzzles);
+      host.hidden = !puzzleMode;
+      content.firstElementChild.querySelector(":scope > .board-area").hidden = puzzleMode;
+      content.querySelector(".match-info").hidden = puzzleMode;
+      if (puzzleMode && !stopPuzzles) stopPuzzles = puzzles(host, { embedded: true });
+      if (!puzzleMode && stopPuzzles) { stopPuzzles(); stopPuzzles = undefined; host.replaceChildren(); }
+    }
+    swapPuzzle();
     if (waiting) {
       controls.innerHTML = `
         <h2>Challenge link</h2>
@@ -915,6 +951,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
           <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup || guided ? "Start match" : "Play bots"}</button>
           ${setup && !guided && !starting ? '<button type="button" class="help" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
+    if (idlePuzzles && !active() && !result() && choosingGame && !waiting && !review) {
+      controls.insertAdjacentHTML("beforeend", '<button type="button" data-action="backPuzzles">Back to puzzles</button>');
+    }
     if (session.offer && !guided) {
       const panel = document.createElement("div");
       const label = document.createElement("p");
@@ -928,9 +967,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const bot = /bot/i.test(data?.mode ?? "");
     const abort = !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
     const onlineFinished = ["online", "fourOnline"].includes(data?.mode);
-    actions.innerHTML = result() ? `${guidedChallenge ? "" : '<button data-action="rematch">Rematch</button>'}
+    actions.innerHTML = result() ? `<button data-action="rematch">Rematch</button>
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
-      ${review ? "" : '<button data-action="review">Review</button>'}` :
+      ${review ? "" : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>'}` :
       active() ? `${guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
         <button data-action="reset"${resetting ? ' disabled aria-busy="true"' : ""}>${resetting ? "Resetting…" : "Reset game"}</button>` : ""}
         ${data.state.turn === data.side && data.state.claimReason ? '<button data-action="claim">Claim draw</button>' :
@@ -975,9 +1014,20 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
 
   async function click(event) {
     const button = event.target.closest("button");
-    if (!button || dialog.contains(button)) return;
+    if (!button || dialog.contains(button) || button.closest(".idle-puzzle-host")) return;
+    if (button.dataset.timeGroup) {
+      timeGroup = timeGroup === button.dataset.timeGroup ? undefined : button.dataset.timeGroup;
+      choosingGame = Boolean(timeGroup);
+      const group = timeGroups.find(([name]) => name === timeGroup);
+      if (group && !group[1].includes(preferences.control)) preferences.control = group[1][0];
+      reportTimePresence();
+      drawControls();
+      controls.querySelector(`[data-time-group="${button.dataset.timeGroup}"]`)?.focus();
+      return;
+    }
     if (button.dataset.time) {
       preferences.control = button.dataset.time;
+      reportTimePresence();
       for (const option of controls.querySelectorAll("[data-time]")) {
         option.setAttribute("aria-pressed", String(option === button));
       }
@@ -988,6 +1038,17 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       return;
     }
     switch (button.dataset.action) {
+      case "backPuzzles":
+        resultDialog.close();
+        if (!idlePuzzles) { location.hash = "#chess/puzzles"; break; }
+        afterResultPuzzles = true;
+        choosingGame = false;
+        setup = false;
+        timeGroup = undefined;
+        review = undefined;
+        reportTimePresence();
+        drawControls();
+        break;
       case "undoPremove": cancelPremoves(true); break;
       case "clearPremoves": cancelPremoves(); break;
       case "review":
@@ -1022,6 +1083,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         action("rematch");
         break;
       case "setup":
+        choosingGame = true;
+        timeGroup = undefined;
+        reportTimePresence();
         onlineInfo = false;
         setup = true;
         drawControls();
@@ -1139,6 +1203,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     },
     drop: (from, to) => chooseDestination(from, to, true)
   });
+  const annotations = bindBoardAnnotations(slot, { onRightClick: () => cancelPremoves() });
   document.addEventListener("contextmenu", cancelPremovesOnRightClick, true);
   function clearBoardInput(keepDrag = false, keepPromotion = false) {
     clearSelection();
@@ -1187,7 +1252,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       scheduleGuidedTurn();
       if (!review && wasBrowsing) classifyPosition([], 0);
       if (!review && coaching(data) && moveCount !== lastMoveCount) {
-        if (lastMove?.gradeAnalysis || (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis)) {
+        if (lastMove?.bookMove || lastMove?.gradeAnalysis || (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis)) {
           classifyPosition(historyFrames, moveCount, !newMatch && moveCount > lastMoveCount);
         } else if (!newMatch && moveCount > 0) {
           void goToHistory(moveCount, { sound: moveCount > lastMoveCount });
@@ -1213,13 +1278,14 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         claiming = false;
       }
       if (newMatch) {
+        if (data) afterResultPuzzles = false;
         resetting = false;
         reviewTools?.close();
         reviewTools = undefined;
         review = undefined;
         drawReview();
         resultDialog.close();
-        marks = new Set();
+        annotations.clear();
         clearPremoves();
         premoveNotice = "";
         claiming = false;
@@ -1249,6 +1315,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       onlineInfo = false;
     }
     if (kind === "leave") {
+      choosingGame = false;
+      timeGroup = undefined;
+      reportTimePresence();
       reviewTools?.close();
       reviewTools = undefined;
       review = undefined;
@@ -1279,8 +1348,21 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     // Preserve the native rating menu while unrelated profile or presence updates arrive.
     if (!["players", "legal", "profile", "catalog"].includes(kind)) drawControls();
     if (kind === "profile") drawRatings();
+    if (kind === "network") { presenceSent = undefined; reportTimePresence(); }
+    if (kind === "timePresence") {
+      const counts = session.timePresence?.[variant] ?? {};
+      for (const label of controls.querySelectorAll("[data-presence]")) {
+        const key = label.dataset.presence;
+        const group = timeGroups.find(([name]) => name === key);
+        const count = group ? group[1].reduce((total, time) => total + (counts[time] ?? 0), 0) : counts[key] ?? 0;
+        label.title = count + " online";
+        label.setAttribute("aria-label", label.title);
+        label.querySelector("span").textContent = count;
+      }
+    }
     if (kind === "result") drawResult();
   });
+  reportTimePresence();
   const clock = setInterval(updateClocks, 250);
   scheduleGuidedTurn();
   drawControls();
@@ -1307,6 +1389,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     document.removeEventListener("contextmenu", cancelPremovesOnRightClick, true);
     clearBoardInput();
     drag.destroy();
+    annotations.destroy();
+    stopPuzzles?.();
+    if (!coached && presenceSent && session.network && !["#chess", "#4-player-chess"].includes(location.hash)) action("timePresence", {});
     cancelAnimationFrame(scrollFrame);
     clearInterval(clock);
     clearTimeout(guidedTimer);

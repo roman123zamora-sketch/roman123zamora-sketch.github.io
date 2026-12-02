@@ -33,6 +33,9 @@ assert.equal(at("chigorin", 18).recognition.label, "Closed Ruy Lopez → Chigori
 const sicilian = at("najdorf", 9);
 assert.equal(sicilian.recognition.label, "Open Sicilian");
 assert.deepEqual([...sicilian.edges.values()].map(edge => edge.san).sort(), ["Nc6", "a6", "g6"]);
+assert.equal(at("dragon", 14).recognition.label, "Dragon → Yugoslav Attack");
+assert.equal(at("milner-barry", 11).recognition.label, "French Advance → Milner–Barry Gambit");
+assert.equal(at("milner-barry", 15).recognition.label, "Milner–Barry Gambit → Main Line");
 const transposed = await tools.run("courseLesson", {
   opening: true, line: "e4 c5 Nc3 Nc6 Nf3 d6 d4 cxd4 Nxd4 Nf6".split(" ")
 });

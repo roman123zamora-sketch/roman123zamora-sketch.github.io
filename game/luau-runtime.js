@@ -1,3 +1,4 @@
+import { openingBook } from "./opening-book.js";
 import { LuauState } from "./vendor/luau-web.js";
 
 const modules = {
@@ -51,6 +52,7 @@ export async function createRuntime(read, { cooperativeSearch = false, puzzleOnl
     ? 'return function(op, _, _, options)\n  if op == "puzzleFromGame" then return modules.PuzzleSearch.fromGame(modules.ChessEngine, modules.BotEngine, options) end\n  assert(op == "puzzle", "Puzzle worker operation")\n  return modules.PuzzleSearch.generate(modules.ChessEngine, modules.BotEngine, options)\nend'
     : adapter.replace("-- GAME_SERVICE", "\n" + service + "\n");
   const source = shim + `local cooperativeSearch = ${cooperativeSearch}\nlocal modules = {}\n` + definitions +
+    (puzzleOnly ? "" : "\nmodules.OpeningBook = " + literal(Object.fromEntries(openingBook))) +
     "\nwebDispatch = (function()\n" + dispatch + "\nend)()";
   await vm.loadstring(source, "Exalted Chess", true)();
   const tick = vm.loadstring('return webDispatch("tick", ...)', "Match tick", true);

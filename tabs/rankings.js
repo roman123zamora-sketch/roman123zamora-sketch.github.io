@@ -1,3 +1,4 @@
+import renderProfile from "./profile.js";
 import { accountRequest } from "../game/session.js";
 
 const categories = ["bullet", "blitz", "rapid"];
@@ -27,6 +28,19 @@ export default function rankings(content) {
   panel.className = "panel page rankings";
   content.append(panel);
   let generation = 0;
+  const replay = /^#rankings\/(\d+)\/games\/([a-z0-9-]+)$/i.exec(location.hash);
+  if (replay) {
+    const back = "#rankings/" + replay[1];
+    panel.innerHTML = `<a href="${back}">← Back to player</a><p role="status">Loading game…</p>`;
+    let cleanup;
+    let disposed = false;
+    accountRequest("/players/" + replay[1] + "/games/" + replay[2]).then(record => {
+      if (disposed) return;
+      panel.remove();
+      cleanup = renderProfile(content, undefined, { record, back });
+    }).catch(error => { if (!disposed) panel.querySelector('[role="status"]').textContent = error.message; });
+    return () => { disposed = true; cleanup?.(); };
+  }
   const player = /^#rankings\/(\d+)$/.exec(location.hash)?.[1];
   if (player) {
     panel.innerHTML = '<a class="rank-back" href="#rankings">← Back to Rankings</a><h1>Player profile</h1><p role="status">Loading profile…</p>';
@@ -58,6 +72,12 @@ export default function rankings(content) {
           row.textContent = [game.v === "four" ? "Four-player" : game.category ? title(game.category) : "Standard",
             game.result === "placed" ? "Placed " + game.place : title(game.result ?? "finished"),
             game.opp, game.ts && new Date(game.ts * 1000).toLocaleDateString()].filter(Boolean).join(" · ");
+          if (game.reviewable) {
+            const link = document.createElement("a");
+            link.href = `#rankings/${player}/games/${encodeURIComponent(game.id)}`;
+            link.textContent = "Review game";
+            row.append(" ", link);
+          }
           list.append(row);
         }
         panel.append(list);

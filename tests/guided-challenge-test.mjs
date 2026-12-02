@@ -23,7 +23,7 @@ assert(openingBook.get(start[0].data.state.openingKey).includes("e2e4"));
 assert(!openingBook.get(start[0].data.state.openingKey).includes("a2a3"));
 assert.equal((await action(3, "joinInvite", { code }))[0].kind, "reject");
 let played = states(await action(white, "move", { from: "e2", to: "e4" }));
-assert(played.every(event => Object.values(event.data.state.history).at(-1).gradeAnalysis));
+assert(played.every(event => Object.values(event.data.state.history).at(-1).bookMove));
 assert.equal(states(await action(white, "undo")).length, 0);
 assert.equal(states(await action(white, "reset")).length, 0);
 const send = async (kind, accept = true) => {

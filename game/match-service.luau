@@ -432,7 +432,10 @@ end
 
 -- Attach the analysis to the exact accepted move before publishing its board.
 local function recordGuidedAnalysis(before,move,entry)
- local report=Bot.reviewMove(Chess,before,move,true,true)
+ local book=modules.OpeningBook[Chess.positionKey(before)]
+ local moveKey=move.from..move.to..(move.promotion or "")
+ if book and table.find(book,moveKey) then entry.bookMove=true; return end
+ local report=Bot.reviewMove(Chess,before,move,true,true,false,false,true)
  if not report then return end
  entry.gradeAnalysis={best=report.best,bestScore=report.bestScore,playedScore=report.playedScore,
   secondScore=report.secondScore,brilliant=report.brilliant}
@@ -929,13 +932,13 @@ Action.OnServerEvent:Connect(function(p,kind,data)
    if not playerMatch[p.UserId] then newMatch({p},"bot",m.botRating,m.botMode,m.offerRetries) end
   elseif m.mode=="fourBot" then
    if not playerMatch[p.UserId] then newMatch({p},"fourBot",m.botRatings) end
-  elseif m.mode=="online" then
+  elseif m.mode=="online" or m.mode=="guidedOnline" then
    if playerMatch[p.UserId] then return end
    local opp; for _,other in ipairs(m.players) do if other~=p then opp=other end end
    if not (opp and opp.Parent and not playerMatch[opp.UserId]) then send(p,"rematchDeclined",{}); return end
    m.rematchOffers=m.rematchOffers or {}
    if m.rematchOffers[opp.UserId] then
-    m.rematchOffers=nil; newMatch({opp,p},"online",m.rematchControl or {baseSeconds=180,increment=0})
+    m.rematchOffers=nil; newMatch({opp,p},m.mode,m.rematchControl or {baseSeconds=180,increment=0})
    else
     m.rematchOffers[p.UserId]=true; send(opp,"rematchOffer",{name=p.DisplayName or p.Name})
    end
@@ -955,13 +958,13 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   end
  elseif kind=="rematchRespond" then
   local id=lastMatchId[p.UserId]; local m=id and matches[id]
-  if not m or not m.over or (m.mode~="online" and m.mode~="fourOnline") then return end
-  if m.mode=="online" then
+  if not m or not m.over or (m.mode~="online" and m.mode~="fourOnline" and m.mode~="guidedOnline") then return end
+  if m.mode=="online" or m.mode=="guidedOnline" then
    local opp; for _,other in ipairs(m.players) do if other~=p then opp=other end end
    if data and data.accept then
     if not (opp and opp.Parent and not playerMatch[opp.UserId] and not playerMatch[p.UserId]) then return end
     if not (m.rematchOffers and m.rematchOffers[opp.UserId]) then return end
-    m.rematchOffers=nil; newMatch({opp,p},"online",m.rematchControl or {baseSeconds=180,increment=0})
+    m.rematchOffers=nil; newMatch({opp,p},m.mode,m.rematchControl or {baseSeconds=180,increment=0})
    else
     if opp then send(opp,"rematchDeclined",{}) end
    end

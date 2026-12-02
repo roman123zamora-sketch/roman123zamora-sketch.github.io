@@ -1,4 +1,5 @@
-import { createMoveClassification, describeGrade } from "../ui/move-classification.js";
+import { bindBoardAnnotations } from "../ui/board-annotations.js";
+import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "../ui/move-classification.js";
 import { addAccountControls } from "../ui/account-view.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -8,7 +9,7 @@ import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
 import { action, playManualStepSound, replay, session, subscribe } from "../game/session.js";
 
-export default function profile(content, resetTabOrder) {
+export default function profile(content, resetTabOrder, shared) {
   let disposed = false;
   let opening = false;
   let replayTools;
@@ -81,44 +82,7 @@ export default function profile(content, resetTabOrder) {
       item.type = "button";
       item.textContent = "Review";
       item.dataset.openReplay = "";
-      item.addEventListener("click", async () => {
-        if (opening) return;
-        opening = true;
-        item.disabled = true;
-        item.setAttribute("aria-busy", "true");
-        item.textContent = "Loading replay…";
-        try {
-          let positions;
-          if (record.v === "four" && !record.fourStates) {
-            positions = (await replay(record)).map(board => ({ board }));
-            if (positions.length !== Object.values(record.moves).length + 1) throw new Error("Replay is incomplete.");
-          }
-          else {
-            const worker = createPositionTools();
-            replayTools = worker;
-            try {
-              positions = Object.values(await worker.run("review", {
-                variant: record.v, moves: Object.values(record.moves),
-                fourStates: record.fourStates && Object.values(record.fourStates)
-              }));
-            } finally {
-              worker.close();
-              if (replayTools === worker) replayTools = undefined;
-            }
-          }
-          if (!positions.length || positions.some(position => !position?.board)) throw new Error("Replay is incomplete.");
-          if (!disposed) showReplay(record, positions);
-        } catch {
-          opening = false;
-          if (!disposed) {
-            item.disabled = false;
-            item.removeAttribute("aria-busy");
-            item.textContent = "Review";
-      item.dataset.openReplay = "";
-            panel.querySelector(".history-notice").textContent = "Replay unavailable. Try again.";
-          }
-        }
-      });
+      item.addEventListener("click", () => void openRecord(record));
       controls.append(item, remove);
       row.append(summary, controls);
       list.append(row);
@@ -127,7 +91,47 @@ export default function profile(content, resetTabOrder) {
     if (returnId && !list.contains(document.activeElement)) panel.querySelector("h2").focus();
   }
 
-  function showReplay(record, positions) {
+  async function openRecord(record) {
+    if (opening) return;
+    opening = true;
+    const loader = createReviewLoader(panel);
+    const worker = createPositionTools();
+    replayTools = worker;
+    let canceled = false;
+    loader.open(() => { canceled = true; worker.close(); });
+    try {
+      let positions;
+      if (record.v === "four" && !record.fourStates && !shared) {
+        positions = (await replay(record)).map(board => ({ board }));
+      } else {
+        positions = Object.values(await worker.run("review", {
+          variant: record.v, moves: Object.values(record.moves),
+          fourStates: record.fourStates && Object.values(record.fourStates)
+        }));
+      }
+      if (positions.length !== Object.values(record.moves).length + 1 || positions.some(position => !position?.board)) {
+        throw new Error("Replay is incomplete.");
+      }
+      const match = replayContext(record);
+      const intents = Object.values(record.moves).map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c }));
+      const grades = await prepareReviewGrades(worker, positions, intents, match, loader.progress);
+      if (!disposed && !canceled) showReplay(record, positions, grades, match);
+    } catch {
+      if (!disposed && !canceled) panel.querySelector(".history-notice").textContent = "Replay unavailable. Try again.";
+    } finally {
+      loader.close();
+      worker.close();
+      if (replayTools === worker) { replayTools = undefined; opening = Boolean(closeReplay); }
+    }
+  }
+
+  function replayContext(record) {
+    return { variant: record.v, side: record.side,
+      baseSeconds: ({ bullet: 60, blitz: 180, rapid: 600 })[record.category],
+      ratings: record.botRating ? { [record.side === "w" ? "b" : "w"]: record.botRating } : undefined };
+  }
+
+  function showReplay(record, positions, grades, match) {
     let ply = 0;
     panel.innerHTML = `
       <div class="replay-heading">
@@ -151,7 +155,7 @@ export default function profile(content, resetTabOrder) {
       <p class="help best-move-status replay-best-move" role="status"></p>
       <p class="help replay-classification" role="status"></p>
       <ol class="inset move-list replay-moves" aria-label="Move history"></ol>`;
-    panel.querySelector(".return-history").addEventListener("click", () => history(record.id));
+    panel.querySelector(".return-history").addEventListener("click", () => shared ? location.hash = shared.back : history(record.id));
     const evaluation = createEvaluationBar(panel.querySelector(".bot-eval"));
     const bestMove = createBestMoveControl(panel.querySelector("[data-best-move]"),
       panel.querySelector(".best-move-status"), draw);
@@ -162,13 +166,10 @@ export default function profile(content, resetTabOrder) {
       classification.textContent = describeGrade(result.name, odds);
       draw();
     }, () => { classification.textContent = "Move grade unavailable."; });
-    closeReplay = () => { evaluation.close(); bestMove.close(); classifier.close(); };
+    const annotations = bindBoardAnnotations(panel.querySelector(".board-slot"));
+    closeReplay = () => { evaluation.close(); bestMove.close(); classifier.close(); annotations.destroy(); };
     const output = panel.querySelector(".replay-actions output");
     const holder = panel.querySelector(".board-slot");
-    const match = { variant: record.v, side: record.side,
-      baseSeconds: ({ bullet: 60, blitz: 180, rapid: 600 })[record.category],
-      ratings: record.botRating ? { [record.side === "w" ? "b" : "w"]: record.botRating } : undefined
-    };
     const buttons = [...panel.querySelectorAll("[data-step]")];
     const turn = panel.querySelector(".replay-turn");
     const moves = Object.values(record.moves).map((move, index) => {
@@ -208,7 +209,7 @@ export default function profile(content, resetTabOrder) {
       classification.textContent = "";
       classifier.update(positions, intents, target, match, {
         sound: true,
-        onPending: () => { classification.textContent = "Checking move quality…"; }
+        prepared: grades
       });
       draw();
     }
@@ -219,8 +220,12 @@ export default function profile(content, resetTabOrder) {
     panel.querySelector("h1").focus();
   }
 
-  history();
+  if (shared) {
+    panel.innerHTML = `<a href="${shared.back}">← Back to player</a><p class="history-notice" role="status"></p>`;
+    void openRecord(shared.record);
+  } else history();
   const stop = subscribe(kind => {
+    if (shared) return;
     if (kind === "profile" && !opening) history();
     if (kind === "error" && !opening) {
       const clear = panel.querySelector("[data-clear-bot-history]");

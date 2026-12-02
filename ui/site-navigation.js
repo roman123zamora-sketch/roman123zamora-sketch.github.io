@@ -7,7 +7,6 @@ import fourPlayerChess from "../tabs/four-player-chess.js";
 import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
-import puzzles from "../tabs/puzzles.js";
 import practice from "../tabs/practice.js";
 import { reviewBotGame, syncPractice } from "../game/practice.js";
 
@@ -17,7 +16,6 @@ const pages = new Map([
   ["profile", content => profile(content, tabOrder.reset)],
   ["rankings", rankings],
   ["learn", learn],
-  ["puzzles", puzzles],
   ["practice", practice]
 ]);
 const content = document.querySelector("#content");
@@ -43,6 +41,7 @@ function navigate() {
   if (document.body.classList.contains("signed-out")) return;
   const previousBoard = content.querySelector(".aligned-board-area .board-and-eval")?.getBoundingClientRect();
   cleanup?.();
+  if (location.hash === "#puzzles") history.replaceState(history.state, "", "#chess/puzzles");
   if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
   const hash = location.hash.slice(1);
   const page = ["rankings", "practice"].includes(hash.split("/")[0]) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
@@ -145,7 +144,7 @@ subscribe((kind, match) => {
     if (!location.hash.startsWith("#practice")) location.hash = "#practice/guided";
     return;
   }
-  if ((location.hash === "#puzzles" || location.hash.startsWith("#practice")) || (!session.network && !["", "#chess", "#4-player-chess"].includes(location.hash))) return;
+  if ((location.hash.startsWith("#practice")) || (!session.network && !["", "#chess", "#4-player-chess"].includes(location.hash))) return;
   const page = match.variant === "four" ? "#4-player-chess" : "#chess";
   if ((location.hash || "#chess") !== page) location.hash = page;
 });
