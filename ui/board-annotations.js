@@ -9,11 +9,16 @@ const vector = (first, second) => {
 };
 const shifted = (point, direction, distance) => ({ x: point.x + direction.x * distance, y: point.y + direction.y * distance });
 
-export function annotationRoute(from, to, isSquare = () => true) {
+export function annotationRoute(from, to, isSquare = () => true, waypoints = []) {
   if (!from || !to || from === to || !isSquare(from) || !isSquare(to)) return;
   const x = file(from), y = rank(from), dx = file(to) - x, dy = rank(to) - y;
   const ax = Math.abs(dx), ay = Math.abs(dy);
-  if (ax * ay === 2) return [from, ax === 2 ? addressAt(x + dx, y) : addressAt(x, y + dy), to];
+  if (ax * ay === 2) {
+    const longFirst = ax === 2 ? addressAt(x + dx, y) : addressAt(x, y + dy);
+    const shortFirst = ax === 2 ? addressAt(x, y + dy) : addressAt(x + dx, y);
+    const bend = waypoints.find(square => square === longFirst || square === shortFirst) ?? longFirst;
+    return [from, bend, to];
+  }
   if (dx && dy && ax !== ay) return;
   const length = Math.max(ax, ay);
   for (let step = 1; step < length; step++) {
@@ -55,7 +60,7 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
         return { x: rect.left + rect.width / 2 - area.left, y: rect.top + rect.height / 2 - area.top };
       });
       if (!points[1] && points.length === 3) {
-        const horizontal = Math.abs(file(route[2]) - file(route[0])) === 2;
+        const horizontal = file(route[1]) !== file(route[0]);
         points[1] = horizontal ? { x: points[2].x, y: points[0].y } : { x: points[0].x, y: points[2].y };
       }
       if (points.some(point => !point)) continue;
@@ -89,20 +94,28 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
     if (event.button === 0) clear();
   }, { ...options, capture: true });
   slot.addEventListener("pointerdown", event => {
-    if (event.button === 2) gesture = { id: event.pointerId, from: cellAddress(cellAt(event.target)) };
+    if (event.button === 2) gesture = { id: event.pointerId, from: cellAddress(cellAt(event.target)), waypoints: [] };
+  }, options);
+  window.addEventListener("pointermove", event => {
+    if (gesture?.id !== event.pointerId) return;
+    const square = cellAddress(cellAt(document.elementFromPoint(event.clientX, event.clientY)));
+    if (square && !gesture.waypoints.includes(square)) gesture.waypoints.push(square);
   }, options);
   window.addEventListener("pointerup", event => {
     if (gesture?.id !== event.pointerId || event.button !== 2) return;
-    const { from } = gesture;
+    const { from, waypoints } = gesture;
     gesture = undefined;
     const to = cellAddress(cellAt(document.elementFromPoint(event.clientX, event.clientY)));
     if (!from || !to) return;
     if (from === to) {
-      if (!onRightClick?.()) marked.add(to);
+      if (!marked.delete(to) && !onRightClick?.()) marked.add(to);
     } else {
       const route = annotationRoute(from, to, address =>
-        Boolean(slot.querySelector(`.square:not(.cutout)[aria-label^="${address},"]`)));
-      if (route) arrows.set(from + "-" + to, route);
+        Boolean(slot.querySelector(`.square:not(.cutout)[aria-label^="${address},"]`)), waypoints);
+      if (route) {
+        const key = route.join("-");
+        if (!arrows.delete(key)) arrows.set(key, route);
+      }
     }
     render();
   }, options);

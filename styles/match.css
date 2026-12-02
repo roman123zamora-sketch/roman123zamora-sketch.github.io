@@ -339,8 +339,8 @@
 .time-art { inline-size: 52%; max-inline-size: 2rem; }
 .time-population { display: inline-flex; align-items: center; justify-content: center; gap: .14rem; font-size: .72rem; font-variant-numeric: tabular-nums; }
 .time-population svg { width: .8rem; height: .8rem; fill: currentColor; }
-.time-options { margin-block: .65rem; }
-.time-options button { display: grid; justify-items: center; }
+.time-options.action-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-block: .65rem; }
+.time-options button { display: grid; place-content: center; justify-items: center; min-inline-size: 0; padding-inline: .2rem; }
 .idle-puzzle-host:not([hidden]), .embedded-puzzles { display: contents; }
 .idle-puzzle-host .puzzle-progress-panel, .match > [hidden] { display: none !important; }
 @media (width > 65rem) {
