@@ -1,6 +1,6 @@
 import { accountStorageKey, readSetting, requestPractice, session, writeSetting } from "./session.js";
 import { createPositionTools } from "./position-tools.js";
-import { classifyMove, winningOdds } from "./winning-odds.js";
+import { classifyMove, gradeLoss, winningOdds } from "./winning-odds.js";
 
 export const skills = {
   mate: ["Mate in one", "Find a move that ends the game with checkmate."],
@@ -97,17 +97,26 @@ export function reviewOdds(report, context) {
   return { best, played, second, loss: best && played ? Math.max(0, best.win - played.win) : 0 };
 }
 export function reviewClassification(report, context, previous) {
+  if (report.avoidableMate) return "Blunder";
+  if (report.forced) return "Forced Move";
   const { best, played, second } = reviewOdds(report, context);
   if (!best || !played) return null;
+  const ideal = report.bestScore;
+  const actual = report.playedScore;
+  const exactTie = ideal.kind === actual.kind && (
+    ideal.kind === "cp" ? ideal.value === actual.value :
+      ideal.kind === "mate" ? ideal.side === actual.side && ideal.moves === actual.moves : ideal.kind === "draw");
   const same = report.best.from === report.move.from && report.best.to === report.move.to &&
     report.best.promotion === report.move.promotion;
   const baseline = winningOdds(equality, context).expected;
-  const great = Boolean(second && best.expected >= baseline - .035 &&
+  const great = Boolean(ideal.depth !== 0 && same && second && best.expected >= baseline - .035 &&
     (second.expected < baseline - .1 || (best.expected >= .8 && second.expected < .7)) &&
-    best.win - second.win >= .12);
-  const miss = Boolean(previous && best.win - played.win >= .05);
-  return classifyMove(report.bestScore, report.playedScore, context, {
-    best: same, great, miss, brilliant: report.brilliant && played.expected >= .6
+    gradeLoss(best, second) >= .12);
+  const lostMate = report.missedMate && !(actual.kind === "mate" && actual.side === context.side);
+  if (lostMate) return "Miss";
+  return classifyMove(ideal, actual, context, {
+    best: (same || exactTie) && ideal.depth !== 0, great, miss: previous,
+    brilliant: ideal.depth !== 0 && report.brilliant && played.expected >= .6
   });
 }
 

@@ -25,6 +25,7 @@ const cues = {
   solved: tap(725, .25, .014, .22),
   ending: tap(595, .30, .019, .21),
   draw: tap(665, .26, .017, .21),
+  "grade-forced-move": tap(785, .14, .008, .20),
   "grade-book-move": tap(905, .16, .013, .20),
   "grade-blunder": tap(465, .25, .017, .18),
   "grade-bad": tap(555, .21, .012, .19),

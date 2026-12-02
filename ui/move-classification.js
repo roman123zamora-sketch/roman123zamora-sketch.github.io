@@ -1,3 +1,4 @@
+import { gradeLoss } from "../game/winning-odds.js";
 import { openingBook } from "../game/opening-book.js";
 import { playSound } from "../game/session.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -11,21 +12,23 @@ function orderedKeys(_key, value) {
 const moveKey = move => move.from + move.to + (move.promotion ?? "");
 const isBook = (position, move) => move.bookMove || openingBook.get(position?.openingKey)?.includes(moveKey(move));
 
-function context(match, side) {
-  const other = side === "w" ? "b" : "w";
-  return { side, rating: Number(match.ratings?.[side]) || 1500, opponent: Number(match.ratings?.[other]) || 1500,
-    pace: match.baseSeconds < 180 ? "bullet" : match.baseSeconds < 600 ? "blitz" : match.baseSeconds ? "rapid" : "classical" };
-}
+// Move quality is an assessment of the position, independent of player ratings and clocks.
+const context = side => ({ side });
 
-function gradeReport(match, move, report, previous, prior) {
+function gradeReport(move, report, previous, prior) {
   if (!report) return;
-  const odds = reviewOdds(report, context(match, move.color));
-  const priorOdds = prior && previous && reviewOdds(prior, context(match, previous.color));
-  const missed = priorOdds?.loss >= .05 && odds.played?.expected <= 1 - priorOdds.best.expected + .035;
-  const name = reviewClassification({ ...report, move }, context(match, move.color), missed);
-  if (name) return { grade: { name, square: move.to, color: move.color }, odds };
+  const odds = reviewOdds(report, context(move.color));
+  const priorOdds = prior && previous && reviewOdds(prior, context(previous.color));
+  const missed = priorOdds?.best && priorOdds.played && odds.best && odds.played &&
+    gradeLoss(priorOdds.best, priorOdds.played) >= .05 &&
+    odds.best.expected >= 1 - priorOdds.played.expected - .05 &&
+    odds.played.expected <= 1 - priorOdds.best.expected + .035;
+  const name = reviewClassification({ ...report, move }, context(move.color), missed);
+  if (name) return { grade: { name, square: move.to, color: move.color },
+    odds: { ...odds, mateReply: report.mateReply, avoidableMate: report.avoidableMate, missedMate: report.missedMate } };
 }
 
+const verifiedReport = move => move?.gradeAnalysis?.version === 2 ? move.gradeAnalysis : undefined;
 const bookGrade = move => ({ grade: { name: "Book Move", square: move.to, color: move.color } });
 
 export async function prepareReviewGrades(tools, positions, moves, match, onProgress = () => {}) {
@@ -35,9 +38,9 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
   for (const [index, move] of moves.entries()) {
     const frame = positions[index];
     const book = isBook(frame, move);
-    const report = book ? undefined : move.gradeAnalysis ??
+    const report = book ? undefined : verifiedReport(move) ??
       (frame?.analysis && await tools.run("reviewMove", { state: frame, move, deep: true, classification: true }));
-    grades[index + 1] = book ? bookGrade(move) : gradeReport(match, move, report, moves[index - 1], prior);
+    grades[index + 1] = book ? bookGrade(move) : gradeReport(move, report, moves[index - 1], prior);
     prior = report;
     onProgress(index + 1, moves.length);
   }
@@ -96,12 +99,11 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
       return;
     }
     if (isBook(position, move)) { present(bookGrade(move)); return; }
-    const recorded = gradeReport(match, move, move.gradeAnalysis, opponentMove, opponentMove?.gradeAnalysis);
+    const recorded = gradeReport(move, verifiedReport(move), opponentMove, verifiedReport(opponentMove));
     if (recorded) { present(recorded); return; }
     if (!position?.analysis) return;
     const key = JSON.stringify([position.board, position.turn, position.halfmove, position.analysis, move.from, move.to, move.promotion, move.color,
-      priorPosition?.board, priorPosition?.halfmove, priorPosition?.analysis, opponentMove?.from, opponentMove?.to, opponentMove?.promotion,
-      match.ratings?.w, match.ratings?.b, match.baseSeconds], orderedKeys);
+      priorPosition?.board, priorPosition?.halfmove, priorPosition?.analysis, opponentMove?.from, opponentMove?.to, opponentMove?.promotion], orderedKeys);
     const cached = cache.get(key);
     if (cached) { present(cached); return; }
     onPending();
@@ -113,12 +115,14 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
       const report = await tools.run("reviewMove", { state: position, move, deep: true, classification: true });
       if (current !== request) return;
       if (!report) { onUnavailable(); return; }
-      let prior = opponentMove?.gradeAnalysis;
-      if (!prior && opponentMove && priorPosition?.analysis && reviewOdds(report, context(match, move.color)).loss >= .05) {
+      let prior = verifiedReport(opponentMove);
+      const odds = reviewOdds(report, context(move.color));
+      if (!prior && !report.avoidableMate && !report.forced && opponentMove && priorPosition?.analysis &&
+          odds.best && odds.played && gradeLoss(odds.best, odds.played) >= .05) {
         prior = await tools.run("reviewMove", { state: priorPosition, move: opponentMove, deep: true, classification: true });
       }
       if (current !== request) return;
-      const result = gradeReport(match, move, report, opponentMove, prior);
+      const result = gradeReport(move, report, opponentMove, prior);
       if (!result) { onUnavailable(); return; }
       if (cache.size >= 256) cache.delete(cache.keys().next().value);
       cache.set(key, result);
@@ -135,7 +139,11 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
 }
 
 export function describeGrade(name, odds) {
+  if (odds?.avoidableMate) return `Blunder · Allows immediate checkmate with ${odds.mateReply.from}–${odds.mateReply.to}. Another legal move avoids it.`;
+  if (name === "Miss" && odds?.missedMate) return "Miss · A checkmate in one was available.";
+  if (name === "Forced Move") return odds?.mateReply ?
+    "Forced Move · Every legal move allows immediate checkmate." : "Forced Move · This was the only legal move.";
   if (name === "Book Move") return "Book Move · This move follows an opening line in Learn.";
   const { best, played } = odds;
-  return `${name} · ${Math.round(played.win * 100)}% estimated win chance (${Math.round(best.win * 100)}% with the best move).`;
+  return `${name} · Estimated score ${Math.round(played.expected * 100)}% (${Math.round(best.expected * 100)}% with the best move). A draw counts as half a point.`;
 }

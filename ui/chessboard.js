@@ -152,6 +152,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
         const [symbol, color] = moveBadges[grade];
         const badge = marker("classification-marker", symbol);
         const marks = {
+          "Forced Move": "M4 4v8m0-4h8m-3-3 3 3-3 3",
           Blunder: "M1 4q3-4 5 0 1 2-2 4v1m0 3v1M9 4q3-4 5 0 1 2-2 4v1m0 3v1",
           Bad: "M5 4q3-4 6 0 2 3-3 5v1m0 3v1",
           Inaccuracy: "M1 4q3-4 5 0 1 2-2 4v1m0 3v1m8-11v7m0 3v1",

@@ -438,7 +438,8 @@ local function recordGuidedAnalysis(before,move,entry)
  local report=Bot.reviewMove(Chess,before,move,true,true,false,false,true)
  if not report then return end
  entry.gradeAnalysis={best=report.best,bestScore=report.bestScore,playedScore=report.playedScore,
-  secondScore=report.secondScore,brilliant=report.brilliant}
+  secondScore=report.secondScore,brilliant=report.brilliant,forced=report.forced,
+  avoidableMate=report.avoidableMate,mateReply=report.mateReply,missedMate=report.missedMate,version=2}
 end
 
 local function runChessBot(m,generation)

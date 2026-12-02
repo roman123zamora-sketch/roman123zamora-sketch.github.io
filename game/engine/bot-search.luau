@@ -485,10 +485,22 @@ local function material(state,side)
  return total
 end
 
+local function mateInOne(engine,state)
+ if engine.status(state)=="draw" then return nil end
+ local givesCheck=engine.checkingMoveTester(state)
+ for _,move in ipairs(engine.allLegal(state)) do
+  if givesCheck(move) and engine.status(engine.apply(state,move,false))=="checkmate" then return move end
+ end
+end
+
 function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice,live)
  local legal=engine.allLegal(state)
  if #legal<2 then
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
+   if classification and engine.status(engine.apply(state,legal[1]))=="checkmate" then
+    local score={kind="mate",side=state.turn,moves=1}
+    return {best=legal[1],bestScore=score,playedScore=score}
+   end
    local _,details=Bot.choose(engine,state,1000,{timeMs=40,depth=3,nodes=3500})
    local score=details and analysisScore(state,details.score,details.depth)
    if classification and not score then score=analysisScore(state,evaluate(state),0) end
@@ -510,13 +522,32 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    if move==candidate then playedMates=true end
   end
  end
+ local losingReply
+ local safer
+ if classification and not playedMates then
+  local child=engine.apply(state,candidate)
+  losingReply=mateInOne(engine,child)
+  if losingReply then
+   local actual={kind="mate",side=child.turn,moves=1}
+   for _,alternative in ipairs(legal) do
+    if alternative~=candidate and not mateInOne(engine,engine.apply(state,alternative)) then
+     safer=alternative
+     break
+    end
+   end
+   if not safer then
+    return {best=candidate,bestScore=actual,playedScore=actual,forced=true,mateReply=losingReply}
+   end
+  end
+ end
  if #mating>0 then
   local score={kind="mate",side=state.turn,moves=1}
   if playedMates then return {best=candidate,bestScore=score,playedScore=score} end
   local child=engine.apply(state,candidate)
-  local playedScore=Bot.analyze(engine,child,false)
+  local playedScore=losingReply and {kind="mate",side=child.turn,moves=1} or Bot.analyze(engine,child,false)
   if classification and not playedScore then playedScore=analysisScore(child,evaluate(child),0) end
   return {best=mating[1],bestScore=score,playedScore=playedScore,skill="mate",alternatives=mating,
+   mateReply=losingReply,avoidableMate=safer~=nil,missedMate=true,
    explanation="A legal checkmate was available in one move."}
  end
  local options=deep and {timeMs=240,depth=5,nodes=20000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
@@ -534,6 +565,16 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   end
  elseif not classification and not (practice and deep) and details.depth<2 and math.abs(details.score)<MATE-1000 then
   return practice and {uncertain=not deep} or nil
+ end
+ if losingReply and safer then
+  local actual={kind="mate",side=state.turn=="w" and "b" or "w",moves=1}
+  local bestScore=analysisScore(state,details.score,details.depth)
+  if mateInOne(engine,engine.apply(state,best)) then
+   best=safer
+   local safeState=engine.apply(state,safer)
+   bestScore=Bot.analyze(engine,safeState,false) or analysisScore(safeState,evaluate(safeState),0)
+  end
+  return {best=best,bestScore=bestScore,playedScore=actual,avoidableMate=true,mateReply=losingReply}
  end
  local actual,second
  for _,line in ipairs(details.lines) do
@@ -680,8 +721,16 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   sacrificed=playedMaterial-original<=-280 and actual>=70 and details.score-actual<=25
    and response~=nil and response.to==played.to and (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
  end
- return {best=best,bestScore=analysisScore(state,details.score,details.depth),
-  playedScore=analysisScore(state,actual,details.depth), secondScore=analysisScore(state,second,details.depth),
+ local function scoreFor(move,score)
+  if classification then
+   local child=engine.apply(state,move,false)
+   local status=engine.status(child)
+   if status=="stalemate" or status=="draw" then return {kind="draw",terminal=true} end
+  end
+  return analysisScore(state,score,details.depth)
+ end
+ return {best=best,bestScore=scoreFor(best,details.score),
+  playedScore=scoreFor(candidate,actual), secondScore=analysisScore(state,second,details.depth),
   skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
   reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
   playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed}

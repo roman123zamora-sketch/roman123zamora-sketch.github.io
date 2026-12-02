@@ -16,22 +16,29 @@ export function winningOdds(score, { side = "w", rating = 1500, opponent = 1500,
 export const hasLiveCoaching = match => match?.variant === "chess" && match.mode === "bot" && match.botMode === "guided";
 
 export const moveBadges = {
-  "Book Move": ["", "tan"], Blunder: ["??", "red"], Bad: ["?", "red"], Inaccuracy: ["?!", "yellow"], Good: ["✓", "green"],
+  "Book Move": ["", "tan"], "Forced Move": ["↦", "tan"], Blunder: ["??", "red"], Bad: ["?", "red"], Inaccuracy: ["?!", "yellow"], Good: ["✓", "green"],
   Excellent: ["👍︎", "green"], "Best Move": ["🏆︎₁", "green"], Brilliant: ["!!", "blue"],
   Great: ["!", "blue"], Miss: ["✕", "red"]
 };
 
+// A draw is worth half a point, so a saved draw and a lost draw are distinct.
+export function gradeLoss(best, played) {
+  return Math.max(0, best.expected - played.expected);
+}
+
 export function classifyMove(best, played, context, flags = {}) {
+  if (flags.avoidableMate) return "Blunder";
+  if (flags.forced) return "Forced Move";
   const ideal = winningOdds(best, context);
   const actual = winningOdds(played, context);
   if (!ideal || !actual) return null;
-  const loss = Math.max(0, ideal.win - actual.win);
+  const loss = gradeLoss(ideal, actual);
   if (flags.miss && loss >= .05) return "Miss";
   if (loss >= .2) return "Blunder";
   if (loss >= .1) return "Bad";
   if (loss >= .05) return "Inaccuracy";
   if (loss <= .02 && flags.brilliant) return "Brilliant";
   if (loss <= .02 && flags.great) return "Great";
-  if (flags.best) return "Best Move";
+  if (flags.best && loss <= .02) return "Best Move";
   return loss <= .02 ? "Excellent" : "Good";
 }
