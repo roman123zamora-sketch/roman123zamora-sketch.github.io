@@ -5,7 +5,7 @@ import { getTheme } from "../ui/board-themes.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
 import { course, sections } from "./learn-lessons.js";
-import { openingFamilies, openingLines } from "./opening-lessons.js";
+import { openingFamilies, openingLines } from "./opening-lines.js";
 import { openOpening } from "./learn-openings.js";
 
 const progressKey = "exalted-chess-learn-v2";

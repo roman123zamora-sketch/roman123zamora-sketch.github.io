@@ -5,7 +5,7 @@ const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const [standard, fourPlayer, engine] = await Promise.all([
   read("../game/rules/standard-chess.luau"),
   read("../game/rules/four-player-chess.luau"),
-  read("../game/engine/bot-search.luau")
+  read("../game/engine/chess-engine.luau")
 ]);
 const load = (name, source) => `local ${name}=(function()\n${source}\nend)()\n`;
 const checks = `

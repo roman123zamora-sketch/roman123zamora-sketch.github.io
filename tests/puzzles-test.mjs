@@ -54,7 +54,7 @@ const lua = value => {
   return JSON.stringify(value);
 };
 const [engine, generator, bot] = await Promise.all([
-  read("rules/standard-chess.luau"), read("puzzle-search.luau"), read("engine/bot-search.luau")
+  read("rules/standard-chess.luau"), read("puzzle-search.luau"), read("engine/chess-engine.luau")
 ]);
 const vm = await LuauState.createAsync();
 try {

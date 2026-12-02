@@ -4,7 +4,7 @@ import { playPositionMove, playSound } from "../game/session.js";
 import { getTheme } from "../ui/board-themes.js";
 import { board } from "../ui/chessboard.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
-import { buildOpeningTree, moveKey } from "./opening-lessons.js";
+import { buildOpeningTree, moveKey } from "./opening-tree.js";
 
 let cachedTree;
 const colors = { w: "White", b: "Black" };
@@ -22,11 +22,13 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       </header>
       <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn"></p><div class="board-slot" aria-busy="true"></div>
-        <p class="help opening-moves" aria-label="Opening move history"></p>
+        <details class="opening-notation" hidden><summary>Move notation</summary>
+          <p class="help opening-moves" aria-label="Opening move history"></p>
+        </details>
       </section>
       <section class="learn-practice panel" aria-label="Opening controls">
         <div class="opening-explanation"><h2>Why that move?</h2><p class="learn-feedback" role="status">Loading opening…</p></div>
-        <div class="opening-choices" hidden><h2>At this decision</h2><p class="help opening-comparison"></p></div>
+        <div class="opening-choices" hidden><h2>Other moves here</h2><p class="help opening-comparison"></p></div>
         <p class="help opening-cue-note" hidden></p>
         <div class="action-row opening-continue">
           <button class="primary" type="button" data-reply hidden></button>
@@ -38,8 +40,8 @@ export function openOpening(panel, lesson, progress, save, home, start) {
           <button type="button" data-replay>Replay</button>
           <button type="button" data-hint>Show hint</button>
         </div>
-        <label class="opening-branch" hidden>Try another branch <select data-branch></select></label>
-        <button type="button" data-decision hidden>Revisit the key decision</button>
+        <label class="opening-branch" hidden>Try another move <select data-branch></select></label>
+        <button type="button" data-decision hidden>Go back to the key move</button>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece"><form method="dialog"><div class="action-row">
@@ -125,20 +127,21 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     const status = frame.state.status;
     $(".learn-turn").textContent = `${recognition()} · ${["checkmate", "stalemate", "draw"].includes(status)
       ? ({ checkmate: "Checkmate", stalemate: "Stalemate", draw: "Draw" })[status] : colors[frame.state.turn] + " to move"}`;
-    $(".learn-task").textContent = pending ? `${pending.san} · Legal move outside this lesson` :
-      exploring !== null ? "Explore legal moves from this position." :
-      edge ? `${frame.state.fullmove}${frame.state.turn === "w" ? "." : "…"}${edge.san} · ${reply ? colors[frame.state.turn] + " replies. " : ""}${edge.instruction}` :
-      root()?.edges.size ? "You reached this opening. Choose a branch to continue." : "You reached the end of this line.";
-    feedback.textContent = notice || (past ? `${past.san} · ${past.reason}` : "Play the move shown above the board to see what it does.");
+    $(".learn-task").textContent = pending ? "You can play that move, but it is outside this lesson." :
+      exploring !== null ? "Try any legal move from here." :
+      edge ? reply ? `${colors[frame.state.turn]} will move the ${edge.piece} to ${edge.move.to}.` : edge.instruction :
+      root()?.edges.size ? "Choose another move to keep going." : "You finished this line.";
+    feedback.textContent = notice || (past ? past.reason : "Play the move to see why it helps.");
     $(".opening-explanation h2").hidden = Boolean(notice) || !past;
+    $(".opening-notation").hidden = frames.length < 2;
     $(".opening-moves").textContent = frames.slice(1).map((entry, index) => `${index % 2 === 0 ? Math.floor(index / 2) + 1 + ". " : ""}${entry.san}`).join(" ");
     $(".opening-comparison").textContent = root()?.comparison ?? "";
     $(".opening-choices").hidden = !root()?.comparison;
     const cueNote = $(".opening-cue-note");
     cueNote.textContent = hint ? [
-      fromTo.length ? `Move: ${fromTo.join(" → ")}.` : "",
-      immediate.length ? `Immediate effect (solid): ${immediate.join(", ")}.` : "",
-      plans.length ? `Future plan (dashed): ${plans.join(", ")}.` : ""
+      fromTo.length ? `Start on ${fromTo[0]}. Move to ${fromTo[1]}.` : "",
+      immediate.length ? `Squares this move affects: ${immediate.join(", ")}.` : "",
+      plans.length ? `Squares to watch later: ${plans.join(", ")}.` : ""
     ].filter(Boolean).join(" ") : "";
     cueNote.hidden = !cueNote.textContent;
     $("[data-reply]").hidden = !reply;
@@ -162,7 +165,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     select.replaceChildren(new Option("Choose a move", ""));
     for (const edge of branches) {
       const line = tree.lines.get(branchChoice(edge).id);
-      select.add(new Option(`${edge.san} · ${line.title}`, moveKey(edge.move)));
+      select.add(new Option(`${edge.piece[0].toUpperCase() + edge.piece.slice(1)} from ${edge.move.from} to ${edge.move.to} · ${line.title}`, moveKey(edge.move)));
     }
   }
 
@@ -221,7 +224,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     if (busy || pending || from === to) return false;
     const moves = Object.values(current()?.legal ?? {}).filter(move => move.from === from && move.to === to);
     if (!moves.length) {
-      notice = "That move is illegal in this position.";
+      notice = "That piece can’t move there. Try the move shown above.";
       playSound("wrong");
       render();
       return false;

@@ -50,14 +50,17 @@ tabs/
   four-player-chess.js         Four-player chess tab
   profile.js                   Ratings, match history, and replay controls
   learn.js                     Interactive course and saved progress
-  learn-lessons.js             Course modules, positions, and exercises
-  puzzles.js                   Rated practice and solution review
+  learn-lessons.js             Chess basics, positions, and exercises
+  opening-lines.js             Opening names, move lists, and teaching notes
+  opening-tree.js              Turns authored lines into legal positions and branches
+  learn-openings.js            Interactive opening lesson board and controls
+  puzzles.js                   Puzzle board, tier picker, and solution review
 game/
   session.js                   Browser state, storage, audio, and match commands
   local-worker.js              Browser worker for local matches and replays
   position-worker.js           Browser worker for evaluation, lessons, and puzzles
   puzzle-progress.js           Browser-local puzzle progress and rating
-  puzzle-library.js            Difficulty bands and rated selection
+  puzzle-library.js            Difficulty bands and puzzle selection
   puzzle-pool.js               Published index, payloads, and freshness
   board-drag.js                Pointer-based piece dragging
   luau-runtime.js              Loads Luau modules and exchanges data with JavaScript
@@ -68,7 +71,7 @@ game/
     standard-chess.luau        Standard rules and draw conditions
     four-player-chess.luau     Four-player rules
   engine/
-    bot-search.luau            Original bot search and position evaluation
+    chess-engine.luau          Bot moves, search, position evaluation, and move analysis
   vendor/
     luau-web.js                Vendored Luau Web loader
     LICENSE                    Luau Web license

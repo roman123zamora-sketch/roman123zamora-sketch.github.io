@@ -79,6 +79,8 @@
 .opening-workspace .learn-context label, .opening-branch { font-size: .88rem; }
 .opening-branch:not([hidden]) { display: grid; gap: .25rem; }
 .opening-branch select { min-inline-size: 0; inline-size: 100%; }
+.opening-notation { inline-size: 100%; margin-block-start: .65rem; font-size: .85rem; }
+.opening-notation summary { cursor: pointer; }
 .opening-moves { margin-block: .6rem; overflow-wrap: anywhere; font-size: .88rem; }
 .opening-continue:not(:has(> button:not([hidden]))) { display: none; }
 .learn-position .square.opening-immediate { outline: 2px solid #188378; outline-offset: -4px; }

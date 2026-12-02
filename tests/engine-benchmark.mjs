@@ -5,11 +5,13 @@ const read=path=>readFile(new URL(path,import.meta.url),"utf8");
 const revision = process.argv[2] ?? "e4b8329";
 const rating = Number(process.argv[3] ?? 1000);
 if (!Number.isInteger(rating) || rating < 400 || rating > 2400) throw new Error("Rating must be 400–2400.");
-const old = execFileSync("git", ["show", revision + ":game/engine/bot-search.luau"], {
-  cwd: new URL("../", import.meta.url), encoding: "utf8"
-});
+const git = args => execFileSync("git", args, { cwd: new URL("../", import.meta.url), encoding: "utf8" });
+const enginePath = "game/engine/chess-engine.luau";
+const baselinePath = git(["ls-tree", "--name-only", revision, "--", enginePath]).trim() ||
+  "game/engine/bot-search.luau";
+const old = git(["show", revision + ":" + baselinePath]);
 const [rules, candidate] = await Promise.all([
-  read("../game/rules/standard-chess.luau"), read("../game/engine/bot-search.luau")
+  read("../game/rules/standard-chess.luau"), read("../game/engine/chess-engine.luau")
 ]);
 // Apply the same clock ceiling to the earlier engine at its existing budget checks.
 const baseline=old.replace("local budget={nodes=prof.nodes or math.huge}",`local deadline=os.clock()+0.06

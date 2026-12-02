@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { LuauState } from "../game/vendor/luau-web.js";
 
 const read = path => readFile(new URL("../game/" + path, import.meta.url), "utf8");
-const [rules, bot] = await Promise.all([read("rules/standard-chess.luau"), read("engine/bot-search.luau")]);
+const [rules, bot] = await Promise.all([read("rules/standard-chess.luau"), read("engine/chess-engine.luau")]);
 const production = process.argv.includes("--production");
 const pairFilter = process.argv.find(argument => argument.startsWith("--pair="))?.slice("--pair=".length);
 const vm = await LuauState.createAsync();

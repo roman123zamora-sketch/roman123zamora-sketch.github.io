@@ -1,6 +1,6 @@
 import { readFile, writeFile } from "node:fs/promises";
 import { createRuntime } from "../game/luau-runtime.js";
-import { buildOpeningTree } from "../tabs/opening-lessons.js";
+import { buildOpeningTree } from "../tabs/opening-tree.js";
 
 const runtime = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
 const { positions } = await buildOpeningTree({ run: (op, data) => runtime(op, 0, 1, data) });
