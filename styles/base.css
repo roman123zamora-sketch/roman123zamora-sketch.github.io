@@ -183,7 +183,6 @@ main:focus { outline: none; }
   color: var(--muted);
   background: var(--recess);
 }
-#audio { justify-self: end; }
 main { width: min(100%, 100rem); margin-inline: auto; padding: var(--space); }
 
 .panel {

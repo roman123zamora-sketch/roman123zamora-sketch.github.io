@@ -75,3 +75,45 @@
   .rank-pages button { padding-inline: .2rem; }
   .rank-pages output { min-inline-size: 0; font-size: .76rem; }
 }
+
+#settings {
+  display: grid;
+  place-items: center;
+  padding-inline: .65rem;
+}
+#settings svg { inline-size: 1.25rem; block-size: 1.25rem; }
+.settings-dialog {
+  inline-size: min(23rem, calc(100% - 1.25rem));
+  padding: clamp(.9rem, 4vw, 1.4rem);
+}
+.settings-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-block-end: .85rem;
+}
+.settings-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1.3rem;
+  text-transform: none;
+  letter-spacing: normal;
+}
+.settings-heading button { min-inline-size: 2.65rem; font-size: 1.25rem; }
+.settings-dialog fieldset { min-inline-size: 0; border: 0; padding: 0; margin: 0; }
+.settings-dialog legend { padding: 0; margin-block-end: .25rem; color: var(--muted); font-weight: 750; }
+.sound-setting, .sound-volume > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.sound-setting { min-block-size: 2.65rem; cursor: pointer; }
+.sound-setting input { margin: 0; inline-size: 1.1rem; block-size: 1.1rem; }
+.sound-volume { display: grid; gap: .3rem; margin-block: .25rem .85rem; }
+.sound-volume input { inline-size: 100%; margin: 0; min-block-size: 1.65rem; }
+.sound-volume output { font-variant-numeric: tabular-nums; color: var(--muted); }
+.settings-dialog input { accent-color: var(--input-accent); }
+.sound-categories { border-block-start: 1px solid var(--stroke); margin-block-end: .75rem; }
+.sound-categories label + label { border-block-start: 1px solid var(--stroke); }

@@ -1,41 +1,41 @@
-// Original, deterministic Foley. Brief filtered contact noise excites a few
-// inharmonic shell modes, with no reverb or sustained tonal layer.
-const sampleRate = 24000;
-const tap = (pitch, level, ring, edge = .29) => ({ pitch, level, ring, edge });
+// A short contact excites the shell and board independently. Each voice uses
+// a different balance of mass, air, and edge so it keeps its own character.
+const sampleRate = 48000;
+const tap = (pitch, peak, ring, edge = .32, mass = .38) => ({ pitch, peak, ring, edge, mass });
 const cues = {
-  move: tap(815, .31, .0078),
-  capture: tap(735, .35, .009),
-  castle: tap(780, .32, .0082),
-  promote: tap(905, .32, .0082),
-  capturePromote: tap(830, .35, .009),
-  lift: tap(900, .098, .0048),
-  check: tap(1050, .26, .0095, .24),
-  wrong: tap(675, .105, .0055, .13),
-  hover: tap(1030, .042, .0038, .22),
-  button: tap(935, .14, .0053),
-  "toggle-on": tap(960, .14, .0055),
-  "toggle-off": tap(820, .13, .0053),
-  open: tap(880, .14, .0055),
-  close: tap(820, .13, .0054),
-  queue: tap(960, .105, .005),
-  release: tap(780, .095, .005),
-  clock: tap(1060, .065, .0044, .18),
-  setup: tap(760, .16, .007),
-  mate: tap(640, .33, .021, .22),
-  solved: tap(725, .25, .014, .22),
-  ending: tap(595, .30, .019, .21),
-  draw: tap(665, .26, .017, .21),
-  "grade-forced-move": tap(785, .14, .008, .20),
-  "grade-book-move": tap(905, .16, .013, .20),
-  "grade-blunder": tap(465, .25, .017, .18),
-  "grade-bad": tap(555, .21, .012, .19),
-  "grade-inaccuracy": tap(690, .17, .008, .23),
-  "grade-good": tap(835, .16, .006, .25),
-  "grade-excellent": tap(1040, .17, .009, .23),
-  "grade-best-move": tap(1260, .19, .012, .21),
-  "grade-brilliant": tap(1475, .20, .018, .19),
-  "grade-great": tap(1170, .20, .016, .19),
-  "grade-miss": tap(730, .2, .014, .13)
+  move: tap(780, .44, .009, .37, .43),
+  capture: tap(680, .48, .012, .49, .53),
+  castle: tap(725, .45, .012, .32, .52),
+  promote: tap(910, .44, .012, .33, .32),
+  capturePromote: tap(795, .48, .013, .43, .55),
+  lift: tap(960, .16, .0045, .45, .15),
+  check: tap(1110, .41, .011, .39, .42),
+  wrong: tap(565, .17, .0065, .18, .64),
+  hover: tap(1260, .064, .004, .61, .10),
+  button: tap(1040, .19, .0057, .48, .26),
+  "toggle-on": tap(1180, .19, .006, .45, .19),
+  "toggle-off": tap(825, .17, .0055, .29, .36),
+  open: tap(980, .19, .007, .35, .32),
+  close: tap(730, .18, .006, .42, .45),
+  queue: tap(1150, .18, .0054, .46, .24),
+  release: tap(810, .16, .0052, .30, .30),
+  clock: tap(1420, .12, .004, .48, .13),
+  setup: tap(780, .24, .009, .25, .47),
+  mate: tap(550, .47, .023, .34, .74),
+  solved: tap(965, .35, .015, .28, .34),
+  ending: tap(490, .43, .021, .27, .75),
+  draw: tap(635, .36, .017, .24, .62),
+  "grade-forced-move": tap(780, .24, .008, .27, .39),
+  "grade-book-move": tap(895, .28, .012, .32, .33),
+  "grade-blunder": tap(510, .37, .015, .46, .74),
+  "grade-bad": tap(580, .31, .012, .41, .62),
+  "grade-inaccuracy": tap(675, .26, .009, .36, .45),
+  "grade-good": tap(850, .24, .007, .29, .36),
+  "grade-excellent": tap(1045, .27, .009, .30, .31),
+  "grade-best-move": tap(1190, .30, .012, .25, .29),
+  "grade-brilliant": tap(1370, .34, .016, .20, .24),
+  "grade-great": tap(1070, .31, .014, .24, .35),
+  "grade-miss": tap(690, .31, .014, .19, .57)
 };
 
 // Small differences in weight and pitch keep successive landings natural.
@@ -53,26 +53,42 @@ export function plasticSample(name, variation = 0) {
   if (cache.has(key)) return cache.get(key);
   const cue = cues[name];
   if (!cue) throw new Error("Unknown plastic sound: " + name);
-  const { pitch, level, ring, edge } = cue;
+  const { pitch, peak, ring, edge, mass } = cue;
   const { tuning, dynamics } = placementVariants[variant];
   const duration = ring * 5;
   const samples = new Float32Array(Math.ceil(duration * sampleRate));
-  let seed = 31741 + variant * 4567;
-  let filtered = 0;
-  for (let i = 0; i < samples.length; i++) {
+  const modes = [
+    [.53, mass * .58, .69], [1, .48, 1], [1.43, .28, .61],
+    [2.21, .16, .36], [3.37, .09, .19]
+  ].map(([ratio, gain, decay]) => ({
+    angular: 2 * Math.PI * pitch * tuning * ratio, gain, decay: ring * decay
+  }));
+  let seed = 31741 + variant * 4567 + Math.round(pitch) * 101;
+  let fast = 0;
+  let slow = 0;
+  let measuredPeak = 0;
+  for (let i = 1; i < samples.length; i++) {
     const t = i / sampleRate;
-    const phase = 2 * Math.PI * t * pitch * tuning;
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
     const noise = seed / 2147483648 - 1;
-    filtered += .25 * (noise - filtered);
-    const impact = filtered * edge * Math.exp(-t / .0015);
-    const body = .46 * Math.sin(phase) * Math.exp(-t / ring)
-      + .25 * Math.sin(phase * 1.68) * Math.exp(-t / (ring * .51))
-      + .08 * Math.sin(phase * 2.36) * Math.exp(-t / (ring * .25));
-    const attack = Math.min(1, t / .00075);
-    const fade = Math.min(1, (samples.length - 1 - i) / (sampleRate * .01));
-    samples[i] = (impact + body) * attack * fade * fade * level * dynamics;
+    fast += .39 * (noise - fast);
+    slow += .085 * (fast - slow);
+    const strike = (fast - slow * .58) * edge * Math.exp(-t / .00165);
+    let body = 0;
+    for (const mode of modes) {
+      body += mode.gain * Math.sin(mode.angular * t) * Math.exp(-t / mode.decay);
+    }
+    // A tiny surface return rounds the attack into one tactile contact.
+    const reflectedTime = t - .0024;
+    const reflection = reflectedTime > 0 ?
+      Math.sin(modes[1].angular * reflectedTime) * Math.exp(-reflectedTime / .0023) * mass * .11 : 0;
+    const attack = Math.min(1, t / .00042);
+    const fade = Math.min(1, (samples.length - 1 - i) / (sampleRate * .008));
+    samples[i] = (strike + body + reflection) * attack * fade * fade;
+    measuredPeak = Math.max(measuredPeak, Math.abs(samples[i]));
   }
+  const gain = peak * dynamics / measuredPeak;
+  for (let i = 0; i < samples.length; i++) samples[i] *= gain;
   const sample = { sampleRate, samples, duration };
   cache.set(key, sample);
   return sample;

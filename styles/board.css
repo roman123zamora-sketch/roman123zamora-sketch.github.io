@@ -176,6 +176,8 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 }
 .bot-eval[hidden] { display: none; }
 .eval-meter {
+  inline-size: calc(100% * 2 / 3);
+  align-self: center;
   position: relative;
   flex: 1;
   min-block-size: 0;

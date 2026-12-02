@@ -1,4 +1,4 @@
-import { action, connect, soundEnabled, toggleSound, unlockSound, playSound, session, subscribe } from "../game/session.js";
+import { action, connect, getAudioSettings, updateAudioSettings, unlockSound, playSound, session, subscribe } from "../game/session.js";
 import { showWelcome } from "./account-view.js";
 import rankings from "../tabs/rankings.js";
 import { changeAccount, returnToWelcome, restoreBotGame } from "../game/session.js";
@@ -76,20 +76,46 @@ function navigate() {
 window.addEventListener("hashchange", navigate);
 navigate();
 
-const audio = document.querySelector("#audio");
-function showSoundSetting(enabled) {
-  audio.setAttribute("aria-pressed", String(enabled));
-  audio.title = enabled ? "Mute game sounds" : "Enable game sounds";
-  audio.textContent = enabled ? "Sound" : "Sound off";
+const settingsButton = document.querySelector("#settings");
+const settingsDialog = document.querySelector("#settings-dialog");
+const volumeLabel = settingsDialog.querySelector("output");
+const testSound = settingsDialog.querySelector("[data-test-sound]");
+
+function syncSoundSettings() {
+  const preferences = getAudioSettings();
+  for (const input of settingsDialog.querySelectorAll("input")) {
+    if (input.type === "checkbox") input.checked = preferences[input.name];
+    else input.value = preferences.volume;
+  }
+  volumeLabel.value = preferences.volume + "%";
+  testSound.disabled = preferences.muted || !preferences.volume ||
+    !(preferences.pieces || preferences.interface || preferences.feedback);
 }
-showSoundSetting(soundEnabled());
-audio.addEventListener("click", () => showSoundSetting(toggleSound()));
+
+settingsButton.addEventListener("click", () => {
+  syncSoundSettings();
+  settingsDialog.showModal();
+});
+settingsDialog.addEventListener("input", ({ target }) => {
+  if (!target.matches("input")) return;
+  updateAudioSettings({ [target.name]: target.type === "checkbox" ? target.checked : target.valueAsNumber });
+  syncSoundSettings();
+  if (target.type === "checkbox") {
+    const enabled = target.name === "muted" ? !target.checked : target.checked;
+    unlockSound(enabled ? "toggle-on" : "toggle-off");
+  }
+});
+testSound.addEventListener("click", () => {
+  const preferences = getAudioSettings();
+  unlockSound(preferences.pieces ? "move" : preferences.interface ? "button" : "grade-good");
+});
+
 const soundControl = 'button:not(:disabled):not([data-square]):not([aria-disabled="true"]), a[href]:not([aria-disabled="true"]), details > summary';
 document.addEventListener("pointerdown", event => {
-  if (event.isTrusted && event.pointerType === "mouse" && !audio.contains(event.target)) unlockSound();
+  if (event.isTrusted && event.pointerType === "mouse") unlockSound();
 }, { capture: true });
 document.addEventListener("pointerup", event => {
-  if (event.isTrusted && event.pointerType !== "mouse" && !audio.contains(event.target)) unlockSound();
+  if (event.isTrusted && event.pointerType !== "mouse") unlockSound();
 }, { capture: true });
 let tabbing = false;
 document.addEventListener("keydown", event => {
@@ -97,7 +123,7 @@ document.addEventListener("keydown", event => {
     tabbing = true;
     setTimeout(() => { tabbing = false; }, 0);
   }
-  if (event.isTrusted && !audio.contains(event.target)) unlockSound();
+  if (event.isTrusted) unlockSound();
 }, { capture: true });
 document.addEventListener("pointerover", event => {
   if (event.pointerType !== "mouse") return;
@@ -112,7 +138,7 @@ document.addEventListener("focusin", event => {
 });
 document.addEventListener("click", event => {
   const control = event.target.closest(soundControl);
-  if (!control || control === audio) return;
+  if (!control || control === testSound) return;
   // These controls get their cue from the move, result, or history action.
   if (control.matches(`[data-premove-control], [data-step], .move-history-entry, .board-history-controls button,
       [data-action="undo"], [data-action="start"], [data-action="rematch"], [data-action="reset"],
@@ -121,7 +147,9 @@ document.addEventListener("click", event => {
     unlockSound();
     return;
   }
-  if (control.matches("summary")) unlockSound(control.parentElement.open ? "close" : "open");
+  if (control === settingsButton) unlockSound("open");
+  else if (control.closest(".settings-heading")) unlockSound("close");
+  else if (control.matches("summary")) unlockSound(control.parentElement.open ? "close" : "open");
   else if (control.matches("[data-action='setup'], [data-action='review'], [data-mode], [data-open-replay]")) unlockSound("open");
   else if (control.matches("[data-action='cancelSetup'], [data-action='reviewExit'], [data-action='leaveInvite'], .return-history, dialog button[value='']")) unlockSound("close");
   else unlockSound("button");

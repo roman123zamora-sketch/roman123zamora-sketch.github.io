@@ -34,7 +34,14 @@ const settings = "exalted-chess-audio";
 const listeners = new Set();
 const replays = new Map();
 let replayId = 0;
-let sound = readSetting(settings) !== "off";
+const soundGroups = ["pieces", "interface", "feedback"];
+const interfaceCues = new Set(["hover", "button", "toggle-on", "toggle-off", "open", "close"]);
+let audioSettings = { muted: false, volume: 85, pieces: true, interface: true, feedback: true };
+const storedAudio = readSetting(settings);
+if (storedAudio === "off") audioSettings.muted = true;
+else {
+  try { audioSettings = normalizeAudioSettings(JSON.parse(storedAudio)); } catch { /* Keep defaults. */ }
+}
 let audio;
 let audioOutput;
 let worker;
@@ -505,29 +512,70 @@ if (typeof window !== "undefined") {
 let placementVariation = 0;
 const fallbackSounds = new Map();
 const audioBuffers = new WeakMap();
-const playingSounds = new Set();
+const playingSounds = new Map();
 
-function playFallback(sample) {
-  let player = fallbackSounds.get(sample);
-  if (!player) {
+function normalizeAudioSettings(value) {
+  const volume = Number.isFinite(value?.volume) ? Math.min(100, Math.max(0, Math.round(value.volume))) : 85;
+  return {
+    muted: value?.muted === true, volume,
+    pieces: value?.pieces !== false, interface: value?.interface !== false, feedback: value?.feedback !== false
+  };
+}
+
+function soundGroup(name) {
+  if (interfaceCues.has(name)) return "interface";
+  if (name.startsWith("grade-") || name === "clock") return "feedback";
+  return "pieces";
+}
+
+function canPlay(group) {
+  return !audioSettings.muted && audioSettings.volume > 0 && audioSettings[group];
+}
+
+export function getAudioSettings() { return { ...audioSettings }; }
+
+export function updateAudioSettings(changes) {
+  audioSettings = normalizeAudioSettings({ ...audioSettings, ...changes });
+  writeSetting(settings, JSON.stringify(audioSettings));
+  if (audio?.state === "running" && audioOutput) {
+    audioOutput.gain.setTargetAtTime(audioSettings.volume / 100, audio.currentTime, .008);
+  }
+  for (const { player, group } of fallbackSounds.values()) {
+    player.volume = audioSettings.volume / 100;
+    if (!canPlay(group)) player.pause();
+  }
+  for (const [source, group] of playingSounds) {
+    if (!canPlay(group)) {
+      source.stop();
+      playingSounds.delete(source);
+    }
+  }
+}
+
+function playFallback(sample, group) {
+  let entry = fallbackSounds.get(sample);
+  if (!entry) {
     if (fallbackSounds.size >= 32) {
-      const [evicted, clip] = fallbackSounds.entries().next().value;
+      const [evicted, { player: clip }] = fallbackSounds.entries().next().value;
       clip.pause();
       URL.revokeObjectURL(clip.src);
       fallbackSounds.delete(evicted);
     }
-    player = new Audio(plasticSampleUrl(sample));
-    fallbackSounds.set(sample, player);
+    entry = { player: new Audio(plasticSampleUrl(sample)), group };
+    fallbackSounds.set(sample, entry);
   }
+  const { player } = entry;
+  player.volume = audioSettings.volume / 100;
   player.currentTime = 0;
   return player.play();
 }
 
 export function playSound(name) {
+  const group = soundGroup(name);
+  if (!canPlay(group)) return;
   const sample = plasticSample(name, name === "move" ? placementVariation++ : 0);
-  if (!sound) return;
   if (audio?.state !== "running") {
-    playFallback(sample).catch(() => {});
+    playFallback(sample, group).catch(() => {});
     return;
   }
   let buffer = audioBuffers.get(sample);
@@ -540,7 +588,7 @@ export function playSound(name) {
   source.buffer = buffer;
   source.connect(audioOutput);
   source.start();
-  playingSounds.add(source);
+  playingSounds.set(source, group);
   source.onended = () => playingSounds.delete(source);
 }
 
@@ -573,39 +621,36 @@ export function playPositionMove(move, before, after, completion) {
   playSound(moveCue({ ...move, captured: before?.board?.[move.to] }, after, completion));
 }
 
-export function soundEnabled() { return sound; }
-export function toggleSound() {
-  if (sound) {
-    for (const player of fallbackSounds.values()) player.pause();
-    for (const source of playingSounds) source.stop();
-    playSound("toggle-off");
-    sound = false;
-  } else {
-    sound = true;
-    unlockSound("toggle-on");
-  }
-  writeSetting(settings, sound ? "on" : "off");
-  return sound;
-}
 export function unlockSound(cue) {
-  if (!sound) return;
+  if (!soundGroups.some(canPlay)) return;
+  const group = cue && soundGroup(cue);
   const AudioContext = globalThis.AudioContext ?? globalThis.webkitAudioContext;
   try {
     if (AudioContext && (!audio || audio.state === "closed")) {
       audio = new AudioContext();
       audioOutput = audio.createGain();
-      audioOutput.connect(audio.destination);
+      audioOutput.gain.value = audioSettings.volume / 100;
+      const compressor = audio.createDynamicsCompressor();
+      compressor.threshold.value = -7;
+      compressor.knee.value = 6;
+      compressor.ratio.value = 8;
+      compressor.attack.value = .002;
+      compressor.release.value = .045;
+      audioOutput.connect(compressor);
+      compressor.connect(audio.destination);
     }
   } catch {
     // Some browsers expose Web Audio even when they cannot start an audio device.
+    if (audioOutput && audio) audioOutput.connect(audio.destination);
+    else audio = undefined;
   }
   if (audio?.state === "running") {
     if (cue) playSound(cue);
     return;
   }
   const resumed = audio?.resume().catch(() => {});
-  if (cue) {
-    playFallback(plasticSample(cue)).catch(async () => {
+  if (cue && canPlay(group)) {
+    playFallback(plasticSample(cue), group).catch(async () => {
       await resumed;
       if (audio?.state === "running") playSound(cue);
     });
