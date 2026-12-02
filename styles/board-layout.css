@@ -8,7 +8,8 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 
 .board-layout {
   --board-width: min(46rem, max(25rem, calc(100svh - 7rem)), calc(100% - 27rem));
-  --eval-gutter: 1.5rem;
+  --eval-width: 2.6rem;
+  --eval-gap: .25rem;
   --board-caption: 1.65rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--board-width) minmax(0, 1fr);
@@ -48,11 +49,9 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 .board-stage .bot-eval {
   position: absolute;
   inset-block: 0;
-  inset-inline-end: calc(100% + .2rem);
-  inline-size: calc(var(--eval-gutter) - .35rem);
-  padding-block: .9rem;
+  inset-inline-end: calc(100% + var(--eval-gap));
+  inline-size: var(--eval-width);
 }
-.board-stage .eval-score { font-size: .61rem; }
 .board-stage .quick-play { order: 1; margin: var(--layout-gap) 0 0; }
 
 .board-layout .setup h1 { margin-block-end: .85rem; }
@@ -81,6 +80,7 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 
 @media (width > 62rem) {
   .board-layout { --board-caption: 0rem; }
+  .board-stage { padding-inline: calc(var(--eval-width) + var(--eval-gap) - var(--layout-gap)); }
   .board-stage :is(.board-turn-label, .learn-turn) { inset-block-start: -1.5rem; }
 }
 
@@ -91,7 +91,7 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
     grid-template-columns: repeat(2, minmax(0, 1fr));
     grid-template-areas: "board board" "left right";
   }
-  .board-layout .board-stage { inline-size: var(--board-width); justify-self: center; padding-inline: var(--eval-gutter); }
+  .board-layout .board-stage { inline-size: var(--board-width); justify-self: center; padding-inline: calc(var(--eval-width) + var(--eval-gap)); }
 }
 
 @media (width <= 37rem) {
@@ -104,10 +104,12 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 
   .board-layout {
     --board-width: 100%;
-    --eval-gutter: 1.18rem;
+    --eval-width: 2.4rem;
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas: "board" "left" "right";
   }
+
+  .board-layout .board-stage { padding-inline-end: .5rem; }
 
   .learn-workspace, .practice-exercise, .profile-replay .board-layout {
     grid-template-areas: "left" "board" "right";

@@ -253,8 +253,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   };
 
   function pacingDelay(data = match()) {
+    // Guided bot games run in the local worker and use the browser clock.
     return hasLiveCoaching(data) && data.guidedReadyAt
-      ? Math.max(0, (data.guidedReadyAt - serverNow()) * 1000) : 0;
+      ? Math.max(0, Math.ceil(data.guidedReadyAt * 1000) - Date.now()) : 0;
   }
 
   function scheduleGuidedTurn() {
@@ -270,10 +271,14 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     }, Math.ceil(delay));
   }
 
-  function boardAcceptsInput(forPremove = false) {
+  function planningMove(data) {
+    return data.state.turn !== data.side || Boolean(pacingDelay(data));
+  }
+
+  function boardAcceptsInput(executingPremove = false) {
     const data = match();
-    return active() && !pacingDelay(data) &&
-      (forPremove || (historyPly === null && (data.state.turn !== data.side || !premoves.length))) &&
+    return active() && !review &&
+      (executingPremove ? !planningMove(data) : historyPly === null && (planningMove(data) || !premoves.length)) &&
       !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
   }
 
@@ -297,7 +302,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
 
   function submit(move, queuedMove = false, dragged = false) {
     const data = match();
-    if (!boardAcceptsInput(queuedMove) || data.state.turn !== data.side) return;
+    if (!boardAcceptsInput(queuedMove) || planningMove(data)) return;
     if (claiming) {
       claiming = false;
       action("claimDraw", move);
@@ -340,7 +345,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   function chooseDestination(from, to, dragged = false) {
     const data = match();
     if (!boardAcceptsInput() || !from || from === to || !to) return false;
-    if (data.state.turn !== data.side) {
+    if (planningMove(data)) {
       const move = premoveIntent(plannedBoard().board, from, to, data.side);
       if (!move) {
         playSound("wrong");
@@ -376,7 +381,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   function select(address) {
     if (!boardAcceptsInput() || review) return;
     const data = match();
-    const planning = data.state.turn !== data.side;
+    const planning = planningMove(data);
     if (!planning && selected && currentTargets().some(move => move.to === address)) {
       chooseDestination(selected, address);
       return;
@@ -495,7 +500,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     drawTurn();
     const historical = historyPly === null ? undefined : historyFrames[historyPly];
     const browsing = review || historyPly !== null;
-    const preview = guided && pacingDelay() ? { board: match()?.state.board } : plannedBoard();
+    const preview = plannedBoard();
     // A guided move and its engine grade enter the board together.
     const submitted = coached ? null : session.submittedMove;
     if (submitted && match() && !browsing && !premoveInFlight) {
@@ -513,7 +518,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const origin = move && slot.querySelector(`[data-square="${move.from}"]`)?.getBoundingClientRect();
     const focused = document.activeElement?.dataset.square;
     const data = match();
-    hint.update(!browsing && !dialog.open && !retryDialog.open && boardAcceptsInput() && hasLiveCoaching(data) && data.state.turn === data.side
+    hint.update(!browsing && !dialog.open && !retryDialog.open && boardAcceptsInput() && hasLiveCoaching(data) && !planningMove(data)
       ? data.state : undefined, variant);
     evaluation.update(data, review, null, historyPly === null ? null : { state: historical }, {
       outcome: !browsing || review?.ply === review?.positions.length - 1 ? result()?.result : undefined,
@@ -523,7 +528,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const nextFrame = board(getTheme(), fourPlayer, false, {
       frame: slot.firstElementChild,
       state: review?.positions[review.ply] ?? historical ?? data?.state, side: data?.side,
-      selected: browsing ? undefined : selected, targets: !browsing && selected ? currentTargets() : [],
+      selected: browsing ? undefined : selected, targets: !browsing && selected && !planningMove(data) ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
       grade: !submitted && (!preview.destinations || browsing ||
         (coached && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
@@ -947,12 +952,12 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
           ${setup || guided ? selector : ""}
           ${guided ? `<p class="help">Evaluation, hints on request, and optional retries.</p>
-            <label><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Offer retries</label>` : ""}
+            <label class="retry-option"><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Offer retries</label>` : ""}
           <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup || guided ? "Start match" : "Play bots"}</button>
-          ${setup && !guided && !starting ? '<button type="button" class="help" data-action="cancelSetup">Back to time controls</button>' : ""}`);
+          ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
     if (idlePuzzles && !active() && !result() && choosingGame && !waiting && !review) {
-      controls.insertAdjacentHTML("beforeend", '<button type="button" data-action="backPuzzles">Back to puzzles</button>');
+      controls.insertAdjacentHTML("beforeend", '<button type="button" class="lobby-return" data-action="backPuzzles">Back to puzzles</button>');
     }
     if (session.offer && !guided) {
       const panel = document.createElement("div");
@@ -1190,7 +1195,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       if (!boardAcceptsInput()) return false;
       dragSource = from;
       dropped = null;
-      if (match().state.turn === match().side) {
+      if (!planningMove(match())) {
         premoveNotice = "";
         requestTargets(from);
       }
@@ -1223,7 +1228,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         return;
       }
       if (!targetsReady()) return;
-      if (dropped && boardAcceptsInput()) finishDestination(selected, dropped.to, dropped.dragged);
+      if (dropped && boardAcceptsInput() && !planningMove(match())) finishDestination(selected, dropped.to, dropped.dragged);
       else drawBoard();
       return;
     }
@@ -1246,7 +1251,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       if (newMatch) historyFrames = [];
       else if (moveCount < lastMoveCount) {
         historyFrames.length = moveCount + 1;
-        if (guidedChallenge) clearPremoves();
+        clearPremoves();
       }
       if (data) historyFrames[moveCount] = boardFrame(data.state);
       scheduleGuidedTurn();
@@ -1272,7 +1277,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       lastMoveCount = moveCount;
       if (newMatch || data?.revision !== lastRevision) {
         const keepDrag = !newMatch && dragSource && active() &&
-          data.state.turn !== data.side && plannedBoard().board?.[dragSource]?.[0] === data.side;
+          planningMove(data) && plannedBoard().board?.[dragSource]?.[0] === data.side;
         clearBoardInput(keepDrag, !newMatch && active() && Boolean(promotion?.preview));
         premoveRequest = undefined;
         claiming = false;
