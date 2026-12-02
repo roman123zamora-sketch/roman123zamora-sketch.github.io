@@ -18,7 +18,6 @@
 .ratings div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .25rem .625rem; }
 .match-controls > button { inline-size: 100%; }
 .match-controls > .lobby-return { margin-block-start: .55rem; font-size: .85rem; }
-.retry-option { display: flex; align-items: center; gap: .4rem; margin-block-start: .45rem; }
 .match-controls .primary {
   margin-block-start: .85rem;
   background: var(--accent);

@@ -51,3 +51,54 @@ assert.equal(classifyMove(cp(0), cp(-65), {}, { miss: true }), "Miss");
 assert.equal(classifyMove(cp(200), cp(200), {}, { brilliant: true, great: true }), "Brilliant");
 assert.equal(classifyMove(cp(200), cp(200), {}, { great: true }), "Great");
 console.log("Both colors hanging avoidable mate, forced replies, draw preservation and every quality threshold passed.");
+
+const { createMoveClassification } = await import("../ui/move-classification.js");
+const workers = [];
+globalThis.Worker = class {
+  constructor() { workers.push(this); this.requests = []; }
+  postMessage(message) { this.requests.push(message); }
+  terminate() { this.terminated = true; }
+  finish() {
+    const { id, payload } = this.requests.at(-1);
+    this.onmessage({ data: { id, result: {
+      best: payload.move, bestScore: cp(30), playedScore: cp(30)
+    } } });
+  }
+};
+const grades = [];
+const classifier = createMoveClassification(grade => grades.push(grade));
+const frames = [
+  { board: { a2: "wP" }, turn: "w", analysis: {} },
+  { board: { h7: "bP" }, turn: "b", analysis: {} },
+  { board: { a3: "wP" }, turn: "w", analysis: {} }
+];
+const moves = [
+  { from: "a2", to: "a3", color: "w" },
+  { from: "h7", to: "h6", color: "b" },
+  { from: "a3", to: "a4", color: "w" }
+];
+const update = ply => classifier.update(frames, moves, ply, { variant: "chess" });
+const flush = () => new Promise(resolve => setImmediate(resolve));
+classifier.warm();
+const [worker] = workers;
+worker.onmessage({ data: { ready: true } });
+update(1);
+update(2);
+update(3);
+assert.equal(worker.requests.length, 1);
+worker.finish();
+await flush();
+assert.deepEqual(grades, []);
+assert.equal(worker.requests.length, 2);
+assert.equal(worker.requests[1].payload.move.to, "a4");
+worker.finish();
+await flush();
+update(1);
+await flush();
+assert.deepEqual(grades.map(grade => grade.square), ["a4", "a3"]);
+assert.equal(workers.length, 1);
+assert.equal(worker.requests.length, 2);
+classifier.close();
+assert(worker.terminated);
+delete globalThis.Worker;
+console.log("Live grades reuse one worker, skip superseded positions, keep recent reports and ignore stale badges.");

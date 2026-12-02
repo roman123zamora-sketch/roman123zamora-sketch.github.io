@@ -4,7 +4,7 @@ import { timeGroups } from "../game/time-controls.js";
 import { personIcon, timeIcon } from "./time-control-art.js";
 import { bindBoardAnnotations } from "./board-annotations.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
-import { onPracticeChange, practiceData, recordPracticeActivity, resumeReview, reviewBotGame, reviewPending, skills } from "../game/practice.js";
+import { onPracticeChange, practiceData, resumeReview, reviewBotGame, reviewPending, skills } from "../game/practice.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "./move-classification.js";
 import { drawMoveList } from "./move-history.js";
 import { createBestMoveControl } from "./review-best-move.js";
@@ -48,8 +48,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
   let stopPuzzles;
   let presenceSent;
-  let offerRetries = false;
-  let retryRevision;
   let grade;
   let creatingInvite = false;
   let leavingInvite = false;
@@ -147,10 +145,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         <button type="button" data-action="backPuzzles">Back to puzzles</button>
       </div>
     </dialog>
-    <dialog class="promotion-dialog retry-dialog" aria-labelledby="retry-title">
-      <form method="dialog"><h2 id="retry-title">Retry this move?</h2><p></p>
-      <div class="action-row"><button value="retry">Retry</button><button value="keep" autofocus>Keep playing</button></div></form>
-    </dialog>
     <dialog class="promotion-dialog" aria-labelledby="match-promotion-title">
       <form method="dialog">
         <h2 id="match-promotion-title">Promote pawn</h2>
@@ -168,27 +162,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   const quickPlay = content.querySelector(".quick-play");
   const dialog = content.querySelector('dialog[aria-labelledby="match-promotion-title"]');
   const resultDialog = content.querySelector(".result-dialog");
-  const retryDialog = content.querySelector(".retry-dialog");
-  retryDialog.addEventListener("close", () => {
-    const data = match();
-    if (data?.retry && data.revision === retryRevision && !result()) {
-      if (retryDialog.returnValue === "retry") recordPracticeActivity(data.matchId + ":" + data.revision, "retry");
-      action("retryDecision", { matchId: data.matchId, revision: data.revision, retry: retryDialog.returnValue === "retry" });
-    }
-  });
-  function drawRetry() {
-    const data = match();
-    if (!data?.retry || result() || !hasLiveCoaching(data)) {
-      retryRevision = undefined;
-      if (retryDialog.open) retryDialog.close();
-      return;
-    }
-    if (retryRevision === data.revision) return;
-    retryRevision = data.revision;
-    retryDialog.querySelector("p").textContent = skills[data.retry.skill]?.[1] ?? "You can retry from the previous position.";
-    retryDialog.returnValue = "keep";
-    if (!retryDialog.open) retryDialog.showModal();
-  }
   function updatePracticeResult() {
     const data = match();
     const outcome = result();
@@ -494,7 +467,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const origin = move && slot.querySelector(`[data-square="${move.from}"]`)?.getBoundingClientRect();
     const focused = document.activeElement?.dataset.square;
     const data = match();
-    hint.update(!browsing && !dialog.open && !retryDialog.open && boardAcceptsInput() && hasLiveCoaching(data) && data.state.turn === data.side
+    hint.update(!browsing && !dialog.open && boardAcceptsInput() && hasLiveCoaching(data) && data.state.turn === data.side
       ? data.state : undefined, variant);
     evaluation.update(data, review, null, historyPly === null ? null : { state: historical }, {
       outcome: !browsing || review?.ply === review?.positions.length - 1 ? result()?.result : undefined,
@@ -926,8 +899,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
             </div>
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
           ${setup || guided ? selector : ""}
-          ${guided ? `<p class="help">Evaluation and hints on request.</p>
-            <label class="retry-option"><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Pause to offer retries</label>` : ""}
+          ${guided ? '<p class="help">Evaluation and hints on request.</p>' : ""}
           <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup || guided ? "Start match" : "Play bots"}</button>
           ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
@@ -1083,7 +1055,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         drawControls();
         action(fourPlayer ? "fourBot" : "bot", fourPlayer
           ? { ratings: { B: preferences.B, Y: preferences.Y, G: preferences.G } }
-          : { rating: preferences.w, botMode: guided ? "guided" : "play", offerRetries: guided && offerRetries });
+          : { rating: preferences.w, botMode: guided ? "guided" : "play" });
         break;
       case "queue":
         queued = true;
@@ -1158,7 +1130,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   }
 
   function change(event) {
-    if (event.target.matches("[data-offer-retries]")) offerRetries = event.target.checked;
     if (event.target.matches("select[data-rating]")) preferences[event.target.dataset.rating] = event.target.value === "Max" ? "Max" : Number(event.target.value);
   }
 
@@ -1222,7 +1193,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       const lastMove = history.at(-1);
       const wasBrowsing = historyPly !== null;
       if (newMatch || moveCount !== lastMoveCount || data?.state.terminal) returnToLive();
-      if (newMatch) historyFrames = [];
+      if (newMatch) {
+        historyFrames = [];
+        if (coaching(data)) classifier.warm();
+      }
       else if (moveCount < lastMoveCount) {
         historyFrames.length = moveCount + 1;
         clearPremoves();
@@ -1317,7 +1291,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       lastTheme = theme;
     }
     if (["state", "result", "leave", "reject", "error", "inviteRoom", "inviteClosed"].includes(kind)) {
-      drawRetry();
       drawBoard(animateMove);
       drawPlayers();
       drawHistory();
@@ -1341,9 +1314,9 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     if (kind === "result") drawResult();
   });
   reportTimePresence();
+  if (coaching(match())) classifier.warm();
   const clock = setInterval(updateClocks, 250);
   drawControls();
-  drawRetry();
   drawBoard();
   drawPlayers();
   drawHistory();
@@ -1351,8 +1324,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   drawResult();
   if (coached && lastMoveCount && match()) void goToHistory(lastMoveCount, { sound: false });
   return () => {
-    retryRevision = undefined;
-    retryDialog.close();
     unsubscribePractice();
     classifier.close();
     resultDialog.close();

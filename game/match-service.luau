@@ -123,7 +123,7 @@ local function pair(m,recipient,terminal)
   end
  end
  for _,p in ipairs(recipient and {recipient} or m.players) do
-  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,offerRetries=m.offerRetries,retry=m.retry,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
+  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
  end
  return state
 end
@@ -233,7 +233,7 @@ local function timeControl(data)
  return {baseSeconds=math.clamp(tonumber(input.baseSeconds) or 180,60,900),
   increment=math.clamp(tonumber(input.increment) or 0,0,10)}
 end
-local function newMatch(players,mode,setting,botMode,offerRetries,restored)
+local function newMatch(players,mode,setting,botMode,restored)
  local occupied={}
  for _,p in ipairs(players) do
   local existing=matches[playerMatch[p.UserId]]
@@ -260,7 +260,7 @@ local function newMatch(players,mode,setting,botMode,offerRetries,restored)
   for i=#colors,2,-1 do local j=math.random(i); colors[i],colors[j]=colors[j],colors[i] end
   for i,p in ipairs(players) do sides[p.UserId]=colors[i] end
  end
- local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,offerRetries=offerRetries,sides=sides,resultsSent={},state=(mode=="fourBot" or mode=="fourOnline") and Four.initial() or Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=setting,botRatings={},abortedSides={}}
+ local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,sides=sides,resultsSent={},state=(mode=="fourBot" or mode=="fourOnline") and Four.initial() or Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=setting,botRatings={},abortedSides={}}
  if mode=="guidedOnline" then m.guidedRequests={} end
  if mode=="online" or mode=="fourOnline" then
   local control=timeControl(setting)
@@ -485,24 +485,6 @@ local function startChessReply(m)
  end
 end
 
-local function offerChessRetry(m,before,move,captured)
- local key=Chess.positionKey(before)
- m.retryPositions=m.retryPositions or {}
- if m.retryPositions[key] then return startChessReply(m) end
- local generation=m.botGeneration
- task.spawn(function()
-  if m.over or m.botGeneration~=generation then return end
-  local ok,report=pcall(Bot.reviewMove,Chess,before,move,false)
-  if m.over or m.botGeneration~=generation then return end
-  if not ok or not report or not report.skill then
-   startChessReply(m); return
-  end
-  m.retryPositions[key]=true
-  m.retry={skill=report.skill,captured=captured}
-  pair(m)
- end)
-end
-
 local function requestMove(p,data)
  local id=playerMatch[p.UserId]; local m=id and matches[id]
  if not m or m.over or type(data)~="table" or not matchesRequest(m,data) then
@@ -552,15 +534,13 @@ local function requestMove(p,data)
  end
  if fourMode(m) then pair(m) else publish(m) end
  if m.mode=="bot" and not m.over and m.state.turn=="b" then
-  if m.botMode=="guided" and m.offerRetries then offerChessRetry(m,before,chosen,capturedTarget)
-  else startChessReply(m) end
+  startChessReply(m)
  elseif m.mode=="fourBot" and not m.over and m.state.turn~="R" then m.botGeneration+=1; task.spawn(runFourBots,m,m.botGeneration) end
 end
 local function undo(p)
  local id=playerMatch[p.UserId]; local m=id and matches[id]
  if not m or (m.mode~="bot" and m.mode~="fourBot") or m.over or #m.humanTurns==0 then return end
  m.botGeneration+=1
- m.retry=nil
  local target=table.remove(m.humanTurns)
  m.state=copy(m.snapshots[target]); for i=#m.snapshots,target,-1 do m.snapshots[i]=nil end
  send(p,"undoState",{}); pair(m)
@@ -660,7 +640,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
     markBookMove(restored.snapshots[index],history[index],history[index])
    end
   end
-  local m=newMatch({p},"bot",data.rating,data.botMode=="guided" and "guided" or nil,data.offerRetries==true,restored)
+  local m=newMatch({p},"bot",data.rating,data.botMode=="guided" and "guided" or nil,restored)
   if m then startChessReply(m) end
  elseif kind=="bot" or kind=="fourBot" then
   if playerMatch[p.UserId] then
@@ -670,7 +650,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   local settings
   if kind=="bot" then settings=Bot.clampRating(data and data.rating)
   else settings=data and data.ratings or {} end
-  newMatch({p},kind,settings,kind=="bot" and data and data.botMode=="guided" and "guided" or nil, data and data.offerRetries==true)
+  newMatch({p},kind,settings,kind=="bot" and data and data.botMode=="guided" and "guided" or nil)
  elseif kind=="queue" then
   if playerMatch[p.UserId] or isQueued(p,queue) or isQueued(p,queueFour) then return end
   queueControls[p.UserId]=timeControl(data)
@@ -795,7 +775,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   if m and not m.over and (m.mode=="bot" or m.mode=="fourBot") then
    m.over=true; m.botGeneration+=1
    matches[m.id]=nil
-   newMatch({p},m.mode,m.mode=="bot" and m.botRating or m.botRatings,m.botMode,m.offerRetries)
+   newMatch({p},m.mode,m.mode=="bot" and m.botRating or m.botRatings,m.botMode)
   else
    send(p,"reject",{reason="This match cannot be reset."})
   end
@@ -816,29 +796,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
     send(p,"legal",{from=data.from,moves=targets,matchId=m.id,revision=m.revision,requestId=data.requestId})
    end
   end
- elseif kind=="retryDecision" then
-  local m=matches[playerMatch[p.UserId]]
-  if m and m.retry and not m.over and matchesRequest(m,data) then
-   local captured=m.retry.captured
-   m.retry=nil
-   if data.retry==true then
-    if captured then
-     local prof=getProfile(p)
-     prof.allTimeCaptures=math.max(0,prof.allTimeCaptures-1)
-     saveProfile(p); send(p,"profile",profileView(p))
-    end
-    undo(p)
-   else
-    pair(m); startChessReply(m)
-   end
-  end
  elseif kind=="undo" then
-  local m=matches[playerMatch[p.UserId]]
-  if m and m.retry and m.retry.captured then
-   local prof=getProfile(p)
-   prof.allTimeCaptures=math.max(0,prof.allTimeCaptures-1)
-   saveProfile(p); send(p,"profile",profileView(p))
-  end
   undo(p)
  elseif kind=="resign" then
   local id=playerMatch[p.UserId]; local m=id and matches[id]
@@ -907,7 +865,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   local id=lastMatchId[p.UserId]; local m=id and matches[id]
   if not m or not m.over then return end
   if m.mode=="bot" then
-   if not playerMatch[p.UserId] then newMatch({p},"bot",m.botRating,m.botMode,m.offerRetries) end
+   if not playerMatch[p.UserId] then newMatch({p},"bot",m.botRating,m.botMode) end
   elseif m.mode=="fourBot" then
    if not playerMatch[p.UserId] then newMatch({p},"fourBot",m.botRatings) end
   elseif m.mode=="online" or m.mode=="guidedOnline" then

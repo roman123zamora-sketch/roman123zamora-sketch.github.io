@@ -121,7 +121,7 @@ return function(op, time, id, first, second)
   local legal=active and engine.allLegal(state) or {}
   if op=="practicePosition" then return legal end
   if not active then return nil end
-  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice) end
+  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice,first.live) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
     local after=engine.apply(state,move)

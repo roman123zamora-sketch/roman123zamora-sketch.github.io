@@ -71,18 +71,59 @@ export function createReviewLoader(container) {
 }
 
 export function createMoveClassification(onGrade, onUnavailable = () => {}) {
-  const cache = new Map();
+  const reports = new Map();
   let worker;
+  let inFlight;
   let request = 0;
+
+  function warm() {
+    try { worker ??= createPositionTools(); } catch { /* A later request can retry. */ }
+  }
 
   function close() {
     request++;
     worker?.close();
     worker = undefined;
+    inFlight = undefined;
+    reports.clear();
+  }
+
+  const analysisKey = (position, move) => JSON.stringify([
+    position.board, position.turn, position.halfmove, position.analysis, moveKey(move)
+  ], orderedKeys);
+
+  async function analyze(position, move, current) {
+    const recorded = verifiedReport(move);
+    if (recorded) return recorded;
+    const key = analysisKey(position, move);
+    if (reports.has(key)) return reports.get(key);
+    // Let the running search finish, and only queue the newest visible position.
+    while (inFlight && current === request) await inFlight;
+    if (current !== request) return;
+    if (reports.has(key)) return reports.get(key);
+    const tools = worker ??= createPositionTools();
+    const job = tools.run("reviewMove", { state: position, move, deep: true, classification: true, live: true })
+      .then(report => {
+        if (report && worker === tools) {
+          if (reports.size >= 256) reports.delete(reports.keys().next().value);
+          reports.set(key, report);
+        }
+        return report;
+      }).catch(error => {
+        if (worker === tools) {
+          tools.close();
+          worker = undefined;
+        }
+        throw error;
+      });
+    const done = job.catch(() => {});
+    inFlight = done;
+    try { return await job; }
+    finally { if (inFlight === done) inFlight = undefined; }
   }
 
   function update(positions, moves, ply, match, { sound = false, onPending = () => {}, prepared } = {}) {
-    close();
+    const current = ++request;
     if (match?.variant !== "chess" || !ply) return;
     const move = moves[ply - 1];
     if (!move) return;
@@ -102,40 +143,27 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     const recorded = gradeReport(move, verifiedReport(move), opponentMove, verifiedReport(opponentMove));
     if (recorded) { present(recorded); return; }
     if (!position?.analysis) return;
-    const key = JSON.stringify([position.board, position.turn, position.halfmove, position.analysis, move.from, move.to, move.promotion, move.color,
-      priorPosition?.board, priorPosition?.halfmove, priorPosition?.analysis, opponentMove?.from, opponentMove?.to, opponentMove?.promotion], orderedKeys);
-    const cached = cache.get(key);
-    if (cached) { present(cached); return; }
-    onPending();
-    const current = request;
-    let tools;
-    try { tools = worker = createPositionTools(); }
-    catch { onUnavailable(); return; }
+    if (!reports.has(analysisKey(position, move))) onPending();
     (async () => {
-      const report = await tools.run("reviewMove", { state: position, move, deep: true, classification: true });
+      const report = await analyze(position, move, current);
       if (current !== request) return;
       if (!report) { onUnavailable(); return; }
       let prior = verifiedReport(opponentMove);
       const odds = reviewOdds(report, context(move.color));
       if (!prior && !report.avoidableMate && !report.forced && opponentMove && priorPosition?.analysis &&
           odds.best && odds.played && gradeLoss(odds.best, odds.played) >= .05) {
-        prior = await tools.run("reviewMove", { state: priorPosition, move: opponentMove, deep: true, classification: true });
+        prior = await analyze(priorPosition, opponentMove, current);
       }
       if (current !== request) return;
       const result = gradeReport(move, report, opponentMove, prior);
-      if (!result) { onUnavailable(); return; }
-      if (cache.size >= 256) cache.delete(cache.keys().next().value);
-      cache.set(key, result);
-      present(result);
+      if (result) present(result);
+      else onUnavailable();
     })().catch(() => {
       if (current === request) onUnavailable();
-    }).finally(() => {
-      tools.close();
-      if (worker === tools) worker = undefined;
     });
   }
 
-  return { update, close };
+  return { update, warm, close };
 }
 
 export function describeGrade(name, odds) {

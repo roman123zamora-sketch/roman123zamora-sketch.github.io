@@ -179,7 +179,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.match = data;
     if (fromWorker && data.mode === "bot") {
       persistBot(data.state.terminal ? null : {
-        matchSeason, startedAt: data.startedAt, rating: data.level, botMode: data.botMode, offerRetries: data.offerRetries,
+        matchSeason, startedAt: data.startedAt, rating: data.level, botMode: data.botMode,
         moves: moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
       });
     }
@@ -440,7 +440,7 @@ export function action(first, second) {
   const browserRecord = session.network && first === "deleteHistoryMatch" && second?.id?.startsWith(localHistoryPrefix);
   if (browserRecord) second = { id: second.id.slice(localHistoryPrefix.length) };
   const useWorker = browserRecord || !session.network || (localGame &&
-    ["bot","fourBot","reset","undo","retryDecision","legal","move","claimDraw","resign","rematch","leave"].includes(first));
+    ["bot","fourBot","reset","undo","legal","move","claimDraw","resign","rematch","leave"].includes(first));
   if (!useWorker && localGame && ["queue","queueFour","createInvite","joinInvite"].includes(first) && session.result) {
     localGame = false;
     clearMatch();

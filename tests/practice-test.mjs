@@ -51,18 +51,18 @@ const line = ["e2e4", "e7e5", "f1c4", "b8c6", "d1h5", "g8f6"]
 events = await run("action", 4, 1, "resumeBot", { rating: 200, botMode: "guided", offerRetries: true, moves: line });
 const live = Object.values(events).find(event => event.kind === "state").data;
 events = await run("action", 5, 1, "move", { from: "a2", to: "a3", matchId: live.matchId, revision: live.revision });
-const offer = Object.values(events).filter(event => event.kind === "state").at(-1).data;
-assert.equal(offer.retry.skill, "mate");
-events = await run("tick", 10, 1);
-assert(!Object.values(events).some(event => event.kind === "state"));
-events = await run("action", 11, 1, "retryDecision", { matchId: live.matchId, revision: offer.revision, retry: true });
-const restored = Object.values(events).filter(event => event.kind === "state").at(-1).data;
-assert.equal(restored.state.board.a2, "wP");
-assert.equal(restored.state.turn, "w");
-assert.equal(Object.values(restored.state.history).length, line.length);
-events = await run("action", 12, 1, "retryDecision", { matchId: live.matchId, revision: offer.revision, retry: false });
-assert(!Object.values(events).some(event => event.kind === "state"));
-console.log("Guided retry holds the bot, restores and versions the previous position, and discards duplicate decisions.");
+const played = Object.values(events).filter(event => event.kind === "state").at(-1).data;
+assert.equal(played.retry, undefined);
+assert.equal(played.state.board.a3, "wP");
+let reply;
+for (let tick = 0; tick < 60 && !reply; tick++) {
+  events = await run("tick", 6 + tick / 100, 1);
+  reply = Object.values(events).find(event => event.kind === "state")?.data;
+}
+assert(reply);
+assert.equal(reply.state.turn, "w");
+assert.equal(Object.values(reply.state.history).length, line.length + 2);
+console.log("A legacy retry preference no longer pauses Guided Practice.");
 
 const demonstration = await cmd("practiceMove", {
   state: state({ a1: "wK", h8: "bK", e2: "wP", d7: "bP" }),
