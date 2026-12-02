@@ -48,7 +48,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
   let stopPuzzles;
   let presenceSent;
-  let offerRetries = true;
+  let offerRetries = false;
   let retryRevision;
   let grade;
   let creatingInvite = false;
@@ -926,8 +926,8 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
             </div>
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
           ${setup || guided ? selector : ""}
-          ${guided ? `<p class="help">Evaluation, hints on request, and optional retries.</p>
-            <label class="retry-option"><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Offer retries</label>` : ""}
+          ${guided ? `<p class="help">Evaluation and hints on request.</p>
+            <label class="retry-option"><input type="checkbox" data-offer-retries${offerRetries ? " checked" : ""}> Pause to offer retries</label>` : ""}
           <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup || guided ? "Start match" : "Play bots"}</button>
           ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
