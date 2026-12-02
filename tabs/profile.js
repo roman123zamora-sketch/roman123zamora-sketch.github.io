@@ -19,6 +19,7 @@ export default function profile(content, resetTabOrder, shared) {
   content.append(panel);
 
   function history(returnId) {
+    panel.classList.remove("profile-replay");
     closeReplay?.();
     closeReplay = undefined;
     opening = false;
@@ -133,28 +134,36 @@ export default function profile(content, resetTabOrder, shared) {
 
   function showReplay(record, positions, grades, match) {
     let ply = 0;
+    panel.classList.add("profile-replay");
     panel.innerHTML = `
-      <div class="replay-heading">
-        <h1 tabindex="-1">Match replay</h1>
-        <button type="button" class="return-history">Back to history</button>
-      </div>
-      <p class="replay-turn board-turn-label" role="status" hidden></p>
-      <div class="board-and-eval replay-board">
-        <div class="bot-eval" hidden aria-label="Engine estimate, in pawns">
-          <div class="eval-meter" aria-hidden="true"><div class="eval-white"></div></div>
-          <output></output>
-        </div>
-        <div class="board-slot"></div>
-      </div>
-      <div class="action-row replay-actions">
-        <button type="button" data-step="-1" aria-label="Previous move">←</button>
-        <output aria-live="polite"></output>
-        <button type="button" data-step="1" aria-label="Next move">→</button>
-        <button type="button" data-best-move>Show best move</button>
-      </div>
-      <p class="help best-move-status replay-best-move" role="status"></p>
-      <p class="help replay-classification" role="status"></p>
-      <ol class="inset move-list replay-moves" aria-label="Move history"></ol>`;
+      <div class="board-layout">
+        <header class="panel replay-heading">
+          <h1 tabindex="-1">Match replay</h1>
+          <button type="button" class="return-history">Back to history</button>
+        </header>
+        <section class="board-stage" aria-label="Replay board">
+          <p class="replay-turn board-turn-label" role="status" hidden></p>
+          <div class="board-and-eval">
+            <div class="bot-eval" hidden aria-label="Engine estimate, in pawns">
+              <div class="eval-meter" aria-hidden="true"><div class="eval-white"></div></div>
+              <output></output>
+            </div>
+            <div class="board-slot"></div>
+          </div>
+          <div class="action-row replay-actions">
+            <button type="button" data-step="-1" aria-label="Previous move">←</button>
+            <output aria-live="polite"></output>
+            <button type="button" data-step="1" aria-label="Next move">→</button>
+            <button type="button" data-best-move>Show best move</button>
+          </div>
+        </section>
+        <section class="panel replay-details">
+          <h2>Move history</h2>
+          <p class="help best-move-status replay-best-move" role="status"></p>
+          <p class="help replay-classification" role="status"></p>
+          <ol class="inset move-list replay-moves" aria-label="Move history"></ol>
+        </section>
+      </div>`;
     panel.querySelector(".return-history").addEventListener("click", () => shared ? location.hash = shared.back : history(record.id));
     const evaluation = createEvaluationBar(panel.querySelector(".bot-eval"));
     const bestMove = createBestMoveControl(panel.querySelector("[data-best-move]"),

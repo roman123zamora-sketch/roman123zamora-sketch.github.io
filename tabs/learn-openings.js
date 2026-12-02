@@ -12,19 +12,19 @@ const colors = { w: "White", b: "Black" };
 export function openOpening(panel, lesson, progress, save, home, start) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
-    <div class="learn-workspace opening-workspace">
-      <header class="learn-context">
+    <div class="learn-workspace board-layout opening-workspace">
+      <header class="learn-context panel">
         <button type="button" data-course>← Course</button>
         <h1 tabindex="-1"></h1>
         <label>Play as <select data-side><option value="w">Play White</option>
           <option value="b">Play Black</option><option value="both">Play both sides</option></select></label>
         <p class="learn-task"></p>
       </header>
-      <section class="learn-position" aria-label="Opening board">
+      <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn"></p><div class="board-slot" aria-busy="true"></div>
         <p class="help opening-moves" aria-label="Opening move history"></p>
       </section>
-      <section class="learn-practice" aria-label="Opening controls">
+      <section class="learn-practice panel" aria-label="Opening controls">
         <div class="opening-explanation"><h2>Why that move?</h2><p class="learn-feedback" role="status">Loading opening…</p></div>
         <div class="opening-choices" hidden><h2>At this decision</h2><p class="help opening-comparison"></p></div>
         <p class="help opening-cue-note" hidden></p>

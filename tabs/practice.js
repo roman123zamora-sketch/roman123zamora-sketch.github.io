@@ -27,9 +27,10 @@ function exerciseBoard(content, exercise, source) {
   const [title, defaultGoal] = skills[exercise.skill];
   const goal = exercise.avoid ? "Find a move that prevents the opponent from winning material." : defaultGoal;
   const goalSkill = exercise.goalSkill ?? exercise.skill;
-  content.innerHTML = `<section class="panel practice-exercise">
-    <div><a class="practice-back" href="#practice">${returnToResult ? "Back to game result" : "Back to Practice"}</a><h1>${title}</h1><p>${goal}</p><p class="practice-feedback" role="status"></p>
-    <div class="action-row"></div></div><div class="board-slot"></div></section>
+  content.innerHTML = `<section class="practice-exercise board-layout">
+    <div class="panel practice-context"><a class="practice-back" href="#practice">${returnToResult ? "Back to game result" : "Back to Practice"}</a><h1>${title}</h1><p>${goal}</p></div>
+    <div class="board-stage"><div class="board-slot"></div></div>
+    <div class="panel practice-response"><h2>Try a move</h2><p class="practice-feedback" role="status"></p><div class="action-row"></div></div></section>
     <dialog class="promotion-dialog" aria-label="Promote pawn"><form method="dialog">
     <div class="action-row"><button value="Q">Queen</button><button value="R">Rook</button>
     <button value="B">Bishop</button><button value="N">Knight</button><button value="">Cancel</button></div></form></dialog>`;

@@ -121,18 +121,18 @@ export default function learn(content) {
     };
     remember(index, resumePly);
     panel.innerHTML = `
-      <div class="learn-workspace">
-        <header class="learn-context">
+      <div class="learn-workspace board-layout">
+        <header class="learn-context panel">
           <button type="button" data-course>← Course</button>
           <span class="help">${sections[lesson.section]} · Step ${index + 1} of ${lesson.steps.length}</span>
           <h1 tabindex="-1">${lesson.title}</h1>
           <p class="learn-task"></p>
         </header>
-        <section class="learn-position" aria-label="Lesson board">
+        <section class="learn-position board-stage" aria-label="Lesson board">
           <p class="learn-turn"></p>
           <div class="board-slot" aria-busy="true"></div>
         </section>
-        <section class="learn-practice" aria-label="Practice controls">
+        <section class="learn-practice panel" aria-label="Practice controls">
           <div class="action-row learn-answers"></div>
           <p class="help" data-observation hidden></p>
           <p class="learn-feedback" role="status">Loading board…</p>

@@ -1,8 +1,4 @@
 .puzzle-library-layout[data-idle="false"] .puzzle-intro { display: none; }
-@media (width > 65rem) {
-  .puzzle-library-layout .puzzle-progress-panel { grid-column: 1; grid-row: 1; }
-  .puzzle-library-layout .puzzle-library-panel { grid-column: 3; grid-row: 1; }
-}
 .puzzle-turn { position: absolute; inset-block-start: 0; inset-inline: 0; }
 .puzzle-picker { display: grid; gap: .65rem; min-inline-size: 0; }
 .puzzle-picker > button { justify-self: start; }

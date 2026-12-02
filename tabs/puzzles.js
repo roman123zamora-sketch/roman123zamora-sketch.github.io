@@ -13,8 +13,8 @@ const colors = { w: "White", b: "Black" };
 
 export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
-    <div class="match standard-board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
-      <section class="board-area aligned-board-area puzzle-play" aria-label="Puzzle board">
+    <div class="match board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
+      <section class="board-area board-stage puzzle-play" aria-label="Puzzle board">
         <p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>

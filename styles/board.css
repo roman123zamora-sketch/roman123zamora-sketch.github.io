@@ -165,17 +165,6 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 }
 .board-and-eval .board-slot { flex: 1; }
 
-/* Equal gutters center the playable square while an evaluation bar is visible. */
-.aligned-board-area .board-and-eval {
-  --board-gutter: 2.25rem;
-  display: grid;
-  grid-template-columns: var(--board-gutter) minmax(0, 1fr) var(--board-gutter);
-}
-.aligned-board-area .board-and-eval:has(.bot-eval[hidden]) { grid-template-columns: minmax(0, 1fr); }
-.aligned-board-area .board-and-eval:has(.bot-eval[hidden]) .board-slot { grid-column: 1; }
-.aligned-board-area .board-slot { grid-column: 2; grid-row: 1; }
-.aligned-board-area .bot-eval { grid-column: 1; grid-row: 1; }
-.aligned-board-area .quick-play { order: 1; margin-block: .65rem 0; }
 .bot-eval {
   display: flex;
   flex-direction: column;
@@ -293,13 +282,6 @@ button.square.premove-trail:focus-visible {
 .board-turn-label[data-side="G"]::before { background: #69cb91; }
 .board-turn-label[hidden] { display: none; }
 .match-review-turn { position: absolute; inset-block-start: 0; inset-inline: 0; }
-.board-area:has(.match-review-turn:not([hidden])) { position: relative; }
-.match:not(.standard-board-layout) > .board-area {
-  padding-block-start: 2rem;
-}
-.replay-turn { margin-block-start: .8rem; }
-.replay-turn:not([hidden]) + .replay-board { margin-block-start: .4rem; }
-
 .promotion-dialog button:has(> .chess-piece) {
   display: inline-grid;
   justify-items: center;
@@ -312,12 +294,6 @@ button.square.premove-trail:focus-visible {
 .square.dark.last-move { background-color: color-mix(in srgb, var(--dark) 73%, #a8a8a8); }
 .square.target > .move-marker:not(.capture-marker) { inset: 39%; }
 .square.checked { outline-width: 3px; }
-
-@media (max-width: 35rem) {
-  .aligned-board-area .board-and-eval { --board-gutter: 1.35rem; gap: .25rem; }
-  .aligned-board-area .bot-eval { inline-size: 1.35rem; }
-  .aligned-board-area .eval-score { font-size: .61rem; }
-}
 
 .eval-white { transition: block-size 140ms ease-out; }
 

@@ -1,0 +1,138 @@
+/* The board track is shared by play, review, puzzles, and lessons. */
+main:has(.board-layout) {
+  --layout-gap: 1.5rem;
+  padding: var(--layout-gap);
+}
+
+body:has(.board-layout) .theme-scene { opacity: .26; }
+
+.board-layout {
+  --board-width: min(46rem, max(25rem, calc(100svh - 7rem)), calc(100% - 27rem));
+  --eval-gutter: 1.5rem;
+  --board-caption: 1.65rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--board-width) minmax(0, 1fr);
+  grid-template-areas: "left board right";
+  gap: var(--layout-gap);
+  align-items: start;
+}
+
+.board-layout > :is(.setup, .puzzle-progress-panel, .learn-context, .practice-context, .replay-heading) { grid-area: left; }
+.board-layout > :is(.match-info, .puzzle-library-panel, .learn-practice, .practice-response, .replay-details) { grid-area: right; }
+.board-layout > .board-stage { grid-area: board; }
+/* The embedded puzzle exposes its board and picker to the match grid. */
+.board-layout.embedded-puzzles { display: contents; }
+
+.board-layout .panel {
+  padding: clamp(.75rem, 1.15vw, 1.1rem);
+  overflow-wrap: anywhere;
+}
+
+.board-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  min-inline-size: 0;
+  padding-block-start: var(--board-caption);
+}
+
+.board-stage :is(.board-turn-label, .learn-turn) {
+  position: absolute;
+  inset: 0 0 auto;
+  margin: 0;
+  text-align: center;
+}
+
+.board-stage .board-and-eval, .board-stage .board-frame { inline-size: 100%; }
+.board-stage .bot-eval {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(100% + .2rem);
+  inline-size: calc(var(--eval-gutter) - .35rem);
+  padding-block: .9rem;
+}
+.board-stage .eval-score { font-size: .61rem; }
+.board-stage .quick-play { order: 1; margin: var(--layout-gap) 0 0; }
+
+.board-layout .setup h1 { margin-block-end: .85rem; }
+.board-layout .divider { margin-block: .75rem; }
+.board-layout .players { margin-block-end: .75rem; }
+.board-layout .match-record .move-list { block-size: calc(5 * 2.1rem + 1.5rem + 6px); }
+.board-layout .match-record .move-list li { padding-block: .05rem; }
+.board-layout .replay-heading, .learn-context, .learn-practice {
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: .65rem;
+}
+.learn-context h1, .learn-context p, .learn-practice p { margin: 0; }
+.learn-practice > * { max-inline-size: 100%; }
+.learn-practice > .learn-feedback, .learn-practice > .opening-explanation { inline-size: 100%; }
+.learn-practice p { overflow-wrap: anywhere; }
+.learn-context select { max-inline-size: 100%; }
+.learn.learn-in-lesson, .profile-replay {
+  max-inline-size: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+
+@media (width > 62rem) {
+  .board-layout { --board-caption: 0rem; }
+  .board-stage :is(.board-turn-label, .learn-turn) { inset-block-start: -1.5rem; }
+}
+
+@media (width <= 62rem) {
+  main:has(.board-layout) { --layout-gap: clamp(.5rem, 1.3vw, .85rem); }
+  .board-layout {
+    --board-width: min(100%, 40rem, max(17rem, calc(100svh - 7rem)));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "board board" "left right";
+  }
+  .board-layout .board-stage { inline-size: var(--board-width); justify-self: center; padding-inline: var(--eval-gutter); }
+}
+
+@media (width <= 37rem) {
+  .topbar nav {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .topbar nav a { padding-inline: .2rem; font-size: .8rem; }
+
+
+  .board-layout {
+    --board-width: 100%;
+    --eval-gutter: 1.18rem;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "board" "left" "right";
+  }
+
+  .learn-workspace, .practice-exercise, .profile-replay .board-layout {
+    grid-template-areas: "left" "board" "right";
+  }
+
+  .match[data-seated] {
+    grid-template-areas: "board" "players" "right" "left";
+  }
+  .match[data-seated] > .match-info:not([hidden]) { display: contents; }
+  .match[data-seated] .players {
+    grid-area: players;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+  }
+  .match[data-seated] .players li { padding: .4rem .45rem; gap: .16rem .3rem; }
+  .match[data-seated] .player-name { font-size: .75rem; }
+  .match[data-seated] .match-clock { padding-inline: .2rem; font-size: .85rem; }
+  .match[data-seated] .match-record {
+    grid-area: right;
+    display: flex;
+    flex-direction: column;
+    padding: .75rem;
+    border: 1px solid var(--stroke);
+    border-radius: var(--panel-radius);
+    background: var(--surface);
+  }
+  .match[data-seated] .match-actions:not(:empty) { order: -1; margin: 0 0 .65rem; }
+}

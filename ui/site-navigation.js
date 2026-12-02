@@ -39,7 +39,7 @@ for (const link of links) {
 
 function navigate() {
   if (document.body.classList.contains("signed-out")) return;
-  const previousBoard = content.querySelector(".aligned-board-area .board-and-eval")?.getBoundingClientRect();
+  const previousBoard = content.querySelector(".match .board-stage:not([hidden]) .board-and-eval")?.getBoundingClientRect();
   cleanup?.();
   if (location.hash === "#puzzles") history.replaceState(history.state, "", "#chess/puzzles");
   if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
@@ -57,7 +57,7 @@ function navigate() {
   cleanup = pages.get(page)(content);
   content.style.minBlockSize = "";
 
-  const nextBoard = content.querySelector(".aligned-board-area .board-and-eval");
+  const nextBoard = content.querySelector(".match .board-stage:not([hidden]) .board-and-eval");
   if (previousBoard && nextBoard && previousBoard.bottom > 0 && previousBoard.top < innerHeight) {
     const target = Math.max(0, scrollY + nextBoard.getBoundingClientRect().top - previousBoard.top);
     const available = document.documentElement.scrollHeight - innerHeight;

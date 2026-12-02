@@ -81,7 +81,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   }
 
   content.innerHTML = `
-    <div class="match${fourPlayer ? "" : " standard-board-layout"}">
+    <div class="match board-layout">
       <aside class="panel setup">
         <h1>${title}</h1>
         ${coached ? '<p><a href="#practice">Back to Practice</a></p>' : ""}
@@ -92,7 +92,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         <p class="match-notice help" aria-live="polite"></p>
       </aside>
       ${idlePuzzles ? '<div class="idle-puzzle-host" hidden></div>' : ""}
-      <section class="board-area${fourPlayer ? "" : " aligned-board-area"}" aria-label="${title} board">
+      <section class="board-area board-stage" aria-label="${title} board">
         <p class="match-review-turn board-turn-label" role="status" hidden></p>
         <button class="quick-play primary" type="button" data-action="setup">Set up bots</button>
         <div class="board-and-eval">

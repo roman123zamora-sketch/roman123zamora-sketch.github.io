@@ -13,7 +13,6 @@
 .game-history { display: grid; gap: .55rem; margin-block-start: .65rem; }
 .game-history button { text-align: start; overflow-wrap: anywhere; }
 .game-history .inset { color: var(--muted); }
-.replay-board { max-inline-size: 33rem; margin: 1rem auto 0; }
 .replay-actions { justify-content: center; margin-block-start: .85rem; }
 .replay-actions output { text-align: center; min-inline-size: 7ch; color: var(--ice); font-variant-numeric: tabular-nums; }
 

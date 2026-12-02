@@ -1,17 +1,3 @@
-.match {
-  display: grid;
-  grid-template-columns: minmax(13.5rem, 1fr) minmax(0, 2.8fr) minmax(12rem, .9fr);
-  gap: var(--space);
-  align-items: start;
-}
-/* Use the same board tracks in standard play and puzzles. */
-.standard-board-layout > .aligned-board-area { padding-block-start: 2rem; position: relative; }
-@media (width > 65rem) {
-  .standard-board-layout {
-    grid-template-columns: minmax(13.5rem, 1fr) minmax(0, 2.8fr) minmax(13.5rem, 1fr);
-  }
-  .standard-board-layout > .aligned-board-area { grid-column: 2; grid-row: 1; }
-}
 .setup h1 { margin-block-end: 1.25rem; }
 .setup h2, .match-info h2 { margin-block-end: .65rem; }
 .time-controls { display: grid; gap: .45rem; }
@@ -115,13 +101,6 @@
 .promotion-dialog h2 { margin-block-end: .8rem; }
 .promotion-dialog::backdrop { background: var(--dialog-backdrop); }
 
-@media (max-width: 65rem) {
-  .match { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .board-area { grid-area: 1 / 1 / auto / -1; }
-}
-@media (max-width: 35rem) {
-  .match { grid-template-columns: minmax(0, 1fr); }
-}
 .match-offer { margin-block-start: .75rem; overflow-wrap: anywhere; }
 .match-offer .action-row { margin-block-start: .5rem; }
 
@@ -163,14 +142,6 @@
 .result-dialog .action-row { gap: .65rem; margin-block-start: 1.35rem; }
 .result-dialog .action-row button { min-block-size: 2.85rem; padding: .6rem 1rem; flex: 1 1 auto; }
 .result-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; font-size: 1.25rem; }
-
-/* Give the board room on short landscape screens without changing portrait sizing. */
-@media (orientation: landscape) and (max-height: 48rem) {
-  .match .board-and-eval {
-    max-inline-size: max(17rem, calc(100svh - 8rem));
-  }
-  .match .board-status { margin-block-start: .45rem; }
-}
 
 .match-hint { margin-block-start: .75rem; }
 
@@ -235,40 +206,6 @@
   border-radius: .2rem;
 }
 
-@media (max-width: 35rem) {
-  /* During play, put both clocks above the board and match actions directly below it. */
-  .match[data-seated] > .match-info { display: contents; }
-  .match[data-seated] .players {
-    grid-area: 1 / 1;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    margin: 0;
-  }
-  .match[data-seated] > .board-area { grid-area: 2 / 1; }
-  .match[data-seated] .match-record { grid-area: 3 / 1; }
-  .match[data-seated] > .setup { grid-area: 4 / 1; }
-  .match[data-seated] .players li { padding: .4rem .45rem; gap: .16rem .3rem; }
-  .match[data-seated] .player-name { font-size: .75rem; }
-  .match[data-seated] .match-clock { padding-inline: .2rem; font-size: .85rem; }
-  .match[data-seated] .match-record {
-    display: grid;
-    grid-template-areas: "actions" "heading" "history" "review" "hint" "hint-status";
-    padding: .75rem;
-    border: 1px solid var(--stroke);
-    border-radius: var(--panel-radius);
-    background: var(--surface);
-  }
-  .match[data-seated] .match-record > h2 { grid-area: heading; }
-  .match[data-seated] .move-list { grid-area: history; }
-  .match[data-seated] .match-actions { grid-area: actions; margin: 0 0 .85rem; }
-  .match[data-seated] .review-controls { grid-area: review; }
-  .match[data-seated] .match-hint { grid-area: hint; justify-self: start; }
-  .match[data-seated] .match-hint-status { grid-area: hint-status; }
-}
-
-.match:not(.puzzle-library-layout) > .board-area { position: relative; padding-block-start: 2rem; }
-@media (width > 65rem) {
-  .match:not(.puzzle-library-layout) > :is(.setup, .match-info) { margin-block-start: 2rem; }
-}
 .match-info .players li {
   border-color: transparent;
   background: color-mix(in srgb, var(--recess) 72%, transparent);
@@ -316,14 +253,8 @@
 .practice-item a { display: grid; gap: .2rem; text-decoration: none; padding-block: .2rem; }
 .practice-item a:hover strong { text-decoration: underline; }
 .practice-item a span { font-size: .85rem; color: var(--muted); }
-.practice-exercise { display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 38rem); gap: 1rem; justify-content: center; }
 .practice-back { display: inline-block; margin-block-end: .65rem; }
 .practice-feedback { min-block-size: 3em; }
-@media (max-width: 48rem) {
-  .practice-exercise { grid-template-columns: minmax(0, 1fr); }
-  .practice-exercise .board-slot { grid-row: 2; }
-}
-
 .guided-request-panel { display: grid; gap: .55rem; margin-block: .65rem; padding: .75rem; border: 1px solid var(--stroke); border-radius: var(--radius); }
 .guided-request-panel p { margin: 0; }
 .guided-request-panel p:empty { display: none; }
@@ -341,8 +272,5 @@
 .time-population svg { width: .8rem; height: .8rem; fill: currentColor; }
 .time-options.action-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-block: .65rem; }
 .time-options button { display: grid; place-content: center; justify-items: center; min-inline-size: 0; padding-inline: .2rem; }
-.idle-puzzle-host:not([hidden]), .embedded-puzzles { display: contents; }
+.idle-puzzle-host:not([hidden]) { display: contents; }
 .idle-puzzle-host .puzzle-progress-panel, .match > [hidden] { display: none !important; }
-@media (width > 65rem) {
-  .embedded-puzzles > .puzzle-play { grid-column: 2; grid-row: 1; }
-}
