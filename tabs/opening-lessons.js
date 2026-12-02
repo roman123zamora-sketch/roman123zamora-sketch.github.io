@@ -54,6 +54,38 @@ function line(id, title, shared, text, recognition, { jump = shared.length, deci
   return { id, title, edges: [...shared, ...notes(text)], jump, decision, recognition, plan };
 }
 
+const caro = [...e4, ...notes(`
+c6|Prepare …d5 with support from the c-pawn.
+d4|Build a broad pawn center.
+d5|Challenge e4 with support from c6.
+`)];
+const caroExchange = [...caro, ...notes(`
+exd5|Trade the e-pawn for Black’s d-pawn.
+cxd5|Recapture and leave the c-file half-open for Black.
+`)];
+const london = [...queensGambit.slice(0, 2), ...notes(`Bf4|Develop outside the pawn chain before playing e3.`)];
+const indian = [...queensGambit.slice(0, 1), ...notes(`Nf6|Control e4 without committing a central pawn.`)];
+const kingsIndian = [...indian, ...notes(`c4|Take more central space and control d5.
+g6|Prepare to develop the bishop on g7.`)];
+const kingsIndianCenter = [...kingsIndian, ...notes(`
+Nc3|Support e4 with the queenside knight.
+Bg7|Put the bishop on the long diagonal. Black’s own knight currently blocks it on f6.
+e4|Build a broad pawn center.
+d6|Control e5 and give the c8 bishop a route out.
+`)];
+const nimzo = [...indian, ...notes(`
+c4|Control d5 with the c-pawn.
+e6|Open a route for the bishop to b4.
+Nc3|Develop the knight and support e4.
+Bb4|Pin the knight to the king, preventing it from moving.
+`)];
+const english = notes(`c4|Control d5 from the flank and leave the d-pawn flexible.`);
+const reversedSicilian = [...english, ...notes(`
+e5|Claim central space. The pawn structure resembles a Sicilian with colors reversed.
+Nc3|Develop and add control of d5.
+Nf6|Develop while controlling e4 and d5.
+`)];
+
 export const openingFamilies = [
   family("italian", "Italian Game", italian, { 5: "Italian Game" }, [
     line("pianissimo", "Giuoco Pianissimo", piano, `
@@ -325,6 +357,287 @@ Bxc4|Recover the pawn with development.
 Bb4|Pin Nc3 to the king on e1.
 O-O|Move the king away from e1 and lift the pin.
 `, { 4: "Queen’s Gambit → Slav Defense", 10: "Slav Defense → Czech Variation" })
+  ]),
+  family("caro-kann", "Caro–Kann Defense", caro, { 2: "Caro–Kann Defense" }, [
+    line("caro-short", "Advance Variation, Short Variation", caro, `
+e5|Gain space and restrict Black’s knight by controlling f6.
+Bf5|Develop the light-squared bishop before closing its route with …e6.
+Nf3|Support d4 and develop toward castling.
+e6|Support d5 and free the f8 bishop.
+Be2|Clear f1 to castle.
+c5|Attack d4, the base of White’s pawn chain.
+O-O|Secure the king before the center opens.
+Nc6|Add a second attacker to d4.
+Be3|Develop and add another defender to d4.
+cxd4|Exchange the c-pawn and open the c-file.
+Nxd4|Recover the pawn and centralize the knight.
+Nge7|Develop the g8 knight and support Nc6.
+`, { 5: "Caro–Kann Defense → Advance Variation", 7: "Advance Variation → Short Variation" }),
+    line("caro-classical", "Classical Variation", caro, `
+Nc3|Develop and add a defender to e4.
+dxe4|Exchange the d-pawn for White’s e-pawn.
+Nxe4|Recover the pawn with the knight.
+Bf5|Develop by attacking the knight on e4.
+Ng3|Save the knight and attack the bishop on f5.
+Bg6|Save the bishop while keeping an eye on the h7–b1 diagonal.
+h4|Prepare h5 to gain space and chase the bishop.
+h6|Vacate h7 as a retreat for the bishop.
+Nf3|Develop and defend d4.
+Nd7|Develop the queenside knight and support a future …Nf6.
+h5|Attack the bishop on g6.
+Bh7|Retreat along the same diagonal.
+Bd3|Challenge the bishop on h7 now that the diagonal is open.
+Bxd3|Trade bishops and draw White’s queen to d3.
+Qxd3|Recapture and clear d1 for possible queenside castling.
+`, { 8: "Caro–Kann Defense → Classical Variation" }),
+    line("caro-exchange", "Exchange Variation", caroExchange, `
+Bd3|Develop the bishop toward h7 and clear f1.
+Nc6|Develop and put pressure on d4.
+c3|Support d4 and free c2 for the queen.
+Nf6|Develop and control e4.
+Bf4|Develop the bishop outside the pawn chain and control e5.
+Bg4|Develop with an attack on the queen along g4–f3–e2–d1.
+Qb3|Save the queen and attack b7 and d5.
+Qd7|Defend b7 along the seventh rank.
+Nd2|Develop the b1 knight and support f3.
+e6|Give d5 pawn support and free the f8 bishop.
+`, { 5: "Caro–Kann Defense → Exchange Variation" }),
+    line("caro-panov", "Panov Attack", caroExchange, `
+c4|Challenge d5 immediately and invite an open center.
+Nf6|Develop and defend d5.
+Nc3|Add another attacker to d5.
+e6|Give d5 pawn support and open the f8 bishop’s diagonal.
+Nf3|Develop and support d4.
+Bb4|Pin Nc3 to the king so the knight cannot move.
+cxd5|Trade the c-pawn for Black’s d-pawn.
+Nxd5|Recapture and attack Nc3 twice, with the knight and bishop.
+Bd2|Develop, defend Nc3 and remove the pin to the king.
+Nc6|Develop and add pressure to d4.
+`, { 5: "Caro–Kann Defense → Exchange Variation", 7: "Caro–Kann Defense → Panov Attack" })
+  ]),
+  family("london", "London System", london, { 3: "London System" }, [
+    line("london-standard", "Standard London against …d5", queensGambit.slice(0, 2), `
+Nf3|Develop and control e5.
+Nf6|Develop and control e4.
+Bf4|Get the bishop outside the pawn chain before e3.
+e6|Support d5 and free the f8 bishop.
+e3|Support d4 and open the f1 bishop’s diagonal.
+Bd6|Challenge the London bishop on f4.
+Bg3|Keep the bishop and invite a trade on g3.
+O-O|Secure Black’s king.
+Bd3|Develop with a clear diagonal toward h7.
+c5|Challenge White’s d4 pawn.
+c3|Reinforce d4 and build the London pawn triangle.
+Nc6|Develop and add pressure to d4.
+Nbd2|Develop the b1 knight and support f3 and e4.
+`, { 5: "London System → Standard London" }),
+    line("london-jobava", "Jobava London", indian, `
+Nc3|Develop early so the knight can jump to b5.
+d5|Take central space and control e4.
+Bf4|Develop outside the pawn chain and aim at c7.
+e6|Support d5 and open the bishop’s route to e7.
+Nb5|Combine the knight and bishop against c7.
+Na6|Defend c7 with the queenside knight.
+e3|Support d4 and clear the way for Bd3.
+Be7|Develop and clear f8 for castling.
+Nf3|Develop and clear g1 for castling.
+O-O|Secure Black’s king.
+Bd3|Aim the bishop toward h7 and clear f1.
+c5|Challenge d4 with the c-pawn.
+c3|Reinforce d4 now that the knight has left c3.
+`, { 5: "London System → Jobava London" }),
+    line("london-fianchetto", "London against a kingside fianchetto", indian, `
+Nf3|Develop and control e5.
+g6|Prepare a fianchetto by clearing g7.
+Bf4|Develop before e3 closes the bishop’s route.
+Bg7|Place the bishop on the long diagonal, currently blocked by Black’s knight.
+e3|Reinforce d4 and free the f1 bishop.
+O-O|Castle behind the fianchetto.
+Be2|Clear f1 so White can castle.
+d6|Control e5 and free the c8 bishop.
+O-O|Secure White’s king.
+Nbd7|Develop the b8 knight and prepare to support …e5.
+h3|Control g4 and give the f4 bishop a retreat to h2.
+Re8|Prepare to support …e5 from behind.
+Bh2|Use the retreat opened by h3 and keep the bishop on the h2–b8 diagonal.
+`, { 6: "London System → Kingside fianchetto setup" }),
+    line("london-early-c5", "London against early …c5", london, `
+c5|Attack d4 before White has time to reinforce it with e3.
+e3|Give d4 pawn support and free the f1 bishop.
+Nc6|Develop and add pressure to d4.
+c3|Support d4 and give the queen access to b3.
+Nf6|Develop and control e4.
+Nd2|Develop the knight and support a future e4.
+Qb6|Attack b2 and line up with d4. Black’s own c5 pawn currently blocks that diagonal.
+Qb3|Defend b2 and challenge Black’s queen.
+c4|Gain space and attack the queen on b3.
+Qc2|Save the queen and keep b2 defended.
+Bf5|Develop the bishop with an attack on the queen at c2.
+Qc1|Save the queen while still defending b2.
+`, { 4: "London System → Early …c5" })
+  ]),
+  family("kings-indian", "King’s Indian Defense", kingsIndianCenter, { 8: "King’s Indian Defense" }, [
+    line("kid-mar-del-plata", "Classical Variation, Mar del Plata", kingsIndianCenter, `
+Nf3|Develop and support d4.
+O-O|Castle before challenging the center.
+Be2|Prepare to castle without committing the bishop to an attack.
+e5|Challenge d4 with a second pawn break.
+O-O|Secure White’s king before closing the center.
+Nc6|Develop and attack d4.
+d5|Close the center and attack the knight on c6.
+Ne7|Retreat and prepare to support …f5.
+Ne1|Clear f3 so the f-pawn can advance and free a route to d3.
+Nd7|Move the f6 knight clear of the f-pawn’s path.
+Be3|Develop and support queenside expansion by controlling c5.
+f5|Start kingside counterplay by attacking e4.
+`, { 9: "King’s Indian Defense → Classical Variation", 16: "Classical Variation → Mar del Plata" }),
+    line("kid-samisch", "Sämisch Variation", kingsIndianCenter, `
+f3|Support e4 and give White the option of a kingside pawn advance.
+O-O|Secure the king before opening the center.
+Be3|Develop and control c5 and d4.
+e5|Challenge d4.
+d5|Close the center and gain space.
+c6|Attack the d5 pawn from the flank.
+Qd2|Support the bishop and clear d1 for possible queenside castling.
+cxd5|Exchange on d5 and give Black a half-open c-file.
+cxd5|Restore a pawn on d5 and keep the e4 pawn beside it.
+`, { 9: "King’s Indian Defense → Sämisch Variation" }),
+    line("kid-fianchetto", "Fianchetto Variation", kingsIndian, `
+Nf3|Develop first while keeping the c3 square available.
+Bg7|Develop on the long diagonal toward the center.
+g3|Clear g2 for White’s bishop.
+O-O|Secure the king behind the fianchetto.
+Bg2|Point the bishop toward the center behind the knight on f3.
+d6|Support a possible …e5 and open the c8 bishop’s diagonal.
+O-O|Castle behind White’s fianchetto.
+Nbd7|Develop the b8 knight and prepare …e5.
+Nc3|Develop and support e4.
+e5|Challenge d4 and claim central space.
+e4|Build a broad center supported by Nc3.
+`, { 7: "King’s Indian Defense → Fianchetto Variation" }),
+    line("kid-four-pawns", "Four Pawns Attack", kingsIndianCenter, `
+f4|Build a four-pawn center and control e5.
+O-O|Castle before attacking White’s broad center.
+Nf3|Develop and defend d4.
+c5|Attack d4 from the flank.
+d5|Gain space and make Black decide how to challenge the center.
+e6|Attack the advanced d5 pawn.
+Be2|Develop and clear f1 for castling.
+exd5|Exchange on d5 and open the e-file for Black.
+cxd5|Keep a pawn on d5 and preserve White’s e4–f4 pair.
+`, { 9: "King’s Indian Defense → Four Pawns Attack" })
+  ]),
+  family("nimzo-indian", "Nimzo-Indian Defense", nimzo, { 6: "Nimzo-Indian Defense" }, [
+    line("nimzo-rubinstein", "Rubinstein System", nimzo, `
+e3|Support d4 and open the f1 bishop’s diagonal.
+O-O|Castle before committing the central pawns.
+Bd3|Develop toward h7 and clear f1.
+d5|Challenge c4 and stake a claim in the center.
+Nf3|Develop, defend d4 and prepare to castle.
+c5|Attack d4 and create tension across the center.
+O-O|Secure the king and release the pin on Nc3.
+Nc6|Develop and add pressure to d4.
+a3|Force the bishop to decide whether to retreat or take the knight.
+Bxc3|Trade the bishop for the knight and invite doubled c-pawns.
+bxc3|Keep the bishop pair and reinforce d4 from c3.
+`, { 7: "Nimzo-Indian Defense → Rubinstein System" }),
+    line("nimzo-noa", "Classical Variation, Noa Variation", nimzo, `
+Qc2|Prepare to recapture on c3 with the queen and avoid doubled pawns.
+d5|Challenge c4 and claim central space.
+cxd5|Exchange the c-pawn for Black’s d-pawn.
+exd5|Restore a pawn on d5 and free the c8 bishop.
+Bg5|Pin the f6 knight to Black’s queen.
+h6|Ask the bishop to trade or retreat.
+Bh4|Save the bishop while keeping the pin.
+c5|Challenge d4 before White completes development.
+dxc5|Take the c5 pawn and open the d-file toward Black’s central pawn.
+`, { 7: "Nimzo-Indian Defense → Classical Variation", 8: "Classical Variation → Noa Variation" }),
+    line("nimzo-samisch", "Sämisch Variation", nimzo, `
+a3|Ask the bishop to trade or retreat immediately.
+Bxc3+|Take the knight with check and force a response.
+bxc3|Recapture and keep both bishops, accepting doubled c-pawns.
+c5|Attack d4 and put pressure on White’s center.
+e3|Reinforce d4 and free the f1 bishop.
+Nc6|Develop and increase pressure on d4.
+Bd3|Develop toward h7 and clear f1.
+O-O|Secure Black’s king.
+Ne2|Develop without blocking the f-pawn and prepare to castle.
+b6|Prepare to develop the c8 bishop on b7.
+`, { 7: "Nimzo-Indian Defense → Sämisch Variation" }),
+    line("nimzo-kasparov", "Kasparov Variation", nimzo, `
+Nf3|Develop and support d4.
+c5|Challenge d4 from the flank.
+g3|Clear g2 for a fianchetto.
+Nc6|Add pressure to d4 and control e5.
+Bg2|Develop on the long diagonal toward the center.
+Ne4|Occupy e4 and add a second attack on Nc3.
+O-O|Secure White’s king and release the pin on Nc3.
+Bxc3|Exchange the bishop for the knight while it is still on c3.
+bxc3|Keep both bishops and use the recapturing pawn to reinforce d4.
+`, { 7: "Nimzo-Indian Defense → Kasparov Variation" })
+  ]),
+  family("english-opening", "English Opening", english, { 1: "English Opening" }, [
+    line("english-symmetrical", "Symmetrical English", english, `
+c5|Mirror White’s flank move and control d4.
+Nc3|Add control of d5 and develop the knight.
+Nc6|Add control of d4 and develop Black’s knight.
+g3|Prepare to bring the bishop to g2.
+g6|Prepare the matching fianchetto on g7.
+Bg2|Develop along the long diagonal behind the c3 knight.
+Bg7|Develop along the long diagonal behind the c6 knight.
+Nf3|Develop and clear g1 for castling.
+Nf6|Develop and clear g8 for castling.
+O-O|Secure White’s king behind the fianchetto.
+O-O|Secure Black’s king and maintain the symmetry.
+d4|Break the symmetry and challenge the c5 pawn.
+cxd4|Exchange the c-pawn for White’s d-pawn.
+Nxd4|Recover the pawn and centralize the knight.
+`, { 2: "English Opening → Symmetrical English" }),
+    line("english-four-knights", "Reversed Sicilian, Four Knights Variation", reversedSicilian, `
+Nf3|Develop and attack e5.
+Nc6|Defend e5 and complete the four-knight setup.
+g3|Prepare to develop the bishop on g2.
+Bb4|Attack Nc3 and prepare to castle.
+Bg2|Develop the bishop and clear f1.
+O-O|Secure Black’s king.
+O-O|Secure White’s king before the center opens.
+e4|Advance with an attack on the knight at f3.
+Ng5|Save the knight and attack the e4 pawn.
+Bxc3|Trade the bishop for the queenside knight.
+bxc3|Keep both bishops and open the b-file for a rook.
+Re8|Support the e4 pawn from behind.
+`, { 2: "English Opening → Reversed Sicilian", 6: "Reversed Sicilian → Four Knights Variation" }),
+    line("english-bremen", "Reversed Sicilian, Bremen System", reversedSicilian, `
+g3|Prepare a fianchetto before committing the g1 knight.
+d5|Open the center while White is developing.
+cxd5|Exchange the flank pawn for Black’s central pawn.
+Nxd5|Recover the pawn with an active knight.
+Bg2|Develop along the long diagonal toward d5.
+Nb6|Preserve the knight and keep control of c4 and d5.
+Nf3|Develop and attack the pawn on e5.
+Nc6|Defend e5 and develop the queenside knight.
+O-O|Secure White’s king.
+Be7|Develop and clear f8 for castling.
+d3|Support e4 and open the c1 bishop’s diagonal.
+O-O|Secure Black’s king.
+`, { 2: "English Opening → Reversed Sicilian", 5: "Reversed Sicilian → Bremen System" }),
+    line("english-anglo-indian", "Anglo-Indian Defense, King’s Indian setup", english, `
+Nf6|Develop and control e4 without committing a central pawn.
+Nc3|Develop and add control of d5.
+g6|Prepare the kingside fianchetto.
+g3|Prepare White’s own bishop development on g2.
+Bg7|Develop on the long diagonal and clear f8.
+Bg2|Place the bishop on the long diagonal and clear f1.
+O-O|Secure Black’s king behind the fianchetto.
+Nf3|Develop and clear g1.
+d6|Prepare …e5 with pawn support.
+O-O|Secure White’s king.
+e5|Claim central space and control d4.
+d3|Open the c1 bishop’s diagonal and support a future e4.
+Nc6|Develop and add pressure on d4.
+Rb1|Prepare b4 by putting the rook behind the b-pawn.
+a5|Control b4 and slow White’s queenside expansion.
+`, { 2: "English Opening → Anglo-Indian Defense", 10: "Anglo-Indian Defense → King’s Indian setup" })
   ])
 ];
 
@@ -332,7 +645,7 @@ export const openingLines = openingFamilies.flatMap(group =>
   group.lines.map(lesson => ({ ...lesson, family: group.id })));
 
 export const openingDecisions = new Map([
-  ["e4", "…e5 contests d4 directly. …c5 contests d4 from the flank. …e6 prepares to challenge e4 with …d5."],
+  ["e4", "…e5 contests d4 directly. …c5 contests d4 from the flank. …e6 and …c6 each prepare …d5, with different routes for Black’s bishop."],
   ["e4 e5 Nf3 Nc6", "Bc4 attacks f7 and enters the Italian. Bb5 pressures the defender of e5 and enters the Ruy Lopez."],
   ["e4 e5 Nf3 Nc6 Bc4", "…Bc5 attacks f2. …Nf6 attacks e4 and gives White the option of Ng5."],
   ["e4 e5 Nf3 Nc6 Bc4 Bc5", "d3 supports e4 before the center opens. c3 prepares d4 right away. b4 offers a pawn to gain time."],
@@ -343,7 +656,15 @@ export const openingDecisions = new Map([
   ["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3", "…a6 controls b5. …g6 makes room for the bishop on g7. …Nc6 immediately attacks Nd4."],
   ["e4 e6 d4 d5", "e5 locks the center. exd5 opens it after the recapture. Nd2 leaves the c-pawn free. Nc3 develops and allows the Winawer pin."],
   ["d4 d5 c4", "…e6 supports d5 with the e-pawn. …dxc4 takes the offered pawn. …c6 supports d5 and leaves the c8 bishop’s route open."],
-  ["d4 d5 c4 e6 Nc3 Nf6", "Bg5 pins the knight and can lead to the Orthodox setup. cxd5 starts the Exchange Variation."]
+  ["d4 d5 c4 e6 Nc3 Nf6", "Bg5 pins the knight and can lead to the Orthodox setup. cxd5 starts the Exchange Variation."],
+  ["e4 c6 d4 d5", "e5 gains space, Nc3 develops, and exd5 opens the e-file for White after …cxd5."],
+  ["e4 c6 d4 d5 exd5 cxd5", "Bd3 develops first in the Exchange. c4 immediately challenges d5 in the Panov."],
+  ["d4 d5", "c4 offers the Queen’s Gambit. Bf4 develops the London bishop immediately. Nf3 keeps the setup flexible."],
+  ["d4 Nf6 c4 g6", "Nc3 supports a broad pawn center with e4. Nf3 keeps the option of a kingside fianchetto with g3."],
+  ["d4 Nf6 c4 g6 Nc3 Bg7 e4 d6", "Nf3 develops in the Classical. f3 supports e4 in the Sämisch. f4 builds the Four Pawns Attack."],
+  ["d4 Nf6 c4 e6 Nc3 Bb4", "e3 supports d4, Qc2 prepares a queen recapture on c3, a3 challenges the bishop, and Nf3 develops."],
+  ["c4", "…c5 mirrors White’s flank move, …e5 claims space in the center, and …Nf6 develops first."],
+  ["c4 e5 Nc3 Nf6", "Nf3 attacks e5 and can lead to the Four Knights. g3 prepares a fianchetto in the Bremen System."]
 ]);
 
 const pieceNames = { P: "pawn", N: "knight", B: "bishop", R: "rook", Q: "queen", K: "king" };

@@ -7,8 +7,8 @@ import { buildOpeningTree, moveKey, openingFamilies } from "../tabs/opening-less
 const runtime = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
 const tools = { run: (operation, data) => runtime(operation, 0, 1, data) };
 const { lines, positions } = await buildOpeningTree(tools);
-assert.equal(openingFamilies.length, 5);
-assert.equal(lines.size, 25);
+assert.equal(openingFamilies.length, 10);
+assert.equal(lines.size, 50);
 for (const line of lines.values()) {
   assert.equal(line.frames.length, line.edges.length + 1);
   assert(line.jump < line.edges.length);
@@ -24,6 +24,12 @@ for (const line of lines.values()) {
 }
 assert.deepEqual(openingBook, new Map([...positions].filter(([, node]) => node.edges.size)
   .map(([key, node]) => [key, [...node.edges.keys()].sort()])));
+for (const family of openingFamilies.slice(5)) {
+  assert.equal(family.lines.length, 5);
+  for (const lesson of family.lines) {
+    assert.deepEqual(lines.get(lesson.id).edges.map(edge => edge.san), lesson.edges.map(edge => edge.san));
+  }
+}
 const at = (id, ply) => positions.get(lines.get(id).frames[ply].key);
 assert.deepEqual([...at("italian-main", 4).edges.values()].map(edge => edge.san).sort(), ["Bb5", "Bc4"]);
 assert.equal(at("knight-attack", 6).recognition.label, "Italian Game → Two Knights Defense");
@@ -52,4 +58,4 @@ const epBoard = { a1: "wK", h8: "bK", e5: "wP", d5: "bP" };
 const withEp = await tools.run("courseLesson", { opening: true, board: epBoard, ep: "d6" });
 const withoutEp = await tools.run("courseLesson", { opening: true, board: epBoard });
 assert.notEqual(withEp.frames[0].key, withoutEp.frames[0].key);
-console.log("Five main lessons, all 20 variations, every recognition point, shared branches, and a transposition passed.");
+console.log("Ten main lessons, all 40 variations, every recognition point, shared branches, and a transposition passed.");
