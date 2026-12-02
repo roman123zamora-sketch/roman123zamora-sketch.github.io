@@ -61,6 +61,7 @@
 }
 
 * { box-sizing: border-box; }
+[hidden]:not([hidden="until-found"]) { display: none !important; }
 html { scrollbar-gutter: stable; }
 body {
   margin: 0;

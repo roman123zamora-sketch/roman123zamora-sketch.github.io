@@ -93,10 +93,10 @@ export default function rankings(content) {
       <button type="submit">Search</button><button type="button" data-clear>Clear</button></form>
     <p class="rank-status" role="status"></p>
     <div class="ranking-table" role="region" aria-label="Leaderboard" tabindex="0">
-      <table><thead><tr>${["Place #","Player","Elo","Wins","Draws","Losses"].map(label =>
+      <table><thead><tr><th scope="col" aria-label="Place">#</th>${["Player","Elo","Wins","Draws","Losses"].map(label =>
         `<th scope="col">${label}</th>`).join("")}</tr></thead><tbody></tbody></table>
     </div>
-    <div class="rank-pages" aria-label="Rankings pages">
+    <div class="rank-pages" aria-label="Rankings pages" hidden>
       <button data-jump="-10" aria-label="Back ten pages">«</button>
       <button data-jump="-1" aria-label="Previous page">←</button>
       <output aria-live="polite"></output>
@@ -106,7 +106,8 @@ export default function rankings(content) {
   const form = panel.querySelector("form");
   const table = panel.querySelector("tbody");
   const status = panel.querySelector(".rank-status");
-  const buttons = [...panel.querySelectorAll("[data-jump]")];
+  const pages = panel.querySelector(".rank-pages");
+  const buttons = [...pages.querySelectorAll("[data-jump]")];
 
   async function load() {
     const id = ++generation;
@@ -123,14 +124,17 @@ export default function rankings(content) {
       if (id !== generation) return;
       view.page = result.page;
       view.pages = result.pages;
-      panel.querySelector("output").textContent = `Page ${result.page} of ${result.pages}`;
+      pages.hidden = result.pages <= 1;
+      pages.querySelector("output").textContent = `Page ${result.page} of ${result.pages}`;
       for (const button of buttons) button.disabled = Number(button.dataset.jump) < 0 ? view.page === 1 : view.page === view.pages;
       for (const player of result.rows) {
         const row = table.insertRow();
         row.insertCell().textContent = player.place;
         const link = document.createElement("a");
         link.href = "#rankings/" + player.id;
-        link.append(avatar(player.username, player.id), document.createTextNode(player.username));
+        const name = document.createElement("span");
+        name.textContent = player.username;
+        link.append(avatar(player.username, player.id), name);
         row.insertCell().append(link);
         row.insertCell().textContent = player.rating;
         const games = player.wins + player.draws + player.losses;
@@ -147,7 +151,9 @@ export default function rankings(content) {
       }
       status.textContent = result.rows.length ? "" : view.query ? "No ranked players match this username. Clear search to browse." : "No ranked players in this category yet.";
     } catch (error) {
-      if (id === generation) status.textContent = error.message;
+      if (id !== generation) return;
+      pages.hidden = true;
+      status.textContent = error.message;
     }
   }
 

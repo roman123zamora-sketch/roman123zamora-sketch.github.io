@@ -23,6 +23,7 @@
 .player-avatar { display: inline-grid; place-items: center; inline-size: 2rem; block-size: 2rem; flex: none; border-radius: .45rem;
   background: hsl(var(--avatar-hue, 212) 32% 32%); color: white; font-size: .7rem; font-weight: 750; }
 .player-avatar img { width: 100%; }
+.rankings { max-inline-size: 68rem; }
 .rankings h1 { margin-bottom: .8rem; }
 .ranking-categories, .rank-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
 .rank-search { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem; margin-block: 1rem .65rem; }
@@ -63,6 +64,13 @@
 }
 .ranking-table:has(tbody:empty) { display: none; }
 @media (max-width: 35rem) {
+  .rank-search label { flex-basis: 100%; max-inline-size: none; }
+  .ranking-table table { min-width: 0; font-size: .78rem; }
+  .ranking-table th, .ranking-table td { padding: .42rem .28rem; }
+  .ranking-table td:nth-child(n+4) { min-width: 0; }
+  .ranking-table a { display: flex; gap: .3rem; white-space: normal; }
+  .ranking-table a > span:last-child { overflow-wrap: anywhere; }
+  .ranking-table .player-avatar { inline-size: 1.35rem; block-size: 1.35rem; font-size: .58rem; }
   .rank-pages { display: grid; grid-template-columns: repeat(2, 2.5rem) minmax(0, 1fr) repeat(2, 2.5rem); gap: .25rem; }
   .rank-pages button { padding-inline: .2rem; }
   .rank-pages output { min-inline-size: 0; font-size: .76rem; }
