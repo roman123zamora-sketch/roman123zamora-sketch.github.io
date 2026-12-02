@@ -83,7 +83,8 @@ export function createEvaluationBar(element) {
   return {
     update(match, review, onChange, history = null, { outcome, projected = false } = {}) {
       const state = history ? history.state : review?.positions[review.ply] ?? match?.state;
-      const eligible = Boolean(match?.variant === "chess" && (review || hasLiveCoaching(match)));
+      const eligible = Boolean(match?.variant === "chess" && !match.guidedChallenge?.hidden &&
+        (review || hasLiveCoaching(match) || match.mode === "guidedOnline"));
       element.hidden = !eligible;
       if (!eligible) {
         cancel();

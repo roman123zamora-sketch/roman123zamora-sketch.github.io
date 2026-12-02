@@ -323,3 +323,8 @@
   .practice-exercise { grid-template-columns: minmax(0, 1fr); }
   .practice-exercise .board-slot { grid-row: 2; }
 }
+
+.guided-request-panel { display: grid; gap: .55rem; margin-block: .65rem; padding: .75rem; border: 1px solid var(--stroke); border-radius: var(--radius); }
+.guided-request-panel p { margin: 0; }
+.guided-request-panel p:empty { display: none; }
+.practice-challenge { margin-block-start: .8rem; }

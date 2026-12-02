@@ -249,6 +249,7 @@ function exerciseBoard(content, exercise, source) {
 
 export default function practice(content) {
   const [, id, source] = location.hash.slice(1).split("/");
+  if (id === "challenge") return renderMatch(content, { title: "Guided Challenge", fourPlayer: false, guidedChallenge: true });
   if (id === "guided") return renderMatch(content, { title: "Guided Practice", fourPlayer: false, guided: true });
   const synced = syncPractice({ pull: true });
   if (id) {
@@ -270,6 +271,10 @@ export default function practice(content) {
     <section class="inset practice-guided">
       <div><h2>Guided bot game</h2><p>Play untimed with move feedback, an evaluation bar, and optional retries.</p></div>
       <a class="practice-cta" href="#practice/guided"></a>
+    </section>
+    <section class="inset practice-guided practice-challenge">
+      <div><h2>Guided Challenge</h2><p>Invite a friend to an untimed game with an evaluation bar and move grades.</p></div>
+      <a class="practice-cta" href="#practice/challenge">${session.match?.mode === "guidedOnline" && !session.result ? "Return to challenge" : "Invite a friend"}</a>
     </section>
     <section class="practice-retries" aria-labelledby="retry-heading"><h2 id="retry-heading">Retry a mistake</h2>
       <div class="practice-notice" role="status"></div><div class="practice-list"></div></section></section>`;

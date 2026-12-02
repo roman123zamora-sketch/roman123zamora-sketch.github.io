@@ -27,11 +27,13 @@ const captureOrder = "KQRBNP";
 const botLevels = [...Array.from({ length: 15 }, (_, index) => 200 * (index + 1)), "Max"];
 const preferences = { control: "3 | 0", w: 1000, B: 800, Y: 1000, G: 1200 };
 
-function boardFrame({ board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis }) {
-  return { board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis };
+function boardFrame({ board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis, openingKey }) {
+  return { board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis, openingKey };
 }
 
-export function renderMatch(content, { title, fourPlayer, guided = false }) {
+export function renderMatch(content, { title, fourPlayer, guided = false, guidedChallenge = false }) {
+  const coached = guided || guidedChallenge;
+  const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline";
   const colors = fourPlayer ? ["R", "B", "Y", "G"] : ["w", "b"];
   const variant = fourPlayer ? "four" : "chess";
   let selected;
@@ -79,7 +81,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     <div class="match${fourPlayer ? "" : " standard-board-layout"}">
       <aside class="panel setup">
         <h1>${title}</h1>
-        ${guided ? '<p><a href="#practice">Back to Practice</a></p>' : ""}
+        ${coached ? '<p><a href="#practice">Back to Practice</a></p>' : ""}
         <div class="match-controls"></div>
         <div class="divider"></div>
         <h2>Your ratings</h2>
@@ -102,7 +104,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
           <button type="button" data-action="historyNext" aria-label="Next move">→</button>
         </div>
         <p class="board-status" aria-live="polite"></p>
-        <p class="move-grade-status help" role="status"${guided ? "" : " hidden"}></p>
+        <p class="move-grade-status help" role="status"${coached ? "" : " hidden"}></p>
         <div class="action-row premove-controls" hidden>
           <button type="button" data-premove-control data-action="undoPremove">Undo last premove</button>
           <button type="button" data-premove-control data-action="clearPremoves">Clear premoves</button>
@@ -218,7 +220,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     else {
       gradeStatus.hidden = false;
       gradeStatus.textContent = `${sides[result.color]} · ${result.name}`;
-      if (historyPly === null && hasLiveCoaching(match()) && (match()?.state.terminal || session.result)) {
+      if (historyPly === null && coaching(match()) && (match()?.state.terminal || session.result)) {
         resultGrade.textContent = "Final move · " + result.name;
         resultGrade.hidden = false;
       }
@@ -229,8 +231,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     output.hidden = false;
     output.textContent = "Move grade unavailable.";
   });
-  const match = () => session.match?.variant === variant && hasLiveCoaching(session.match) === guided ? session.match : null;
-  const lobby = () => !guided && session.invite?.variant === variant ? session.invite : null;
+  const match = () => session.match?.variant === variant &&
+    (session.match.mode === "guidedOnline") === guidedChallenge &&
+    hasLiveCoaching(session.match) === guided ? session.match : null;
+  const lobby = () => !guided && session.invite?.variant === variant && Boolean(session.invite.guided) === guidedChallenge ? session.invite : null;
   const result = () => match()?.matchId === session.result?.matchId ? session.result : null;
   const currentTargets = () => {
     if (!targetsReady()) return [];
@@ -488,7 +492,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     const browsing = review || historyPly !== null;
     const preview = guided && pacingDelay() ? { board: match()?.state.board } : plannedBoard();
     // A guided move and its engine grade enter the board together.
-    const submitted = guided ? null : session.submittedMove;
+    const submitted = coached ? null : session.submittedMove;
     if (submitted && match() && !browsing && !premoveInFlight) {
       const actual = match().state.board;
       const move = submitted.special?.startsWith("castle")
@@ -517,7 +521,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       selected: browsing ? undefined : selected, targets: !browsing && selected ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
       grade: !submitted && (!preview.destinations || browsing ||
-        (guided && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
+        (coached && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
       select: active() && !browsing ? select : undefined, marks: browsing ? undefined : marks,
@@ -558,7 +562,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
 
   function classifyPosition(positions, ply, sound = false) {
     grade = undefined;
-    gradeStatus.hidden = !guided;
+    gradeStatus.hidden = !coached;
     gradeStatus.textContent = "";
     resultGrade.hidden = true;
     const data = match();
@@ -794,7 +798,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       const latest = history.length;
       const next = Math.max(0, Math.min(latest, ply));
       const current = historyPly ?? latest;
-      const gradeHistory = !fourPlayer && (hasLiveCoaching(data) || Boolean(result()));
+      const gradeHistory = !fourPlayer && (coaching(data) || Boolean(result()));
       if (sound && current !== next && (!gradeHistory || next === 0)) playManualStepSound(history[next - 1], next < current);
       if (gradeHistory) classifyPosition([], 0);
       if (next === latest) {
@@ -843,7 +847,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     const data = match();
     const waiting = lobby();
     const otherMatch = (session.match && !data && !session.result) || (session.invite && !waiting);
-    quickPlay.hidden = !!(setup || otherMatch || active() || result() || session.invite || creatingInvite || queued || session.queue);
+    quickPlay.hidden = !!(guidedChallenge || setup || otherMatch || active() || result() || session.invite || creatingInvite || queued || session.queue);
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
@@ -875,18 +879,25 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
           <button type="button" data-action="copyInvite">Copy link</button>
         </div>
         <p class="help invite-feedback" role="status">Share this link to invite ${waiting.needed - 1 === 1 ? "a friend" : "three friends"}.
-          Clocks start when everyone joins.</p>
+          ${guidedChallenge ? "The game starts when both players join." : "Clocks start when everyone joins."}</p>
         <button type="button" data-action="leaveInvite"${leavingInvite ? " disabled" : ""}>${waiting.host ? "Close challenge" : "Leave challenge"}</button>`;
       const url = new URL(location.href);
       url.searchParams.set("invite", waiting.code);
-      url.hash = fourPlayer ? "4-player-chess" : "chess";
+      url.hash = guidedChallenge ? "practice/challenge" : fourPlayer ? "4-player-chess" : "chess";
       controls.querySelector(".invite-link input").value = url.href;
       content.querySelector(".match-actions").replaceChildren();
       drawRatings();
       return;
     }
-    controls.innerHTML = timeControls + (otherMatch
-      ? hasLiveCoaching(session.match)
+    controls.innerHTML = guidedChallenge ? (otherMatch
+      ? '<p class="help">Finish your current match or challenge first.</p>'
+      : active() ? '<button type="button" data-action="leave">Leave match</button>'
+      : `<p class="help">Play an untimed, unranked game with a friend. Each player gets three requests per match.</p>
+        <button type="button" class="primary" data-action="createInvite"${creatingInvite ? " disabled" : ""}>Create challenge link</button>`)
+      : timeControls + (otherMatch
+      ? session.match?.mode === "guidedOnline"
+        ? '<p class="help"><a href="#practice/challenge">Return to Guided Challenge</a>.</p>'
+        : hasLiveCoaching(session.match)
         ? '<p class="help">A guided game is open. <a href="#practice/guided">Return to Guided Practice</a>.</p>'
         : '<p class="help">A match or challenge is open in another chess tab.</p>'
       : active()
@@ -915,17 +926,39 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
     }
     const actions = content.querySelector(".match-actions");
     const bot = /bot/i.test(data?.mode ?? "");
-    const abort = !bot && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
+    const abort = !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
     const onlineFinished = ["online", "fourOnline"].includes(data?.mode);
-    actions.innerHTML = result() ? `<button data-action="rematch">Rematch</button>
+    actions.innerHTML = result() ? `${guidedChallenge ? "" : '<button data-action="rematch">Rematch</button>'}
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
       ${review ? "" : '<button data-action="review">Review</button>'}` :
-      active() ? `${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
+      active() ? `${guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
         <button data-action="reset"${resetting ? ' disabled aria-busy="true"' : ""}>${resetting ? "Resetting…" : "Reset game"}</button>` : ""}
         ${data.state.turn === data.side && data.state.claimReason ? '<button data-action="claim">Claim draw</button>' :
           data.state.turn === data.side && data.state.mayClaimWithMove ? `<button data-action="claimMove" aria-pressed="${claiming}">${claiming ? "Cancel draw claim" : "Claim with move"}</button>` : ""}
         <button data-action="${abort ? "abort" : "resign"}">${abort ? "Abort" : "Resign"}</button>` : "";
     drawRatings();
+  }
+
+  function challengeControls(data) {
+    const { request, remaining, hidden, notice } = data.guidedChallenge;
+    const labels = { undo: "take back the last move", reset: "restart the game", hide: "hide the evaluation bar" };
+    const pending = request?.from === data.side;
+    const requestText = request ? pending ? `Waiting for your opponent to respond to your request to ${labels[request.kind]}.`
+      : `Your opponent wants to ${labels[request.kind]}.` : notice ?? "";
+    const locked = request || remaining === 0;
+    const moved = Object.values(data.state.history).length;
+    return `<div class="guided-request-panel">
+      <p class="help">${remaining} of 3 requests left</p>
+      <div class="action-row">
+        <button data-action="guidedRequest" data-request="undo"${locked || !moved ? " disabled" : ""}>Request takeback</button>
+        <button data-action="guidedRequest" data-request="reset"${locked || !moved ? " disabled" : ""}>Request restart</button>
+        <button data-action="guidedRequest" data-request="hide"${locked || hidden ? " disabled" : ""}>Request to hide eval bar</button>
+      </div>
+      <p class="help" role="status">${requestText}</p>
+      ${request && !pending ? `<div class="action-row">
+        <button class="primary" data-action="guidedAccept">${({undo:"Accept takeback",reset:"Restart game",hide:"Hide eval bar"})[request.kind]}</button>
+        <button data-action="guidedDecline">Decline</button></div>` : ""}
+    </div>`;
   }
 
   function drawRatings() {
@@ -1014,10 +1047,18 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
         action(fourPlayer ? "queueFour" : "queue", control());
         drawControls();
         break;
+      case "guidedRequest":
+        action("guidedRequest", { matchId: match()?.matchId, revision: match()?.revision, request: button.dataset.request });
+        break;
+      case "guidedAccept":
+      case "guidedDecline":
+        action("guidedResponse", { matchId: match()?.matchId, requestId: match()?.guidedChallenge?.request?.id,
+          accept: button.dataset.action === "guidedAccept" });
+        break;
       case "createInvite":
         if (creatingInvite || session.invite || active()) break;
         creatingInvite = true;
-        action("createInvite", { ...control(), four: fourPlayer });
+        action("createInvite", { ...control(), four: fourPlayer, guided: guidedChallenge });
         drawControls();
         break;
       case "copyInvite": {
@@ -1138,11 +1179,14 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
       const wasBrowsing = historyPly !== null;
       if (newMatch || moveCount !== lastMoveCount || data?.state.terminal) returnToLive();
       if (newMatch) historyFrames = [];
-      else if (moveCount < lastMoveCount) historyFrames.length = moveCount + 1;
+      else if (moveCount < lastMoveCount) {
+        historyFrames.length = moveCount + 1;
+        if (guidedChallenge) clearPremoves();
+      }
       if (data) historyFrames[moveCount] = boardFrame(data.state);
       scheduleGuidedTurn();
       if (!review && wasBrowsing) classifyPosition([], 0);
-      if (!review && hasLiveCoaching(data) && moveCount !== lastMoveCount) {
+      if (!review && coaching(data) && moveCount !== lastMoveCount) {
         if (lastMove?.gradeAnalysis || (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis)) {
           classifyPosition(historyFrames, moveCount, !newMatch && moveCount > lastMoveCount);
         } else if (!newMatch && moveCount > 0) {
@@ -1246,7 +1290,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false }) {
   drawHistory();
   drawStatus();
   drawResult();
-  if (guided && lastMoveCount && match()) void goToHistory(lastMoveCount, { sound: false });
+  if (coached && lastMoveCount && match()) void goToHistory(lastMoveCount, { sound: false });
   return () => {
     retryRevision = undefined;
     retryDialog.close();

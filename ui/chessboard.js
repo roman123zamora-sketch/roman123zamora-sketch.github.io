@@ -149,7 +149,9 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
       if (grade && moveBadges[grade]) {
         const [symbol, color] = moveBadges[grade];
         const badge = marker("classification-marker", symbol);
-        if (grade === "Best Move" || grade === "Excellent") {
+        if (grade === "Book Move") {
+          badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M8 4C6 2.5 3.8 2.5 1.5 3v9c2.4-.5 4.5-.4 6.5 1 2-1.4 4.1-1.5 6.5-1V3C12.2 2.5 10 2.5 8 4zm0 0v9"/></svg>';
+        } else if (grade === "Best Move" || grade === "Excellent") {
           const path = grade === "Best Move"
             ? "M4 1h8v2h3v2c0 2-1.5 3.5-4 4.1a5 5 0 0 1-2 1.4V13h3v2H4v-2h3v-2.5a5 5 0 0 1-2-1.4C2.5 8.5 1 7 1 5V3h3zm0 4H3c0 1 .5 1.7 1.3 2.1zM12 5l-.3 2.1C12.5 6.7 13 6 13 5z"
             : "M1 7h3v8H1zm5 8V7l3-5c1.5-1 2.5 0 2 2l-.5 2H14c1 0 1.2 1 1 2l-1.3 5.5c-.2.9-.8 1.5-1.7 1.5z";

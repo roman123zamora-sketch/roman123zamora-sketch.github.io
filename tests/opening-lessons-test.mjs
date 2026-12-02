@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRuntime } from "../game/luau-runtime.js";
+import { openingBook } from "../game/opening-book.js";
 import { buildOpeningTree, moveKey, openingFamilies } from "../tabs/opening-lessons.js";
 
 const runtime = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
@@ -21,6 +22,8 @@ for (const line of lines.values()) {
     assert.equal(positions.get(line.frames[ply].key).recognition.label, label);
   }
 }
+assert.deepEqual(openingBook, new Map([...positions].filter(([, node]) => node.edges.size)
+  .map(([key, node]) => [key, [...node.edges.keys()].sort()])));
 const at = (id, ply) => positions.get(lines.get(id).frames[ply].key);
 assert.deepEqual([...at("italian-main", 4).edges.values()].map(edge => edge.san).sort(), ["Bb5", "Bc4"]);
 assert.equal(at("knight-attack", 6).recognition.label, "Italian Game → Two Knights Defense");

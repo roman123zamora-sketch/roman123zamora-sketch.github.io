@@ -101,3 +101,8 @@
 .opening-continue:not(:has(> button:not([hidden]))) { display: none; }
 .learn-position .square.opening-immediate { outline: 2px solid #188378; outline-offset: -4px; }
 .learn-position .square.opening-plan { outline: 2px dashed #795514; outline-offset: -4px; }
+
+.opening-explanation h2, .opening-choices h2 { margin-block-end: .3rem; }
+.opening-explanation .learn-feedback { margin: 0; }
+.opening-choices { border-block-start: 1px solid var(--stroke); padding-block-start: .65rem; }
+.opening-choices p { margin: 0; }

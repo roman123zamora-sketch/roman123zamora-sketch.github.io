@@ -132,11 +132,15 @@ subscribe((kind, match) => {
   if (kind === "result") reviewBotGame(session.match, match);
   if (kind === "state" && !match.state.terminal) reviewBotGame(match);
   if (kind === "inviteRoom") {
-    const page = match.variant === "four" ? "#4-player-chess" : "#chess";
+    const page = match.guided ? "#practice/challenge" : match.variant === "four" ? "#4-player-chess" : "#chess";
     if ((location.hash || "#chess") !== page) location.hash = page;
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
+  if (match.mode === "guidedOnline") {
+    if (location.hash !== "#practice/challenge") location.hash = "#practice/challenge";
+    return;
+  }
   if (match.botMode === "guided" && match.variant === "chess") {
     if (!location.hash.startsWith("#practice")) location.hash = "#practice/guided";
     return;

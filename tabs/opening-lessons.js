@@ -27,7 +27,7 @@ Nf3|Develop and prepare d4.
 d6|Control e5 and open the c8 bishop’s diagonal.
 d4|Challenge the c5 pawn and open the center.
 cxd4|Exchange the c-pawn for White’s d-pawn.
-Nxd4|Recapture and centralize the knight.
+Nxd4|Take back with the knight, putting it in the center.
 Nf6|Develop with an attack on e4.
 Nc3|Develop the b1 knight and defend e4.
 `)];
@@ -44,7 +44,7 @@ c4|Challenge d5 and offer the c-pawn.
 const declined = [...queensGambit, ...notes(`e6|Support d5. The c8 bishop will need another route out.`)];
 const declinedKnights = [...declined, ...notes(`
 Nc3|Add pressure to d5.
-Nf6|Develop and reinforce d5.
+Nf6|Bring out the knight and give the d5 pawn another defender.
 `)];
 
 function family(id, title, main, recognition, lines) {
@@ -136,11 +136,11 @@ Bxc6|Trade the bishop for the knight.
 dxc6|Open the d-file and accept doubled c-pawns.
 dxe5|Recover a pawn and attack Nd6.
 Nf5|Save the attacked knight.
-Qxd8+|Use the open d-file to trade queens with check.
+Qxd8+|Take the queen along the clear d-file. Black must answer the check.
 Kxd8|Recapture with the king. Black loses castling rights and reaches the Berlin Endgame.
 `, { 6: "Ruy Lopez → Berlin Defense", 16: "Berlin Defense → Berlin Endgame" }),
     line("spanish-exchange", "Ruy Lopez, Exchange Variation", morphy, `
-Bxc6|Trade the bishop for the e5 defender.
+Bxc6|Take the knight that protects Black’s e5 pawn.
 dxc6|Keep both bishops and accept doubled c-pawns.
 O-O|Secure White’s king on g1.
 f6|Give e5 pawn support and vacate f7.
@@ -175,11 +175,11 @@ g4|Prepare g5 against Nf6.
 b5|Prepare …b4 against Nc3 near White’s king. Both sides are racing on opposite wings.
 `, { 9: "Open Sicilian", 10: "Sicilian Defense → Najdorf", 11: "Najdorf → English Attack" }),
     line("dragon", "Dragon, Yugoslav Attack", openSicilian, `
-g6|Vacate g7 for the bishop and commit to a kingside fianchetto.
+g6|Make room on g7 so the bishop can develop there.
 Be3|Free c1 for castling.
 Bg7|Develop onto the long diagonal, currently blocked by Black’s Nf6.
 f3|Reinforce e4 and control g4.
-O-O|Castle behind the fianchetto.
+O-O|Castle behind the bishop on g7.
 Qd2|Clear d1 and prepare Bh6 to challenge Bg7.
 Nc6|Develop and attack Nd4.
 Bc4|Put pressure on f7 and control d5.
@@ -188,7 +188,7 @@ O-O-O|Move White’s king to the queenside.
 Rc8|Use the half-open c-file to pressure the queenside. The Najdorf sample uses …b5–b4 instead.
 `, { 10: "Sicilian Defense → Dragon", 15: "Dragon → Yugoslav Attack" }),
     line("richter-rauzer", "Classical Sicilian, Richter–Rauzer Attack", openSicilian, `
-Nc6|Develop and add pressure to Nd4.
+Nc6|Bring out the b8 knight and attack White’s knight on d4.
 Bg5|Attack Nf6 and enter the Richter–Rauzer Attack.
 e6|Control d5 and open the f8 bishop’s diagonal.
 Qd2|Clear d1 for queenside castling.
@@ -257,7 +257,7 @@ Bxc3+|Take the knight with check.
 bxc3|Recapture, keeping both bishops and accepting doubled c-pawns.
 Ne7|Develop the g8 knight while avoiding f6, which White controls.
 Qg4|Attack g7.
-Qc7|Line up against c3 and seek queenside counterplay for the kingside pawns.
+Qc7|Aim the queen toward c3. Black can attack on that side if White takes the kingside pawns.
 Qxg7|Take the pawn and threaten to win the rook on h8.
 Rg8|Save the rook and attack the queen.
 Qxh7|Move the queen away while taking another pawn.
@@ -267,7 +267,7 @@ cxd4|Capture on d4 and open the queen’s line from c7 to c3.
   family("queens-gambit", "Queen’s Gambit", queensGambit, { 3: "Queen’s Gambit" }, [
     line("orthodox", "Queen’s Gambit Declined, Orthodox Defense", declinedKnights, `
 Bg5|Pin Nf6 to the queen on d8.
-Be7|Interpose the bishop and clear f8 for castling.
+Be7|Put the bishop between the knight and queen, and clear f8 for castling.
 e3|Defend d4 and free the f1 bishop.
 O-O|Secure Black’s king.
 Nf3|Reinforce d4 and control e5.
@@ -306,7 +306,7 @@ e6|Free the f8 bishop and prepare central counterplay.
 Bxc4|Recover the pawn while developing.
 c5|Challenge d4 with the c-pawn.
 O-O|Secure White’s king.
-a6|Prepare …b5 to gain space while attacking Bc4.
+a6|Make it easier to play …b5 next, which would push the bishop off c4.
 Qe2|Support a future e4 and move the queen off the d-file.
 b5|Attack Bc4 and open b7 for the light-squared bishop.
 Bb3|Retreat and keep the diagonal toward f7.
@@ -318,7 +318,7 @@ Nf6|Support d5 and control e4.
 Nc3|Add pressure to d5.
 dxc4|Take on c4 with the d-pawn.
 a4|Control b5 so Black has a harder time holding c4 with …b5.
-Bf5|Develop outside the pawn chain and control e4. This is the Czech setup.
+Bf5|Get the bishop out before playing …e6. From f5 it controls e4.
 e3|Free the f1 bishop to recover on c4.
 e6|Free the f8 bishop and defend Bf5.
 Bxc4|Recover the pawn with development.
@@ -340,7 +340,7 @@ export const openingDecisions = new Map([
   ["e4 e5 Nf3 Nc6 Bb5 a6", "Bxc6 removes the defender of e5. Ba4 keeps the bishop and maintains pressure on Nc6."],
   ["e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6 O-O", "…Be7 prepares castling in the Closed Variation. …Nxe4 takes the pawn in the Open Variation."],
   ["e4 c5", "Nf3 prepares the Open Sicilian with d4. c3 prepares d4 with pawn support in the Alapin."],
-  ["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3", "…a6 controls b5. …g6 prepares a fianchetto. …Nc6 immediately attacks Nd4."],
+  ["e4 c5 Nf3 d6 d4 cxd4 Nxd4 Nf6 Nc3", "…a6 controls b5. …g6 makes room for the bishop on g7. …Nc6 immediately attacks Nd4."],
   ["e4 e6 d4 d5", "e5 locks the center. exd5 opens it after the recapture. Nd2 leaves the c-pawn free. Nc3 develops and allows the Winawer pin."],
   ["d4 d5 c4", "…e6 supports d5 with the e-pawn. …dxc4 takes the offered pawn. …c6 supports d5 and frees the c8 bishop’s diagonal."],
   ["d4 d5 c4 e6 Nc3 Nf6", "Bg5 pins the knight and can lead to the Orthodox setup. cxd5 starts the Exchange Variation."]

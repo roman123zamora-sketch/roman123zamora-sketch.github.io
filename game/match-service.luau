@@ -108,7 +108,8 @@ end
 local function pair(m,recipient,terminal)
  if not recipient then m.revision=(m.revision or 0)+1 end
  local state=publicState(m); local players,ratings=matchPlayersPayload(m)
- if m.mode=="bot" and m.botMode=="guided" then
+ if m.botMode=="guided" or m.mode=="guidedOnline" then
+  state.openingKey=Chess.positionKey(m.state)
   state.analysis={castling=m.state.castling,ep=m.state.ep,positions=m.state.positions}
  end
  state.terminal=terminal or state.status=="checkmate" or state.status=="stalemate" or state.status=="draw"
@@ -127,7 +128,7 @@ local function pair(m,recipient,terminal)
   end
  end
  for _,p in ipairs(recipient and {recipient} or m.players) do
-  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,offerRetries=m.offerRetries,retry=m.retry,guidedReadyAt=m.guidedReadyAt,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
+  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,offerRetries=m.offerRetries,retry=m.retry,guidedReadyAt=m.guidedReadyAt,variant=fourMode(m) and "four" or "chess",level=m.botRating,botRatings=m.botRatings,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],fourStates=fourStates,legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
  end
  return state
 end
@@ -266,6 +267,7 @@ local function newMatch(players,mode,setting,botMode,offerRetries,restored)
   for i,p in ipairs(players) do sides[p.UserId]=colors[i] end
  end
  local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,offerRetries=offerRetries,sides=sides,resultsSent={},state=(mode=="fourBot" or mode=="fourOnline") and Four.initial() or Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=setting,botRatings={},abortedSides={}}
+ if mode=="guidedOnline" then m.guidedRequests={} end
  if mode=="online" or mode=="fourOnline" then
   local control=timeControl(setting)
   control.private=type(setting)=="table" and setting.private==true
@@ -289,7 +291,7 @@ local function showInvite(room, recipient)
  for _,member in ipairs(room.players) do
   if not recipient or member==recipient then
    send(member,"inviteRoom",{code=room.code,variant=room.mode=="fourOnline" and "four" or "chess",
-    count=#room.players,needed=room.needed,baseSeconds=room.control.baseSeconds,increment=room.control.increment,
+    guided=room.mode=="guidedOnline",count=#room.players,needed=room.needed,baseSeconds=room.control.baseSeconds,increment=room.control.increment,
     host=member==room.players[1]})
   end
  end
@@ -544,9 +546,15 @@ local function requestMove(p,data)
  m.guidedReadyAt=nil
  local before=m.state
  snapshot(m); m.botGeneration+=1; m.state=engine.apply(m.state,chosen)
- if m.botMode=="guided" then recordGuidedAnalysis(before,chosen,m.state.history[#m.state.history]) end
+ if m.botMode=="guided" or m.mode=="guidedOnline" then
+  recordGuidedAnalysis(before,chosen,m.state.history[#m.state.history])
+ end
+ if m.guidedRequest and m.guidedRequest.kind~="hide" then
+  m.guidedRequest=nil
+  m.guidedNotice="The position changed before the request was answered."
+ end
  if m.clocks then m.clockSide=m.state.turn end
- if capturedTarget then
+ if capturedTarget and m.mode~="guidedOnline" then
   local profile=getProfile(p)
   profile.allTimeCaptures+=1
   saveProfile(p); send(p,"profile",profileView(p))
@@ -706,7 +714,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   local room
   if kind=="createInvite" then
    if inviteRooms[data.code] then return end
-   room={code=data.code,mode=data.four and "fourOnline" or "online",needed=data.four and 4 or 2,players={},
+   room={code=data.code,mode=data.guided==true and "guidedOnline" or data.four and "fourOnline" or "online",needed=data.guided~=true and data.four and 4 or 2,players={},
     expires=workspace:GetServerTimeNow()+1800,control=timeControl(data)}
    room.control.private=true
    inviteRooms[data.code]=room
@@ -722,6 +730,37 @@ Action.OnServerEvent:Connect(function(p,kind,data)
    closeInvite(room)
    newMatch(room.players,room.mode,room.control)
   else showInvite(room) end
+ elseif kind=="guidedRequest" or kind=="guidedResponse" then
+  local m=matches[playerMatch[p.UserId]]
+  if not m or m.over or m.mode~="guidedOnline" or type(data)~="table" or data.matchId~=m.id then return end
+  local from=m.sides[p.UserId]
+  if kind=="guidedRequest" then
+   local request=data.request
+   if not matchesRequest(m,data) or m.guidedRequest or (m.guidedRequests[p.UserId] or 0)>=3 or
+      not (request=="undo" and #m.snapshots>0 or request=="reset" and #m.snapshots>0 or request=="hide" and not m.evalHidden) then return end
+   m.guidedRequests[p.UserId]=(m.guidedRequests[p.UserId] or 0)+1
+   m.guidedRequest={kind=request,from=from,id=HttpService:GenerateGUID(false)}
+   m.guidedNotice=nil
+  else
+   local request=m.guidedRequest
+   if not request or request.from==from or data.requestId~=request.id then return end
+   m.guidedRequest=nil
+   if data.accept==true then
+    if request.kind=="hide" then
+     m.evalHidden=true
+     m.guidedNotice="Evaluation bar hidden for both players."
+    elseif request.kind=="undo" then
+     m.state=table.remove(m.snapshots)
+     m.guidedNotice="Last move taken back."
+    else
+     m.state=Chess.initial()
+     m.snapshots={}
+     m.guidedNotice="The game restarted."
+    end
+    if request.kind~="hide" then pair(m); return end
+   else m.guidedNotice="Request declined." end
+  end
+  for _,member in ipairs(m.players) do pair(m,member) end
  elseif kind=="leaveInvite" then
   leaveInvite(p)
  elseif kind=="challenge" then
@@ -852,7 +891,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   if not m or (kind=="pageLeave" and (not data or data.matchId~=m.id)) then return end
   local side=m.sides[p.UserId]
   m.noResult=m.noResult or {}; m.noResult[p.UserId]=true
-  if m.mode=="online" then
+  if m.mode=="online" or m.mode=="guidedOnline" then
    if m.over then playerMatch[p.UserId]=nil; return end
    m.resultsSent[p.UserId]=true; playerMatch[p.UserId]=nil
    local winner; for _,other in ipairs(m.players) do if other~=p then winner=m.sides[other.UserId] end end
@@ -971,7 +1010,7 @@ Players.PlayerRemoving:Connect(function(p)
   end
  end
  local id=playerMatch[p.UserId]; local m=id and matches[id]
- if m and not m.over and m.mode=="online" then
+ if m and not m.over and (m.mode=="online" or m.mode=="guidedOnline") then
   local winner; for _,other in ipairs(m.players) do if other~=p then winner=m.sides[other.UserId] end end; finish(m,winner,"Opponent disconnected")
  elseif m and not m.over and m.mode=="fourOnline" then
   local side=m.sides[p.UserId]; m.state.eliminated[side]=true; m.state.eliminationReason[side]="Resignation"; table.insert(m.state.eliminationOrder,side); if m.state.turn==side then m.state.turn=Four.nextColor(side) end; playerMatch[p.UserId]=nil; m.resultsSent[p.UserId]=true; normalizeFour(m); pair(m)

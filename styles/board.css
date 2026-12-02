@@ -337,3 +337,5 @@ button.square.premove-trail:focus-visible {
 .classification-marker small { position: absolute; inset: auto .08em 0 auto; font-size: .55em; }
 
 .move-grade-status { min-block-size: 1.4em; margin-block: .15rem 0; color: var(--ice); text-align: center; }
+
+.square > .classification-marker[data-color="tan"] { background: #d9bb88; color: #302217; }

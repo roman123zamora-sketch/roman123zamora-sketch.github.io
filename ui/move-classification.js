@@ -1,3 +1,4 @@
+import { openingBook } from "../game/opening-book.js";
 import { playSound } from "../game/session.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { reviewClassification, reviewOdds } from "../game/practice.js";
@@ -43,6 +44,10 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
       onGrade(grade, odds);
       if (sound) playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
     }
+    if (openingBook.get(position?.openingKey)?.includes(move.from + move.to + (move.promotion ?? ""))) {
+      present({ grade: { name: "Book Move", square: move.to, color: move.color } });
+      return;
+    }
     const recorded = resultFor(move.gradeAnalysis, opponentMove?.gradeAnalysis);
     if (recorded) { present(recorded); return; }
     if (!position?.analysis) return;
@@ -81,6 +86,8 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
   return { update, close };
 }
 
-export function describeGrade(name, { best, played }) {
+export function describeGrade(name, odds) {
+  if (name === "Book Move") return "Book Move · This move follows an opening line in Learn.";
+  const { best, played } = odds;
   return `${name} · ${Math.round(played.win * 100)}% estimated win chance (${Math.round(best.win * 100)}% with the best move).`;
 }

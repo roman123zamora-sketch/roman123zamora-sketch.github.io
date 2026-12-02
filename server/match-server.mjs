@@ -16,7 +16,7 @@ const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|puzzles\/(?:index|arch
 const actions = new Set([
   "profile", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "fourBot", "queue", "queueFour", "challenge",
   "challengeRespond", "createInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
-  "rematch", "rematchRespond", "rematchCancel"
+  "rematch", "rematchRespond", "rematchCancel", "guidedRequest", "guidedResponse"
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8" };
 const runtime = await createRuntime(path => readFile(resolve(root, "game", path), "utf8"));
@@ -173,7 +173,9 @@ function selectData(kind, data) {
     case "fourBot": return { ratings: { B: rating(input.ratings?.B), Y: rating(input.ratings?.Y), G: rating(input.ratings?.G) } };
     case "deleteHistoryMatch": case "equipBoard": return { id: typeof input.id === "string" ? input.id.slice(0, 48) : undefined };
     case "queue": case "queueFour": return { ...timer, newOpponent: input.newOpponent === true };
-    case "createInvite": return { ...timer, four: input.four === true, code: randomUUID() };
+    case "createInvite": return { ...timer, four: input.four === true, guided: input.guided === true, code: randomUUID() };
+    case "guidedRequest": return { ...context, request: ["undo", "reset", "hide"].includes(input.request) ? input.request : undefined };
+    case "guidedResponse": return { ...context, requestId: typeof input.requestId === "string" ? input.requestId.slice(0, 64) : undefined, accept: input.accept === true };
     case "joinInvite": return {
       code: typeof input.code === "string" && /^[a-f0-9-]{36}$/.test(input.code) ? input.code : ""
     };

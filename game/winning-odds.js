@@ -16,7 +16,7 @@ export function winningOdds(score, { side = "w", rating = 1500, opponent = 1500,
 export const hasLiveCoaching = match => match?.variant === "chess" && match.mode === "bot" && match.botMode === "guided";
 
 export const moveBadges = {
-  Blunder: ["??", "red"], Bad: ["?", "red"], Inaccuracy: ["?!", "yellow"], Good: ["✓", "green"],
+  "Book Move": ["", "tan"], Blunder: ["??", "red"], Bad: ["?", "red"], Inaccuracy: ["?!", "yellow"], Good: ["✓", "green"],
   Excellent: ["👍︎", "green"], "Best Move": ["🏆︎₁", "green"], Brilliant: ["!!", "blue"],
   Great: ["!", "blue"], Miss: ["✕", "red"]
 };

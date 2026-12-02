@@ -296,6 +296,7 @@ return function(op, time, id, first, second)
    local view=engine.public(state)
    view.history=nil
    if variant=="chess" then
+    view.openingKey=engine.positionKey(state)
     view.analysis={castling=state.castling,ep=state.ep,positions=state.positions}
    else
     view.checkedColors={}

@@ -25,8 +25,8 @@ export function openOpening(panel, lesson, progress, save, home, start) {
         <p class="help opening-moves" aria-label="Opening move history"></p>
       </section>
       <section class="learn-practice" aria-label="Opening controls">
-        <p class="learn-feedback" role="status">Loading opening…</p>
-        <p class="help opening-comparison" hidden></p>
+        <div class="opening-explanation"><h2>Why that move?</h2><p class="learn-feedback" role="status">Loading opening…</p></div>
+        <div class="opening-choices" hidden><h2>At this decision</h2><p class="help opening-comparison"></p></div>
         <p class="help opening-cue-note" hidden></p>
         <div class="action-row opening-continue">
           <button class="primary" type="button" data-reply hidden></button>
@@ -127,12 +127,13 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       ? ({ checkmate: "Checkmate", stalemate: "Stalemate", draw: "Draw" })[status] : colors[frame.state.turn] + " to move"}`;
     $(".learn-task").textContent = pending ? `${pending.san} · Legal move outside this lesson` :
       exploring !== null ? "Explore legal moves from this position." :
-      edge ? `${edge.san} · ${reply ? colors[frame.state.turn] + "’s reply. " : ""}${edge.instruction}` :
+      edge ? `${frame.state.fullmove}${frame.state.turn === "w" ? "." : "…"}${edge.san} · ${reply ? colors[frame.state.turn] + " replies. " : ""}${edge.instruction}` :
       root()?.edges.size ? "You reached this opening. Choose a branch to continue." : "You reached the end of this line.";
-    feedback.textContent = notice || (past ? `${past.san} · ${past.reason}` : "");
+    feedback.textContent = notice || (past ? `${past.san} · ${past.reason}` : "Play the move shown above the board to see what it does.");
+    $(".opening-explanation h2").hidden = Boolean(notice) || !past;
     $(".opening-moves").textContent = frames.slice(1).map((entry, index) => `${index % 2 === 0 ? Math.floor(index / 2) + 1 + ". " : ""}${entry.san}`).join(" ");
     $(".opening-comparison").textContent = root()?.comparison ?? "";
-    $(".opening-comparison").hidden = !root()?.comparison;
+    $(".opening-choices").hidden = !root()?.comparison;
     const cueNote = $(".opening-cue-note");
     cueNote.textContent = hint ? [
       fromTo.length ? `Move: ${fromTo.join(" → ")}.` : "",
