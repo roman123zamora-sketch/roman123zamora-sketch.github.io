@@ -154,18 +154,14 @@ return function(op, time, id, first, second)
  end
  if op == "bestMove" then
   local state=first.state
-  local engine=first.variant=="four" and modules.FourPlayerEngine or modules.ChessEngine
+  local engine=modules.ChessEngine
   if state.analysis then
    state.castling=state.analysis.castling
    state.ep=state.analysis.ep
    state.positions=state.analysis.positions
   end
-  if first.variant~="four" then
-   local status=engine.status(state)
-   return {move=(status=="playing" or status=="check") and modules.BotEngine.reviewHint(engine,state) or nil}
-  end
-  local move=modules.BotEngine.choose(engine,state,1200,{timeMs=220,depth=5,nodes=18000})
-  return {move=move}
+  local status=engine.status(state)
+  return {move=(status=="playing" or status=="check") and modules.BotEngine.reviewHint(engine,state) or nil}
  end
  if op == "courseLesson" then
   local engine=modules.ChessEngine
@@ -289,38 +285,29 @@ return function(op, time, id, first, second)
  elseif op == "replay" or op == "review" then
   local reviewing=op=="review"
   local variant,moves=first,second
-  local fourStates
-  if reviewing then variant,moves,fourStates=first.variant,first.moves,first.fourStates end
-  local engine=variant=="four" and modules.FourPlayerEngine or modules.ChessEngine
+  if reviewing then variant,moves=first.variant,first.moves end
+  local engine=modules.ChessEngine
+  if variant~="chess" then error("Unsupported chess variant.") end
   local state=engine.initial()
-  local function snapshot(ply)
-   local recorded=fourStates and fourStates[ply]
-   if recorded then state.turn=recorded.turn; state.eliminated=recorded.eliminated end
+  local function snapshot()
    if not reviewing then return state.board end
    local view=engine.public(state)
    local last=state.history and state.history[#state.history]
    view.lastCapture=last and last.captured
    view.history=nil
-   if variant=="chess" then
     view.openingKey=engine.positionKey(state)
     view.analysis={castling=state.castling,ep=state.ep,positions=state.positions}
-   else
-    view.checkedColors={}
-    for _,color in ipairs(engine.colors) do
-     if not state.eliminated[color] and engine.inCheck(state,color) then table.insert(view.checkedColors,color) end
-    end
-   end
    return view
   end
-  local positions={snapshot(1)}
-  for index,entry in ipairs(moves) do
-   if reviewing and (variant=="chess" or fourStates) and entry.c and state.turn~=entry.c then error("Match history is out of turn.") end
+  local positions={snapshot()}
+  for _,entry in ipairs(moves) do
+   if reviewing and entry.c and state.turn~=entry.c then error("Match history is out of turn.") end
    local found=false
    for _,move in ipairs(engine.legalMoves(state,entry.f,entry.c or state.turn)) do
     if move.to==entry.t then
      if move.promotion then move.promotion=entry.p or "Q" end
      state=engine.apply(state,move)
-     table.insert(positions,snapshot(index+1))
+     table.insert(positions,snapshot())
      found=true
      break
     end

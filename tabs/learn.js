@@ -194,7 +194,7 @@ export default function learn(content) {
       const guided = step.setup.promotion ?? frames?.[ply + 1]?.move;
       const targets = canSelect && selected && !step.square
         ? moveList(frame).filter(move => move.from === selected && (!guided || move.to === guided.to)) : [];
-      const result = board(getTheme(), false, false, {
+      const result = board(getTheme(), false, {
         frame: slot.firstElementChild, state, selected, targets, marks: new Set(marks),
         select: canSelect ? select : undefined,
         canDrag: canSelect && !step.square ? square => state.board[square]?.[0] === state.turn : undefined

@@ -39,7 +39,7 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
   host.classList.add("annotation-host");
   let gesture;
   const cellAt = target => {
-    const cell = target?.closest?.(".square:not(.cutout)");
+    const cell = target?.closest?.(".square");
     return cell && slot.contains(cell) ? cell : undefined;
   };
 
@@ -48,7 +48,7 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
     if (!area.width || !area.height) return;
     overlay.setAttribute("viewBox", `0 0 ${area.width} ${area.height}`);
     overlay.replaceChildren();
-    const cells = new Map([...slot.querySelectorAll(".square:not(.cutout)")].map(cell => [cellAddress(cell), cell]));
+    const cells = new Map([...slot.querySelectorAll(".square")].map(cell => [cellAddress(cell), cell]));
     for (const [address, cell] of cells) cell.classList.toggle("analysis-marked", marked.has(address));
     for (const route of arrows.values()) {
       const first = cells.get(route[0]), last = cells.get(route.at(-1));
@@ -111,7 +111,7 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
       if (!marked.delete(to) && !onRightClick?.()) marked.add(to);
     } else {
       const route = annotationRoute(from, to, address =>
-        Boolean(slot.querySelector(`.square:not(.cutout)[aria-label^="${address},"]`)), waypoints);
+        Boolean(slot.querySelector(`.square[aria-label^="${address},"]`)), waypoints);
       if (route) {
         const key = route.join("-");
         if (!arrows.delete(key)) arrows.set(key, route);

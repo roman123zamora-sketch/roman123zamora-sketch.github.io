@@ -11,7 +11,7 @@ import { createEvaluationBar } from "../ui/evaluation-bar.js";
 import { createBestMoveControl } from "../ui/review-best-move.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
-import { action, playManualStepSound, replay, session, subscribe } from "../game/session.js";
+import { action, playManualStepSound, session, subscribe } from "../game/session.js";
 
 export default function profile(content, resetTabOrder, shared) {
   let disposed = false;
@@ -28,15 +28,14 @@ export default function profile(content, resetTabOrder, shared) {
     closeReplay = undefined;
     opening = false;
     const data = session.profile;
-    const records = Object.values(data.history ?? {});
-    const hasBotHistory = records.some(record => ["bot", "fourBot"].includes(record.mode));
+    const records = Object.values(data.history ?? {}).filter(record => !record.v || record.v === "chess");
+    const hasBotHistory = records.some(record => record.mode === "bot");
     panel.innerHTML = `
       <h1>Profile</h1>
       <dl class="profile-stats">
         <div><dt>Bullet Elo</dt><dd>${data.ranked?.bullet?.rating ?? startingElo}</dd></div>
         <div><dt>Blitz Elo</dt><dd>${data.ranked?.blitz?.rating ?? startingElo}</dd></div>
         <div><dt>Rapid Elo</dt><dd>${data.ranked?.rapid?.rating ?? startingElo}</dd></div>
-        <div><dt>4-Player Elo</dt><dd>${data.fourElo}</dd></div>
         <div><dt>Puzzle Elo</dt><dd data-puzzle-elo>Unrated</dd></div>
         <div><dt>All-time pieces captured</dt><dd>${Number(data.allTimeCaptures ?? 0).toLocaleString()}</dd></div>
       </dl>
@@ -59,7 +58,7 @@ export default function profile(content, resetTabOrder, shared) {
     const list = panel.querySelector(".game-history");
     const clear = panel.querySelector("[data-clear-bot-history]");
     clear?.addEventListener("click", () => {
-      if (!confirm("Permanently delete your saved standard and four-player bot matches?")) return;
+      if (!confirm("Permanently delete your saved bot matches?")) return;
       clear.disabled = true;
       action("clearBotHistory");
     });
@@ -70,9 +69,9 @@ export default function profile(content, resetTabOrder, shared) {
       const summary = document.createElement("div");
       summary.className = "history-summary";
       const title = document.createElement("strong");
-      title.textContent = record.place ? `Placed ${record.place}` : record.result;
+      title.textContent = record.result;
       const detail = document.createElement("p");
-      detail.textContent = [record.v === "four" ? "4-Player Chess" : "Chess", record.opp, record.reason].filter(Boolean).join(" · ");
+      detail.textContent = ["Chess", record.opp, record.reason].filter(Boolean).join(" · ");
       summary.append(title, detail);
       const controls = document.createElement("div");
       controls.className = "action-row";
@@ -110,15 +109,7 @@ export default function profile(content, resetTabOrder, shared) {
     let canceled = false;
     loader.open(() => { canceled = true; worker.close(); });
     try {
-      let positions;
-      if (record.v === "four" && !record.fourStates && !shared) {
-        positions = (await replay(record)).map(board => ({ board }));
-      } else {
-        positions = Object.values(await worker.run("review", {
-          variant: record.v, moves: Object.values(record.moves),
-          fourStates: record.fourStates && Object.values(record.fourStates)
-        }));
-      }
+      const positions = Object.values(await worker.run("review", { variant: "chess", moves: Object.values(record.moves) }));
       if (positions.length !== Object.values(record.moves).length + 1 || positions.some(position => !position?.board)) {
         throw new Error("Replay is incomplete.");
       }
@@ -136,7 +127,7 @@ export default function profile(content, resetTabOrder, shared) {
   }
 
   function replayContext(record) {
-    return { variant: record.v, side: record.side,
+    return { variant: "chess", side: record.side,
       baseSeconds: ({ bullet: 60, blitz: 180, rapid: 600 })[record.category],
       ratings: record.botRating ? { [record.side === "w" ? "b" : "w"]: record.botRating } : undefined };
   }
@@ -196,7 +187,7 @@ export default function profile(content, resetTabOrder, shared) {
       const changesFile = move.f[0] !== move.t[0];
       const castled = piece === "K" && (Math.abs(move.f.charCodeAt(0) - move.t.charCodeAt(0)) === 2 ||
         Math.abs(Number(move.f.slice(1)) - Number(move.t.slice(1))) === 2);
-      return { ...move, captured: Boolean(before[move.t]) || (piece === "P" && changesFile && record.v !== "four"),
+      return { ...move, captured: Boolean(before[move.t]) || (piece === "P" && changesFile),
         special: castled ? "castle" : undefined };
     });
     const list = panel.querySelector(".move-list");
@@ -208,7 +199,7 @@ export default function profile(content, resetTabOrder, shared) {
       turn.textContent = names[side] ? `${names[side]} to move` : "";
       evaluation.update(match, { positions, ply }, undefined, null, { outcome: ply === positions.length - 1 ? record.result : undefined });
       bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best);
-      const frame = board(getTheme(), record.v === "four", false, {
+      const frame = board(getTheme(), false, {
         frame: holder.firstElementChild,
         state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: record.side, bestMove: bestMove.move, grade
       });
@@ -221,7 +212,7 @@ export default function profile(content, resetTabOrder, shared) {
     const intents = moves.map((move, index) => ({ from: move.f, to: move.t, promotion: move.p, color: move.c ?? positions[index]?.turn }));
     function goToPly(next) {
       const target = Math.max(0, Math.min(positions.length - 1, next));
-      if (target !== ply && (record.v === "four" || target === 0)) playManualStepSound(moves[target - 1], target < ply);
+      if (target !== ply && target === 0) playManualStepSound(moves[target - 1], target < ply);
       ply = target;
       grade = undefined;
       classification.textContent = "";

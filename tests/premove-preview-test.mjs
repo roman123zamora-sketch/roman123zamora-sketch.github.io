@@ -18,9 +18,7 @@ assert.equal(projectPremoves({ ...position, g1: undefined, f3: "wN" }, [second])
 assert.equal(projectPremoves(position, [first]).board.f3, "wN");
 
 for (const [side, from, to, rookFrom, rookTo] of [
-  ["w", "e1", "g1", "h1", "f1"], ["b", "e8", "c8", "a8", "d8"],
-  ["R", "h1", "j1", "k1", "i1"], ["B", "a8", "a6", "a4", "a7"],
-  ["Y", "g14", "e14", "d14", "f14"], ["G", "n7", "n9", "n11", "n8"]
+  ["w", "e1", "g1", "h1", "f1"], ["b", "e8", "c8", "a8", "d8"]
 ]) {
   const real = { [from]: side + "K", [rookFrom]: side + "R" };
   const castle = premoveIntent(real, from, to, side);
@@ -30,8 +28,7 @@ for (const [side, from, to, rookFrom, rookTo] of [
   assert.equal(premoveIntent({ ...real, [rookTo]: side + "N" }, from, to, side), undefined);
 }
 for (const [side, from, to] of [
-  ["w", "a7", "a8"], ["b", "a2", "a1"], ["R", "e7", "e8"],
-  ["B", "g5", "h5"], ["Y", "e8", "e7"], ["G", "h5", "g5"]
+  ["w", "a7", "a8"], ["b", "a2", "a1"]
 ]) {
   const real = { [from]: side + "P" };
   const intent = premoveIntent(real, from, to, side);
@@ -40,7 +37,7 @@ for (const [side, from, to] of [
     const first = { ...intent, promotion };
     const preview = projectPremoves(real, [first]);
     assert.equal(preview.board[to], side + promotion);
-    const destination = [..."abcdefghijklmn"].flatMap(file => Array.from({ length: 14 }, (_, index) => file + (index + 1)))
+    const destination = [..."abcdefgh"].flatMap(file => Array.from({ length: 8 }, (_, index) => file + (index + 1)))
       .find(square => premoveIntent(preview.board, to, square, side));
     const next = premoveIntent(preview.board, to, destination, side);
     assert.equal(next.piece, side + promotion);
@@ -57,7 +54,4 @@ assert.equal(projectPremoves(guard, [recapture]).board.c3, "wN");
 assert.equal(premoveIntent(guard, "d2", "e3", "w").requiresCapture, true);
 assert.equal(premoveIntent(guard, "d2", "d6", "w"), undefined);
 assert.equal(premoveIntent(guard, "a1", "a4", "w"), undefined);
-assert.equal(premoveIntent({ d2: "RP" }, "d2", "d8", "R"), undefined);
-assert.equal(premoveIntent({ g5: "BP", h6: "BP" }, "g5", "h6", "B").requiresCapture, true);
-assert.equal(premoveIntent({ g5: "BP" }, "g5", "i5", "B"), undefined);
-assert.equal(premoveIntent({ d4: "RN" }, "d4", "b3", "R"), undefined);
+assert.equal(premoveIntent({ h1: "wR" }, "h1", "n1", "w"), undefined);

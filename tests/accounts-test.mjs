@@ -36,7 +36,7 @@ const reset = resetPreviousSeason({
   allTimeCaptures: 30, equippedBoard: "classic", preference: "keep"
 });
 assert.deepEqual(reset, {
-  matchSeason: 1, chessElo: 400, fourElo: 400, history: [], ranked: {},
+  matchSeason: 1, chessElo: 400, history: [], ranked: {},
   allTimeCaptures: 0, captureStatsVersion: 1, equippedBoard: "classic", preference: "keep"
 });
 reset.history.push({ id: "new-game" });

@@ -110,7 +110,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     const showLastCue = hint && past;
     const fromTo = hint && edge ? [edge.move.from, edge.move.to] : [];
     const marks = new Set(fromTo);
-    const frameNode = board(getTheme(), false, false, {
+    const frameNode = board(getTheme(), false, {
       frame: slot.firstElementChild, state: frame.state, side: side === "b" ? "b" : "w",
       selected, targets, marks, select: interactive ? select : undefined,
       canDrag: interactive ? square => frame.state.board[square]?.[0] === frame.state.turn : undefined

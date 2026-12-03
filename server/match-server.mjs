@@ -17,7 +17,7 @@ const dataFile = resolve(process.env.EXALTED_DATA ?? resolve(homedir(), ".exalte
 const publicOrigins = new Set((process.env.EXALTED_SITE_ORIGIN ?? "").split(",").map(origin => origin.trim()).filter(Boolean));
 const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|puzzles\/(?:index|archive|(?:checkmate|material)\/[0-9]+)\.json)|styles\/[a-z0-9-]+\.css|(?:ui|tabs)\/[a-z0-9-]+\.js|game\/(?:[a-z0-9-]+\.(?:js|luau)|(?:rules|engine)\/[a-z0-9-]+\.luau|vendor\/(?:luau-web\.js|lib\/[a-z0-9-]+\.js)))$/;
 const actions = new Set([
-  "profile", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "fourBot", "queue", "queueFour", "challenge",
+  "profile", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "queue", "challenge",
   "challengeRespond", "createInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
   "rematch", "rematchRespond", "rematchCancel", "timePresence", "guidedRequest", "guidedResponse"
 ]);
@@ -114,7 +114,7 @@ async function dispatch(op, id, first, second) {
     } else {
       if (event.kind === "state") {
         const { mode, variant, baseSeconds, increment } = event.data;
-        user.activeControl = mode === "online" || mode === "fourOnline" ? { variant, control: `${baseSeconds / 60} | ${increment}` } : undefined;
+        user.activeControl = mode === "online" ? { variant, control: `${baseSeconds / 60} | ${increment}` } : undefined;
       } else if (event.kind === "result") user.activeControl = undefined;
       user.events.push({ id: ++user.cursor, kind: event.kind, data: event.data });
       if (user.events.length > 500) user.events.shift();
@@ -184,10 +184,9 @@ function selectData(kind, data) {
       return { ...context, from: address(input.from), to: address(input.to), promotion: ["Q", "R", "B", "N"].includes(input.promotion) ? input.promotion : undefined };
     case "legal": return { ...context, from: address(input.from), requestId: number(input.requestId) };
     case "bot": return { rating: rating(input.rating) };
-    case "fourBot": return { ratings: { B: rating(input.ratings?.B), Y: rating(input.ratings?.Y), G: rating(input.ratings?.G) } };
     case "deleteHistoryMatch": case "equipBoard": return { id: typeof input.id === "string" ? input.id.slice(0, 48) : undefined };
-    case "queue": case "queueFour": return { ...timer, newOpponent: input.newOpponent === true };
-    case "createInvite": return { ...timer, four: input.four === true, guided: input.guided === true, code: randomUUID() };
+    case "queue": return { ...timer, newOpponent: input.newOpponent === true };
+    case "createInvite": return { ...timer, guided: input.guided === true, code: randomUUID() };
     case "guidedRequest": return { ...context, request: ["undo", "reset", "hide"].includes(input.request) ? input.request : undefined };
     case "guidedResponse": return { ...context, requestId: typeof input.requestId === "string" ? input.requestId.slice(0, 64) : undefined, accept: input.accept === true };
     case "joinInvite": return {
@@ -200,7 +199,7 @@ function selectData(kind, data) {
 }
 
 function timePopulation() {
-  const population = { chess: {}, four: {} };
+  const population = { chess: {} };
   for (const user of live.values()) {
     const selection = user.activeControl ?? user.timePresence;
     if (!selection?.control || !timeChoices.has(selection.control)) continue;
@@ -387,11 +386,11 @@ async function serve(request, response) {
   if (sharedReplay && request.method === "GET") {
     const profile = accountsById.get(Number(sharedReplay[1]))?.profile;
     const game = Object.values(profile?.history ?? {}).find(record => String(record.id) === sharedReplay[2]);
-    if (!game || !Object.values(game.moves ?? {}).length || (game.v === "four" && !game.fourStates)) {
+    if (!game || !Object.values(game.moves ?? {}).length || (game.v && game.v !== "chess")) {
       return respond(response, 404, { error: "This replay is unavailable." });
     }
-    const { id, v, side, category, result, botRating, moves, fourStates } = game;
-    return respond(response, 200, { id, v, side, category, result, botRating, moves, fourStates });
+    const { id, v, side, category, result, botRating, moves } = game;
+    return respond(response, 200, { id, v, side, category, result, botRating, moves });
   }
   if (/^\/api\/players\/\d+$/.test(url.pathname) && request.method === "GET") {
     const entry = accountsById.get(Number(url.pathname.split("/").at(-1)));
@@ -450,15 +449,15 @@ async function serve(request, response) {
       const accepted = await transact(async () => {
         if (live.get(user.id) !== user || authorized(bearer) !== account) return false;
         if (kind === "timePresence") {
-          user.timePresence = ["chess", "four"].includes(data?.variant) && timeChoices.has(data.control) ?
+          user.timePresence = data?.variant === "chess" && timeChoices.has(data.control) ?
             { variant: data.variant, control: data.control } : undefined;
           for (const member of live.values()) wakePolls(member);
           return true;
         }
         const selected = selectData(kind, data);
-        if (kind === "queue" || kind === "queueFour") {
+        if (kind === "queue") {
           const control = `${selected.baseSeconds / 60} | ${selected.increment ?? 0}`;
-          if (timeChoices.has(control)) user.timePresence = { variant: kind === "queueFour" ? "four" : "chess", control };
+          if (timeChoices.has(control)) user.timePresence = { variant: "chess", control };
         }
         await dispatch("action", user.id, kind, selected);
         if (kind === "leave") {
@@ -473,13 +472,14 @@ async function serve(request, response) {
     }
     if (url.pathname === "/api/replay" && request.method === "POST") {
       const { variant, moves } = await jsonBody(request) ?? {};
+      if (variant !== "chess") return respond(response, 400, "Unsupported chess variant.");
       const clean = Array.isArray(moves) ? moves.slice(0, 500).map(move => ({
         f: typeof move?.f === "string" ? move.f.slice(0, 3) : "",
         t: typeof move?.t === "string" ? move.t.slice(0, 3) : "",
         p: ["Q", "R", "B", "N"].includes(move?.p) ? move.p : undefined,
-        c: ["w", "b", "R", "Y", "G", "B"].includes(move?.c) ? move.c : ""
+        c: ["w", "b"].includes(move?.c) ? move.c : ""
       })).filter(move => move.f && move.t && move.c) : [];
-      const result = await transact(() => dispatch("replay", user.id, variant === "four" ? "four" : "chess", clean));
+      const result = await transact(() => dispatch("replay", user.id, "chess", clean));
       return respond(response, 200, result);
     }
     return respond(response, 404, "Not found.");

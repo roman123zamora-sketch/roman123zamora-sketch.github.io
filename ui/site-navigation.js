@@ -3,7 +3,6 @@ import { showWelcome } from "./account-view.js";
 import rankings from "../tabs/rankings.js";
 import { changeAccount, returnToWelcome, restoreBotGame } from "../game/session.js";
 import chess from "../tabs/chess.js";
-import fourPlayerChess from "../tabs/four-player-chess.js";
 import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
@@ -12,7 +11,6 @@ import { reviewGame, syncPractice } from "../game/practice.js";
 
 const pages = new Map([
   ["chess", chess],
-  ["4-player-chess", fourPlayerChess],
   ["profile", content => profile(content, tabOrder.reset)],
   ["rankings", rankings],
   ["learn", learn],
@@ -159,7 +157,7 @@ subscribe((kind, match) => {
   if (kind === "result") reviewGame(session.match, match);
   const viewingRetry = /^#practice\/(?:game|saved)%3A/i.test(location.hash);
   if (kind === "inviteRoom") {
-    const page = match.guided ? "#practice/challenge" : match.variant === "four" ? "#4-player-chess" : "#chess";
+    const page = match.guided ? "#practice/challenge" : "#chess";
     if (!viewingRetry && (location.hash || "#chess") !== page) location.hash = page;
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
@@ -172,8 +170,8 @@ subscribe((kind, match) => {
     if (!location.hash.startsWith("#practice")) location.hash = "#practice/guided";
     return;
   }
-  if ((location.hash.startsWith("#practice")) || (!session.network && !["", "#chess", "#4-player-chess"].includes(location.hash))) return;
-  const page = match.variant === "four" ? "#4-player-chess" : "#chess";
+  if ((location.hash.startsWith("#practice")) || (!session.network && !["", "#chess"].includes(location.hash))) return;
+  const page = "#chess";
   if ((location.hash || "#chess") !== page) location.hash = page;
 });
 window.addEventListener("online", () => syncPractice({ pull: true }));

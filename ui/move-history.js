@@ -1,4 +1,4 @@
-const colors = { w: "White", b: "Black", R: "Red", B: "Blue", Y: "Yellow", G: "Green" };
+const colors = { w: "White", b: "Black" };
 
 export function drawMoveList(list, history, ply, selectPly) {
   const previous = list.querySelector('[aria-current="step"]');

@@ -1,6 +1,6 @@
 import { createPositionTools } from "../game/position-tools.js";
 
-const colors = { w: "White", b: "Black", R: "Red", B: "Blue", Y: "Yellow", G: "Green" };
+const colors = { w: "White", b: "Black" };
 const pieces = { Q: "queen", R: "rook", B: "bishop", N: "knight" };
 
 export function createBestMoveControl(button, status, redraw) {

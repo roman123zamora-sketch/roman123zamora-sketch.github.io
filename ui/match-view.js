@@ -21,28 +21,28 @@ const displayedResults = new WeakSet();
 
 const offlineNotice = "Online play requires a connected match server. This site currently supports bot games.";
 
-const sides = { w: "White", b: "Black", R: "Red", B: "Blue", Y: "Yellow", G: "Green" };
+const sides = { w: "White", b: "Black" };
 const captureValue = { K: 20, Q: 9, R: 5, B: 3, N: 3, P: 1 };
 const captureOrder = "KQRBNP";
 const botLevels = [...Array.from({ length: 15 }, (_, index) => 200 * (index + 1)), "Max"];
-const preferences = { control: "3 | 0", w: 1000, B: 800, Y: 1000, G: 1200 };
+const preferences = { control: "3 | 0", w: 1000 };
 
-function boardFrame({ board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis, openingKey }) {
-  return { board, turn, lastMove, status, checkedColors, eliminated, halfmove, fullmove, analysis, openingKey };
+function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey }) {
+  return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey };
 }
 
-export function renderMatch(content, { title, fourPlayer, guided = false, guidedChallenge = false, idlePuzzles = false }) {
+export function renderMatch(content, { title, guided = false, guidedChallenge = false, idlePuzzles = false }) {
   const coached = guided || guidedChallenge;
   const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline";
-  const colors = fourPlayer ? ["R", "B", "Y", "G"] : ["w", "b"];
-  const variant = fourPlayer ? "four" : "chess";
+  const colors = ["w", "b"];
+  const variant = "chess";
   let selected;
   const premoves = [];
   let premoveRequest;
   let premoveInFlight;
   let premoveNotice = "";
   let promotion;
-  let setup = guided || (!fourPlayer && location.hash === "#chess/play");
+  let setup = guided || location.hash === "#chess/play";
   let timeGroup;
   let choosingGame = false;
   let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
@@ -231,7 +231,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const data = match();
     return active() && !review &&
       (executingPremove ? data.state.turn === data.side : historyPly === null && (data.state.turn !== data.side || !premoves.length)) &&
-      !session.movePending && !resetting && !promotion && !data.state.eliminated?.[data.side];
+      !session.movePending && !resetting && !promotion;
   }
 
   function targetsReady() {
@@ -412,7 +412,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   }
 
   function checkPremove(data) {
-    if (!active() || data.state.eliminated?.[data.side]) {
+    if (!active()) {
       clearPremoves();
       return;
     }
@@ -476,7 +476,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       projected: Boolean(!browsing && preview.board && preview.board !== data?.state.board)
     });
     const canDrag = !review && boardAcceptsInput();
-    const nextFrame = board(getTheme(), fourPlayer, false, {
+    const nextFrame = board(getTheme(), false, {
       frame: slot.firstElementChild,
       state: review?.positions[review.ply] ?? historical ?? data?.state, side: data?.side,
       selected: browsing ? undefined : selected, targets: !browsing && selected && data.state.turn === data.side ? currentTargets() : [],
@@ -515,7 +515,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     reviewControls.hidden = !review;
     bestMove.update(review?.positions[review.ply], variant, review?.grades[review.ply + 1]?.best);
     if (!review) bestMove.close();
-    reviewAnalysis.textContent = fourPlayer && review ? "Move replay" : "";
     if (review) classifyPosition(review.positions, review.ply, sound);
     else classifyPosition([], 0);
   }
@@ -580,10 +579,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     displayedResults.add(outcome);
     shownResult = outcome.matchId;
     const labels = { win: "Victory", loss: "Loss", draw: outcome.reason === "Stalemate" ? "Stalemate" : "Draw" };
-    const title = outcome.placements?.[match().side] === 4 ? "Loss" : labels[outcome.result];
+    const title = labels[outcome.result];
     resultDialog.querySelector("h2").textContent = title;
     resultDialog.querySelector("p").textContent = outcome.reason === title ? "" : outcome.reason;
-    resultDialog.querySelector('[data-action="newOpponent"]').hidden = !["online", "fourOnline"].includes(match().mode);
+    resultDialog.querySelector('[data-action="newOpponent"]').hidden = match().mode !== "online";
     if (dialog.open) dialog.close();
     resultDialog.showModal();
     if (hasLiveCoaching(match()) && grade) {
@@ -601,12 +600,10 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     for (const button of controls.querySelectorAll("button")) button.disabled = Boolean(premoveInFlight) && premoves.length === 1;
     if (outcome) {
       const labels = { win: "Victory", loss: "Defeat", draw: "Draw", aborted: "Match aborted" };
-      const place = outcome.placements?.[data.side];
-      status.textContent = (place > 1 ? `Placed ${place} of 4` : labels[outcome.result]) +
+      status.textContent = labels[outcome.result] +
         " · " + outcome.reason;
     } else if (data) {
       status.textContent = data.state.terminal ? "Game ended" :
-        data.state.eliminated?.[data.side] ? "Eliminated · Watching the remaining players" :
         resetting ? "Resetting game…" :
         session.movePending ? "Sending move…" :
         claiming ? "Choose a move to support your draw claim." :
@@ -628,15 +625,12 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const timed = Boolean(data?.clocks || lobby());
     const history = Object.values(data?.state.history ?? {});
     const totals = Object.fromEntries(colors.map(side => [side, 0]));
-    if (fourPlayer) Object.assign(totals, data?.state.scores);
-    else {
-      for (const [side, type] of Object.values(data?.state.board ?? {})) {
-        if (type !== "K") totals[side] += captureValue[type];
-      }
+    for (const [side, type] of Object.values(data?.state.board ?? {})) {
+      if (type !== "K") totals[side] += captureValue[type];
     }
     const [leader, second] = colors.slice().sort((a, b) => totals[b] - totals[a]);
     const lead = totals[leader] - totals[second];
-    const value = move => move.captureValue ?? (move.grey ? 0 : captureValue[move.captured[1]] ?? 0);
+    const value = move => captureValue[move.captured[1]] ?? 0;
     list.closest(".match").toggleAttribute("data-seated", Boolean(data || lobby()));
     list.replaceChildren();
     for (const side of colors) {
@@ -655,7 +649,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       clock.className = timed ? "clock match-clock" : "clock";
       clock.dataset.side = side;
       item.classList.toggle("turn", data?.state.turn === side && !result());
-      item.classList.toggle("eliminated", !!data?.state.eliminated?.[side]);
       item.append(label, clock);
       const captured = history.filter(move => move.color === side && move.captured)
         .sort((first, second) => value(second) - value(first) ||
@@ -668,8 +661,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
           const type = move.captured[1];
           const color = sides[move.captured[0]];
           const piece = createChessPiece(type, color.toLowerCase());
-          const points = value(move);
-          const description = `${color} ${pieceName(type)}${fourPlayer ? `, ${points} ${points === 1 ? "point" : "points"}` : ""}`;
+          const description = `${color} ${pieceName(type)}`;
           piece.title = description;
           pieces.append(piece);
           return description;
@@ -681,9 +673,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
           score.className = "capture-score";
           score.textContent = `+${lead}`;
           const unit = lead === 1 ? "point" : "points";
-          const description = fourPlayer
-            ? `${lead} capture ${unit} ahead of second place`
-            : `${lead} material ${unit} ahead`;
+          const description = `${lead} material ${unit} ahead`;
           score.title = description;
           descriptions.push(description);
           pieces.append(score);
@@ -704,7 +694,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       if (seconds == null) {
         clock.textContent = data?.ratings?.[side] ?? "";
       } else {
-        const elapsed = side === data?.state.turn && !result() && !data.state.eliminated?.[side]
+        const elapsed = side === data?.state.turn && !result()
           ? Math.max(0, serverNow() - data.turnStarted) : 0;
         const remaining = Math.max(0, Math.ceil(seconds - elapsed));
         if (data?.clocks && side === data.side && !result()) {
@@ -749,7 +739,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     if (reviewTools) return;
     if (review) {
       const next = Math.max(0, Math.min(review.positions.length - 1, ply));
-      if (sound && (fourPlayer || next === 0) && review.ply !== next) {
+      if (sound && next === 0 && review.ply !== next) {
         playManualStepSound(Object.values(match().state.history)[next - 1], next < review.ply);
       }
       review.ply = next;
@@ -762,7 +752,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       const latest = history.length;
       const next = Math.max(0, Math.min(latest, ply));
       const current = historyPly ?? latest;
-      const gradeHistory = !fourPlayer && (coaching(data) || Boolean(result()));
+      const gradeHistory = coaching(data) || Boolean(result());
       if (sound && current !== next && (!gradeHistory || next === 0)) playManualStepSound(history[next - 1], next < current);
       if (gradeHistory) classifyPosition([], 0);
       if (next === latest) {
@@ -787,7 +777,6 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
           const frames = Object.values(await worker.run("review", {
             variant,
             moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })),
-            fourStates: data.fourStates && Object.values(data.fourStates)
           }));
           if (historyTools !== worker) return;
           historyFrames = frames.map(boardFrame);
@@ -824,7 +813,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
-    const ratings = fourPlayer ? ["B", "Y", "G"] : ["w"];
+    const ratings = ["w"];
     const selector = ratings.map(side => `
       <label class="rating-choice">${side === "w" ? "Bot rating" : sides[side] + " bot rating"}
         <select data-rating="${side}">
@@ -874,7 +863,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         <button type="button" data-action="leaveInvite"${leavingInvite ? " disabled" : ""}>${waiting.host ? "Close challenge" : "Leave challenge"}</button>`;
       const url = new URL(location.href);
       url.searchParams.set("invite", waiting.code);
-      url.hash = guidedChallenge ? "practice/challenge" : fourPlayer ? "4-player-chess" : "chess";
+      url.hash = guidedChallenge ? "practice/challenge" : "chess";
       controls.querySelector(".invite-link input").value = url.href;
       content.querySelector(".match-actions").replaceChildren();
       drawRatings();
@@ -920,7 +909,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     const actions = content.querySelector(".match-actions");
     const bot = /bot/i.test(data?.mode ?? "");
     const abort = !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
-    const onlineFinished = ["online", "fourOnline"].includes(data?.mode);
+    const onlineFinished = data?.mode === "online";
     actions.innerHTML = result() ? `<button data-action="rematch">Rematch</button>
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
       ${review ? "" : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>'}` :
@@ -959,8 +948,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     content.querySelector(".ratings").innerHTML = `
       <div><dt>Bullet Elo</dt><dd>${profile.ranked?.bullet?.rating ?? startingElo}</dd></div>
       <div><dt>Blitz Elo</dt><dd>${profile.ranked?.blitz?.rating ?? startingElo}</dd></div>
-      <div><dt>Rapid Elo</dt><dd>${profile.ranked?.rapid?.rating ?? startingElo}</dd></div>
-      <div><dt>4-Player Elo</dt><dd>${profile.fourElo}</dd></div>`;
+      <div><dt>Rapid Elo</dt><dd>${profile.ranked?.rapid?.rating ?? startingElo}</dd></div>`;
     const queueStatus = session.queue ? `Waiting for players (${session.queue.players ?? session.queue.count}/${session.queue.needed})` : "";
     content.querySelector(".match-notice").textContent = session.notice || queueStatus;
   }
@@ -1024,7 +1012,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         if (!session.network || !result() || session.invite || creatingInvite || queued || session.queue) break;
         resultDialog.close();
         queued = true;
-        action(fourPlayer ? "queueFour" : "queue", { ...control(), newOpponent: true });
+        action("queue", { ...control(), newOpponent: true });
         drawControls();
         break;
       case "rematch":
@@ -1055,13 +1043,11 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
         unlockSound();
         starting = true;
         drawControls();
-        action(fourPlayer ? "fourBot" : "bot", fourPlayer
-          ? { ratings: { B: preferences.B, Y: preferences.Y, G: preferences.G } }
-          : { rating: preferences.w, botMode: guided ? "guided" : "play" });
+        action("bot", { rating: preferences.w, botMode: guided ? "guided" : "play" });
         break;
       case "queue":
         queued = true;
-        action(fourPlayer ? "queueFour" : "queue", control());
+        action("queue", control());
         drawControls();
         break;
       case "guidedRequest":
@@ -1075,7 +1061,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
       case "createInvite":
         if (creatingInvite || session.invite || active()) break;
         creatingInvite = true;
-        action("createInvite", { ...control(), four: fourPlayer, guided: guidedChallenge });
+        action("createInvite", { ...control(), guided: guidedChallenge });
         drawControls();
         break;
       case "copyInvite": {
@@ -1341,7 +1327,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
     drag.destroy();
     annotations.destroy();
     stopPuzzles?.();
-    if (!coached && presenceSent && session.network && !["#chess", "#4-player-chess"].includes(location.hash)) action("timePresence", {});
+    if (!coached && presenceSent && session.network && location.hash !== "#chess") action("timePresence", {});
     cancelAnimationFrame(scrollFrame);
     clearInterval(clock);
     content.removeEventListener("click", click);

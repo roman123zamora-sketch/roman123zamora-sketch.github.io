@@ -21,9 +21,7 @@ local passedW={0,0,10,20,35,60,100,0}
 local passedB={0,100,60,35,20,10,0,0}
 -- Material plus positional terms from the perspective of the side to move:
 -- piece activity (PST), doubled/isolated/passed pawns, bishop pair, rooks on
--- open files, and a pawn shield around the king. Standard chess gets the full
--- evaluator; other variants (four-player) keep material-only scoring since the
--- tables assume an 8x8 two-sided board.
+-- open files, and a pawn shield around the king.
 local function evaluate(state)
  local score=0
  local phase=0
@@ -216,66 +214,6 @@ local function standardVisit(engine,state,depth,alpha,beta,search,ply,qPly,key)
  return best
 end
 
-local function fourEvaluation(state,root)
- local totals={R=0,B=0,Y=0,G=0}
- for _,piece in pairs(state.board) do
-  local color,kind=string.sub(piece,1,1),string.sub(piece,2,2)
-  if not state.eliminated[color] and kind~="K" then totals[color]+=values[kind] end
- end
- local strongest,combined,rivals=0,0,0
- for color,total in pairs(totals) do
-  if color~=root and not state.eliminated[color] then
-   strongest=math.max(strongest,total)
-   combined+=total
-   rivals+=1
-  end
- end
- if rivals==0 then return MATE end
- return totals[root]-(strongest+combined/rivals)/2
-end
-
-local function advanceFour(engine,state,move)
- local nextState=engine.searchApply(state,move)
- local victim=state.board[move.to]
- if victim and string.sub(victim,2,2)=="K" then
-  nextState.eliminated=table.clone(state.eliminated)
-  nextState.eliminated[string.sub(victim,1,1)]=true
- end
- return nextState
-end
-
--- Other seats are allowed to choose the worst reply for our seat. This
--- conservative model keeps a single score perspective over four plies.
-local function fourVisit(engine,state,depth,alpha,beta,search,ply)
- if not admitNode(search) then return nil end
- local moves
- for _=1,#engine.colors do
-  if state.eliminated[search.root] then return -MATE+ply end
-  local score=fourEvaluation(state,search.root)
-  if score==MATE then return MATE-ply end
-  moves=engine.allLegal(state)
-  if #moves>0 then
-   if depth<=0 then return score end
-   break
-  end
-  state=table.clone(state)
-  state.eliminated=table.clone(state.eliminated)
-  state.eliminated[state.turn]=true
-  state.turn=engine.nextColor(state.turn)
- end
- local maximize=state.turn==search.root
- local best=maximize and -math.huge or math.huge
- orderMoves(state,moves,nil,search,ply)
- for _,move in ipairs(moves) do
-  local score=fourVisit(engine,advanceFour(engine,state,move),depth-1,alpha,beta,search,ply+1)
-  if score==nil then return nil end
-  if maximize then best=math.max(best,score); alpha=math.max(alpha,best)
-  else best=math.min(best,score); beta=math.min(beta,best) end
-  if alpha>=beta then break end
- end
- return best
-end
-
 -- Gameplay budgets grow independently of the fixed analysis and puzzle callers.
 -- Sight weights the immediate impression, spread controls variation, loss caps
 -- concessions, and localFocus favors salient recaptures and nearby action.
@@ -303,10 +241,7 @@ function Bot.clampRating(rating)
  return math.clamp(tonumber(rating) or 1000,200,3000)
 end
 
-local function perceivedMove(engine,state,move,score,standard,profile,givesCheck,threatened)
- if not standard then
-  return fourEvaluation(advanceFour(engine,state,move),state.turn)
- end
+local function perceivedMove(engine,state,move,score,profile,givesCheck,threatened)
  local child=engine.searchApply(state,move)
  local victim=state.board[move.to]
  local capture=victim and values[string.sub(victim,2,2)] or (move.special=="enpassant" and 100 or 0)
@@ -332,15 +267,13 @@ local function perceivedMove(engine,state,move,score,standard,profile,givesCheck
  return perception
 end
 
-local function chooseGameplayCandidate(engine,state,candidates,bestScore,profile,random,standard)
+local function chooseGameplayCandidate(engine,state,candidates,bestScore,profile,random)
  if #candidates<2 then return nil end
- local givesCheck=standard and engine.checkingMoveTester(state)
+ local givesCheck=engine.checkingMoveTester(state)
  local threatened={}
- if standard then
-  for _,reply in ipairs(engine.allLegal(state,state.turn=="w" and "b" or "w")) do
-   local victim=state.board[reply.to]
-   if victim then threatened[reply.to]=values[string.sub(victim,2,2)] end
-  end
+ for _,reply in ipairs(engine.allLegal(state,state.turn=="w" and "b" or "w")) do
+  local victim=state.board[reply.to]
+  if victim then threatened[reply.to]=values[string.sub(victim,2,2)] end
  end
  local strongest=math.clamp(bestScore,-1800,1800)
  local bestIdea=-math.huge
@@ -349,7 +282,7 @@ local function chooseGameplayCandidate(engine,state,candidates,bestScore,profile
   local score=math.clamp(candidate.score,-1800,1800)
   local loss=math.abs(bestScore)<MATE-1000 and math.abs(candidate.score)<MATE-1000 and bestScore-candidate.score or strongest-score
   if loss<=profile.loss and (profile.sight>=.28 or bestScore<MATE-1000 or candidate.score==bestScore) then
-   local visible=perceivedMove(engine,state,candidate.move,candidate.score,standard,profile,givesCheck,threatened)
+   local visible=perceivedMove(engine,state,candidate.move,candidate.score,profile,givesCheck,threatened)
    local idea=score*(1-profile.sight)+visible*profile.sight
    local factor=loss<=35 and 1 or loss<=170 and (.45+profile.sight*.55) or math.max(.05,profile.sight)
    table.insert(choices,{candidate=candidate,idea=idea,factor=factor})
@@ -381,17 +314,11 @@ function Bot.choose(engine,state,rating,options)
  local search={deadline=clock()+(options.timeMs or (profile and profile.timeMs or limits.timeMs))/1000,clock=clock,
   checkpoint=options.checkpoint,lastYield=clock(),maxNodes=options.nodes or (profile and profile.nodes or math.floor(3200+effort*(limits.nodes-3200))),
   nodes=0,entries=0,tableLimit=profile and profile.tableLimit or 4096,table={},history={},killers={},path={},
-  root=state.turn,rootPositions=state.positions or {}}
+  rootPositions=state.positions or {}}
  local moves=engine.allLegal(state)
  if #moves==0 then return nil end
- local standard=engine.colors==nil
- if standard and (engine.insufficientMaterial(state) or state.halfmove>=150
+ if (engine.insufficientMaterial(state) or state.halfmove>=150
   or (search.rootPositions[engine.positionKey(state)] or 0)>=5) then return nil end
- if not standard then
-  local alive=0
-  for _,side in ipairs(engine.colors) do if not state.eliminated[side] then alive+=1 end end
-  if alive<=1 then return nil end
- end
 
  orderMoves(state,moves,nil,search,0)
  local best=moves[1]
@@ -400,14 +327,14 @@ function Bot.choose(engine,state,rating,options)
  local varyTies=profile and not profile.sight and rating~="Max"
  -- A narrow, exact score window permits small stylistic differences only in
  -- balanced positions with quiet alternatives and enough completed search.
- local tolerance=standard and profile and profile.quietTolerance or 0
+ local tolerance=profile and profile.quietTolerance or 0
  if tolerance>0 and engine.inCheck(state,state.turn) then tolerance=0 end
  local function quiet(move)
   return not (state.board[move.to] or move.promotion or move.special=="enpassant")
  end
  local function rootLine(move,score,depth)
   local line={move=move,score=score}
-  if not (standard and options.variations) then return line end
+  if not options.variations then return line end
   line.pv={move}
   local position=engine.searchApply(state,move)
   for remaining=depth-1,1,-1 do
@@ -434,16 +361,12 @@ function Bot.choose(engine,state,rating,options)
    local margin=varyTies and 1 or 0
    if depth>=3 and iterationBest and quiet(iterationBest) and quiet(move) and math.abs(alpha)<100 then margin+=tolerance end
    local lower=collect and -MATE or math.max(-MATE,alpha-margin)
-   if standard then
-    local child=engine.searchApply(state,move)
-    local key=engine.positionKey(child)
-    search.path[key]=1
-    local reply=standardVisit(engine,child,depth-1,-MATE,-lower,search,1,0,key)
-    search.path[key]=nil
-    if reply~=nil then score=-reply end
-   else
-    score=fourVisit(engine,advanceFour(engine,state,move),depth-1,lower,MATE,search,1)
-   end
+   local child=engine.searchApply(state,move)
+   local key=engine.positionKey(child)
+   search.path[key]=1
+   local reply=standardVisit(engine,child,depth-1,-MATE,-lower,search,1,0,key)
+   search.path[key]=nil
+   if reply~=nil then score=-reply end
    if score==nil then
     if completed==0 and iterationBest then best=iterationBest end
     iterationBest=nil
@@ -467,7 +390,7 @@ function Bot.choose(engine,state,rating,options)
  end
  if search.cancelled then return nil end
  if candidates and not options.lines then
-  local picked=chooseGameplayCandidate(engine,state,candidates,completedScore,profile,options.random or math.random,standard)
+  local picked=chooseGameplayCandidate(engine,state,candidates,completedScore,profile,options.random or math.random)
   if picked then best,completedScore=picked.move,picked.score end
  elseif tiedMoves and #tiedMoves>1 then
   local roll=(options.random or math.random)()

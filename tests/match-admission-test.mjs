@@ -82,7 +82,7 @@ console.log("Best-move analysis returns a legal reply or forced mate, and handle
 
 const legacyJoin = await send("join", 4, "Collector", {
   pieceStorage: 9, allTimeCaptures: 12, botStars: { 400: 3 },
-  equippedBoard: "duskEmber", history: [{ mode: "bot" }, { mode: "fourBot" }, { mode: "online" }]
+  equippedBoard: "duskEmber", history: [{ mode: "bot" }, { mode: "fourBot", v: "four" }, { mode: "online" }]
 });
 const migratedSave = legacyJoin.find(event => event.kind === "save").data;
 assert.equal(migratedSave.captureStatsVersion, 1);
@@ -90,12 +90,12 @@ assert.equal(migratedSave.allTimeCaptures, 0);
 assert.equal(migratedSave.pieceStorage, undefined);
 assert.equal(migratedSave.ownedBoards, undefined);
 const legacy = (await action(4, "profile")).find(event => event.kind === "profile").data;
-assert.equal(new Set(legacy.history.map(record => record.id)).size, 3);
+assert.equal(new Set(legacy.history.map(record => record.id)).size, 2);
 const deleted = (await action(4, "deleteHistoryMatch", { id: legacy.history[0].id }))
   .find(event => event.kind === "profile").data;
-assert.deepEqual(deleted.history.map(record => record.mode), ["fourBot", "online"]);
+assert.deepEqual(deleted.history.map(record => record.mode), ["online"]);
 const cleanProfile = (await action(4, "clearBotHistory")).find(event => event.kind === "profile").data;
-assert.deepEqual(cleanProfile.history, [legacy.history[2]]);
+assert.deepEqual(cleanProfile.history, [legacy.history[1]]);
 assert.equal(cleanProfile.botStars, undefined);
 assert.equal(cleanProfile.allTimeCaptures, 0);
 assert.equal(cleanProfile.pieceStorage, undefined);

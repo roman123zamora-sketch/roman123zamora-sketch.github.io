@@ -141,7 +141,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const theme = getTheme();
     const draggable = canMove() ? new Set(Object.values(active.puzzle.steps[active.step].legal ?? {})
       .filter(move => position.board[move.from]?.[0] === puzzle.side).map(move => move.from)) : null;
-    const nextFrame = board(theme, false, false, {
+    const nextFrame = board(theme, false, {
       frame: slot.firstElementChild,
       state: position ?? { board: {} },
       side: puzzle?.side,

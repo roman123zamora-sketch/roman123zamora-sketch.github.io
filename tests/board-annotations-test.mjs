@@ -11,4 +11,4 @@ assert.equal(annotationRoute("a1", "b8"), undefined);
 assert.equal(annotationRoute("a1", "b4"), undefined);
 assert.equal(annotationRoute("a1", "a1"), undefined);
 assert.equal(annotationRoute("a4", "d1", square => square === "a4" || square === "d1"), undefined);
-console.log("Straight and diagonal rays, knight elbows, illegal angles and four-player cutouts passed.");
+console.log("Straight and diagonal rays, knight elbows, illegal angles and board bounds passed.");

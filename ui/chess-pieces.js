@@ -2,11 +2,7 @@ const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "
 
 const markerFills = {
   white: "#f6f2e6",
-  black: "#171816",
-  red: "#d65369",
-  blue: "#5499e8",
-  yellow: "#f2bb43",
-  green: "#59cb96"
+  black: "#171816"
 };
 
 // Drawn on a square grid with the same baseline for both playing sides.
@@ -92,7 +88,7 @@ export function createChessPiece(type, side, theme = "classic") {
   return wrapper;
 }
 
-const sideNames = { w: "white", b: "black", R: "red", B: "blue", Y: "yellow", G: "green" };
+const sideNames = { w: "white", b: "black" };
 
 export function showPromotionChoices(dialog, side) {
   for (const button of dialog.querySelectorAll("button[value]:not([value=''])")) {

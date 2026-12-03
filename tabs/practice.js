@@ -125,7 +125,7 @@ function exerciseBoard(content, exercise, source) {
     hintButton.disabled = !canMove;
     solutionButton.disabled = busy || (finished && !tryAgain);
     slot.setAttribute("aria-busy", String(busy));
-    const frame = board(getTheme(), false, false, {
+    const frame = board(getTheme(), false, {
       frame: slot.firstElementChild, state, side: exercise.state.turn, selected,
       targets: selected ? legal.filter(move => move.from === selected)
         .map(move => ({ ...move, capture: Boolean(state.board[move.to]) || move.special === "enpassant" })) : [],
@@ -291,8 +291,8 @@ function exerciseBoard(content, exercise, source) {
 
 export default function practice(content) {
   const [, id, source] = location.hash.slice(1).split("/");
-  if (id === "challenge") return renderMatch(content, { title: "Guided Challenge", fourPlayer: false, guidedChallenge: true });
-  if (id === "guided") return renderMatch(content, { title: "Guided Practice", fourPlayer: false, guided: true });
+  if (id === "challenge") return renderMatch(content, { title: "Guided Challenge", guidedChallenge: true });
+  if (id === "guided") return renderMatch(content, { title: "Guided Practice", guided: true });
   const synced = syncPractice({ pull: true });
   if (!id) void synced.then(() => {
     for (const record of Object.values(session.profile?.history ?? {}).slice(0, 20)) {

@@ -54,7 +54,6 @@ export default function rankings(content) {
       const stats = document.createElement("dl");
       stats.className = "profile-stats public-stats";
       for (const type of categories) addStat(stats, title(type) + " Elo", profile.ratings[type]);
-      addStat(stats, "Four-player Elo", profile.fourElo);
       addStat(stats, "Total pieces captured", profile.allTimeCaptures);
       panel.append(stats);
       const history = document.createElement("h2");
@@ -69,7 +68,7 @@ export default function rankings(content) {
         list.className = "public-match-list";
         for (const game of profile.history) {
           const row = document.createElement("li");
-          row.textContent = [game.v === "four" ? "Four-player" : game.category ? title(game.category) : "Standard",
+          row.textContent = [game.category ? title(game.category) : "Standard",
             game.result === "placed" ? "Placed " + game.place : title(game.result ?? "finished"),
             game.opp, game.ts && new Date(game.ts * 1000).toLocaleDateString()].filter(Boolean).join(" · ");
           if (game.reviewable) {

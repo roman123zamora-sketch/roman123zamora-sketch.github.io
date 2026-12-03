@@ -3,7 +3,6 @@ import { LuauState } from "./vendor/luau-web.js";
 
 const modules = {
   ChessEngine: "rules/standard-chess.luau",
-  FourPlayerEngine: "rules/four-player-chess.luau",
   BotEngine: "engine/chess-engine.luau",
   PuzzleSearch: "puzzle-search.luau",
   ThemeLibrary: "board-catalog.luau"

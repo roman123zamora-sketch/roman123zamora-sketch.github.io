@@ -49,14 +49,9 @@
 .clock { color: var(--ice); font-weight: 750; font-variant-numeric: tabular-nums; }
 .side-dot { display: inline-block; inline-size: .6rem; aspect-ratio: 1; margin-inline-end: .45rem; border-radius: 100%; background: #f6f6f6; }
 .side-dot.black { background: #9d9d9d; }
-.side-dot.red { background: #ec7772; }
-.side-dot.blue { background: #7faff2; }
-.side-dot.yellow { background: #f1d077; }
-.side-dot.green { background: #87d68e; }
 .player-name { min-inline-size: 0; display: flex; align-items: center; gap: .4rem; }
 .player-name .side-dot { flex: none; margin: 0; }
 .player-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.players li.eliminated { opacity: .62; }
 .match-clock {
   min-inline-size: 5ch;
   padding: .23rem .4rem;

@@ -89,7 +89,7 @@ export function writeSetting(name, value) {
 export const session = {
   account: null,
   catalog: null,
-  profile: { chessElo: startingElo, fourElo: startingElo, allTimeCaptures: 0, equippedBoard: "classic" },
+  profile: { chessElo: startingElo, allTimeCaptures: 0, equippedBoard: "classic" },
   match: null,
   result: null,
   legal: null,
@@ -170,10 +170,8 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     if (prior?.matchId === data.matchId && moves.length > Object.values(prior.state.history).length) {
       const move = moves.at(-1);
       const state = data.state;
-      const elimination = Object.entries(state.eliminationReason ?? {}).find(([side, reason]) =>
-        reason === "Checkmate" && prior.state.eliminationReason?.[side] !== reason);
-      if (state.terminal || elimination?.[0] === data.side) resultSoundMatch = data.matchId;
-      playSound(moveCue(move, state, elimination ? "mate" : undefined));
+      if (state.terminal) resultSoundMatch = data.matchId;
+      playSound(moveCue(move, state));
     }
     if (prior?.matchId === data.matchId && moves.length < Object.values(prior.state.history).length) playSound("lift");
     session.match = data;
@@ -209,7 +207,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.invite = null;
     session.notice = data.reason ?? "";
   }
-  if (kind === "queued" || kind === "challengeWait") session.queue = data;
+  if (kind === "queued") session.queue = data;
   if (kind === "queueCancelled" || kind === "challengeDeclined") session.queue = null;
   if (kind === "challengeOffer" || kind === "rematchOffer") session.offer = { ...data, kind };
   if (kind === "reject") {
@@ -298,7 +296,7 @@ async function poll() {
     }
     for (const event of data.events) {
       eventCursor = event.id;
-      if (!localGame || !["state","result","legal","left","error","reject","queued","challengeWait"].includes(event.kind)) receive(event);
+      if (!localGame || !["state","result","legal","left","error","reject","queued"].includes(event.kind)) receive(event);
     }
     if (JSON.stringify(session.timePresence) !== JSON.stringify(data.timePresence)) {
       session.timePresence = data.timePresence;
@@ -432,7 +430,7 @@ function failLocalWorker() {
 
 export function action(first, second) {
   if (!session.account && !guestMode) return;
-  if ((first === "bot" || first === "fourBot") && !session.invite &&
+  if (first === "bot" && !session.invite &&
       (!session.match || session.result)) {
     if (session.match) clearMatch();
     localGame = true;
@@ -440,8 +438,8 @@ export function action(first, second) {
   const browserRecord = session.network && first === "deleteHistoryMatch" && second?.id?.startsWith(localHistoryPrefix);
   if (browserRecord) second = { id: second.id.slice(localHistoryPrefix.length) };
   const useWorker = browserRecord || !session.network || (localGame &&
-    ["bot","fourBot","reset","undo","legal","move","claimDraw","resign","rematch","leave"].includes(first));
-  if (!useWorker && localGame && ["queue","queueFour","createInvite","joinInvite"].includes(first) && session.result) {
+    ["bot","reset","undo","legal","move","claimDraw","resign","rematch","leave"].includes(first));
+  if (!useWorker && localGame && ["queue","createInvite","joinInvite"].includes(first) && session.result) {
     localGame = false;
     clearMatch();
   }

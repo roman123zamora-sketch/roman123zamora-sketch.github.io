@@ -1,6 +1,6 @@
 # Exalted Chess
 
-Exalted Chess is a browser game for standard and four-player chess. The GitHub
+Exalted Chess is a browser game for standard chess. The GitHub
 Pages version runs the original Luau rules and bots in a browser worker. Bot
 matches, profiles, board themes, and replays work locally.
 In Guided Practice, Hint highlights a suggested move on your turn. During an
@@ -14,7 +14,7 @@ actual captures, starting at zero once for profiles from the old shop release.
 
 ## Play and Practice
 
-Chess and 4-Player Chess offer ordinary bot games. The Practice tab hosts
+The Chess tab offers ordinary bot games. The Practice tab hosts
 Guided Practice and Guided Challenge. Retry a Mistake analyzes finished
 standard games against bots and players in a worker. It uses one of nine
 categories for verified, consequential mistakes. Exercises open the original
@@ -24,8 +24,7 @@ to the account store.
 Move Review compares completed scores for the best move and the move played
 from the same root. The loss bands measure changes in estimated expected
 score, where a draw counts as half a point. These estimates use the existing
-engine and a configurable conversion from evaluation. The two-side model
-covers standard chess.
+engine and a configurable conversion from evaluation.
 
 ## Project layout
 
@@ -48,7 +47,6 @@ ui/
   board-themes.js              Classic board palette
 tabs/
   chess.js                     Standard chess tab
-  four-player-chess.js         Four-player chess tab
   profile.js                   Ratings, match history, and replay controls
   learn.js                     Interactive course and saved progress
   learn-lessons.js             Chess basics, positions, and exercises
@@ -70,7 +68,6 @@ game/
   board-catalog.luau           Board names, square colors, and UI palettes
   rules/
     standard-chess.luau        Standard rules and draw conditions
-    four-player-chess.luau     Four-player rules
   engine/
     chess-engine.luau          Bot moves, search, position evaluation, and move analysis
   vendor/
@@ -153,7 +150,7 @@ account. Public records use results recorded by the match server.
 Rankings count completed standard online matches by selected time control.
 Each category starts at 400 Elo and ranks players after their first result.
 Legacy matches had no per-category rating history, so they do not affect these
-leaderboards. Four-Player Elo is displayed on profiles.
+leaderboards.
 
 The browser uses authenticated HTTP long polling at `/api/events`. Online
 matches leave when the page unloads or reloads. If the browser cannot notify
@@ -163,8 +160,7 @@ worker, so their turns keep working through a connection interruption.
 The persistent file stores accounts, sessions, server profiles and results.
 
 **Challenge** creates a private link using the host’s selected time control.
-Open the link in a separate browser session to join. Standard chess needs two
-players and four-player chess needs four. The clocks stay paused in the waiting
+Open the link in a separate browser session to join. A match needs two players. The clocks stay paused in the waiting
 room and start when the last player joins. An unused link expires after 30
 minutes. Public matchmaking pairs players who chose the same time control.
 
@@ -206,8 +202,7 @@ chess, review reconstructs the position after each move and uses the original
 engine to estimate how the balance changed. Show best move highlights the
 engine’s recommendation for the side to move. Standard matches opened from
 Profile history also show the evaluation bar. During live play, the evaluation
-bar is available only in standard bot games. Four-player review uses recorded
-board positions. Online New Game queues for a different opponent through the
+bar is available in guided games and standard bot games. Online New Game queues for a different opponent through the
 optional match server.
 
 ## Learn

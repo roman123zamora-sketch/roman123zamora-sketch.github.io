@@ -1,34 +1,21 @@
 import { moveBadges } from "../game/winning-odds.js";
 import { createChessPiece, pieceName } from "./chess-pieces.js";
 
-const colors = { w: "white", b: "black", R: "red", B: "blue", Y: "yellow", G: "green" };
+const colors = { w: "white", b: "black" };
 const standard = "rnbqkbnr";
-const mirrored = "rnbkqbnr";
 const previewPosition = { a4: "bR", b4: "bN", c1: "wN", d1: "wR" };
 const boardLayouts = new WeakMap();
 const boardOptions = new WeakMap();
 const squareVisuals = new WeakMap();
-function startingPosition(fourPlayer) {
+function startingPosition() {
   const squares = new Map();
   const place = (row, column, type, side) => squares.set(`${row},${column}`, { type, side });
 
   for (let i = 0; i < 8; i++) {
-    if (fourPlayer) {
-      const arm = i + 3;
-      place(13, arm, standard[i], "red");
-      place(12, arm, "p", "red");
-      place(0, arm, mirrored[i], "yellow");
-      place(1, arm, "p", "yellow");
-      place(13 - arm, 0, standard[i], "blue");
-      place(13 - arm, 1, "p", "blue");
-      place(13 - arm, 13, mirrored[i], "green");
-      place(13 - arm, 12, "p", "green");
-    } else {
-      place(0, i, standard[i], "black");
-      place(1, i, "p", "black");
-      place(6, i, "p", "white");
-      place(7, i, standard[i], "white");
-    }
+    place(0, i, standard[i], "black");
+    place(1, i, "p", "black");
+    place(6, i, "p", "white");
+    place(7, i, standard[i], "white");
   }
 
   return squares;
@@ -57,8 +44,8 @@ function bindKeyboardMoves(element, size) {
   });
 }
 
-export function board(theme, fourPlayer = false, sample = false, options = {}) {
-  const size = sample ? 4 : fourPlayer ? 14 : 8;
+export function board(theme, sample = false, options = {}) {
+  const size = sample ? 4 : 8;
   const layout = `${size}:${options.side === "b"}:${Boolean(options.select)}`;
   const existing = !sample && options.frame;
   const reuse = existing && boardLayouts.get(existing) === layout;
@@ -66,7 +53,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
   if (!reuse) {
     element.className = sample ? "board sample" : "board";
     if (sample) element.setAttribute("aria-hidden", "true");
-    else element.setAttribute("aria-label", fourPlayer ? "Four-player board" : "Chessboard");
+    else element.setAttribute("aria-label", "Chessboard");
     element.style.setProperty("--size", size);
   }
   for (const color of ["light", "dark", "frame", "stroke"]) {
@@ -79,25 +66,21 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
   // Only draw check on the confirmed position that the engine evaluated.
   const state = options.state;
   const projected = options.preview?.board && options.preview.board !== state?.board;
-  const checkedColors = new Set(projected ? [] : state?.checkedColors ? Object.values(state.checkedColors)
-    : state?.status === "check" || state?.status === "checkmate" ? [state.turn] : []);
+  const checkedColors = new Set(projected ? [] : state?.status === "check" || state?.status === "checkmate" ? [state.turn] : []);
   const last = options.state?.lastMove;
 
   const reverse = options.side === "b";
-  const files = Array.from({ length: size }, (_, index) => "abcdefghijklmn"[reverse ? size - index - 1 : index]);
+  const files = Array.from({ length: size }, (_, index) => "abcdefgh"[reverse ? size - index - 1 : index]);
   const ranks = Array.from({ length: size }, (_, index) => reverse ? index + 1 : size - index);
-  const inCenter = index => index >= 3 && index < size - 3;
-  const position = !sample && !options.state ? startingPosition(fourPlayer) : null;
+  const position = !sample && !options.state ? startingPosition() : null;
   for (let row = 0; row < size; row++) {
     for (let column = 0; column < size; column++) {
       const address = files[column] + ranks[row];
-      const corner = fourPlayer && !sample && !inCenter(row) && !inCenter(column);
       const square = reuse ? element.children[row * size + column]
-        : document.createElement(options.select && !corner ? "button" : "div");
+        : document.createElement(options.select ? "button" : "div");
       const encoded = sample ? previewPosition[address] : (options.preview?.board ?? options.state?.board)?.[address];
-      const piece = sample || options.state ? (encoded && { type: encoded[1], side: colors[encoded[0]] }) : position?.get(`${size - ranks[row]},${"abcdefghijklmn".indexOf(files[column])}`);
+      const piece = sample || options.state ? (encoded && { type: encoded[1], side: colors[encoded[0]] }) : position?.get(`${size - ranks[row]},${"abcdefgh".indexOf(files[column])}`);
       const art = piece && `${piece.type.toLowerCase()}-${piece.side}`;
-      const eliminated = Boolean(options.state?.eliminated?.[encoded?.[0]]);
       const checked = piece?.type.toUpperCase() === "K" && options.state?.board[address] === encoded && checkedColors.has(encoded?.[0]);
       const steps = options.preview?.trail?.get(address);
       const legalTarget = targets.get(address);
@@ -106,11 +89,11 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
       const isPlanned = options.preview?.destinations?.has(address);
       const isLast = last?.from === address || last?.to === address;
       const suggestion = options.bestMove?.from === address ? "from" : options.bestMove?.to === address ? "to" : "";
-      const draggable = !corner && options.select && options.canDrag?.(address);
+      const draggable = options.select && options.canDrag?.(address);
       const dragging = options.dragSource === address;
       const wrong = options.wrong === address;
       const grade = piece && options.grade?.square === address ? options.grade.name : null;
-      const visual = [grade, art, theme.id, eliminated, checked, steps?.join("·"), Boolean(legalTarget),
+      const visual = [grade, art, theme.id, checked, steps?.join("·"), Boolean(legalTarget),
         Boolean(legalTarget?.capture), isSelected, isMarked, isPlanned, isLast, suggestion, draggable, dragging, wrong].join("|");
       if (reuse && squareVisuals.get(square) === visual) continue;
       squareVisuals.set(square, visual);
@@ -123,19 +106,16 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
         }
       }
       const annotationMark = square.classList.contains("analysis-marked");
-      square.className = corner ? "square cutout" : (row + column) % 2 ? "square dark" : "square";
+      square.className = (row + column) % 2 ? "square dark" : "square";
       if (annotationMark) square.classList.add("analysis-marked");
       if (draggable) square.classList.add("drag-enabled");
       if (dragging) square.classList.add("drag-source");
       if (wrong) square.classList.add("puzzle-wrong");
-      if (!corner && !sample) {
+      if (!sample) {
         const description = piece ? `${piece.side} ${pieceName(piece.type)}` : "empty";
         square.setAttribute("aria-label", `${address}, ${description}`);
-        // Follow the playable edge of each arm, skipping the four cutouts.
-        const leftEdge = fourPlayer && !inCenter(row) ? 3 : 0;
-        const bottomEdge = fourPlayer && !inCenter(column) ? size - 4 : size - 1;
-        if (column === leftEdge) square.dataset.rank = ranks[row];
-        if (row === bottomEdge) square.dataset.file = files[column];
+        if (column === 0) square.dataset.rank = ranks[row];
+        if (row === size - 1) square.dataset.file = files[column];
       }
       if (image && (!piece || image.dataset.art !== art || image.dataset.artTheme !== theme.id)) {
         image.remove();
@@ -146,7 +126,6 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
           image = createChessPiece(piece.type, piece.side, theme.id);
           square.append(image);
         }
-        image.classList.toggle("eliminated", eliminated);
       }
       if (grade && moveBadges[grade]) {
         const [symbol, color] = moveBadges[grade];
@@ -182,7 +161,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
         square.append(marker("check-marker", "!"));
         square.setAttribute("aria-label", square.getAttribute("aria-label") + ", in check");
       }
-      if (!corner && !sample) {
+      if (!sample) {
         square.classList.toggle("selected", options.selected === address);
         if (legalTarget) {
           square.setAttribute("aria-label", square.getAttribute("aria-label") + ", legal destination");
@@ -190,7 +169,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
         }
         square.classList.toggle("target", Boolean(legalTarget));
       }
-      if (!corner && !sample) {
+      if (!sample) {
         square.classList.toggle("last-move", isLast);
         if (isPlanned) {
           square.classList.add("premove-preview");
@@ -209,7 +188,7 @@ export function board(theme, fourPlayer = false, sample = false, options = {}) {
             (target ? ", best move destination" : ", best move origin"));
         }
       }
-      if (options.select && !corner) {
+      if (options.select) {
         square.type = "button";
         square.dataset.square = address;
         square.setAttribute("aria-pressed", String(options.selected === address));
