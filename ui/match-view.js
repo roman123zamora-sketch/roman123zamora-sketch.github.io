@@ -4,7 +4,7 @@ import { timeGroups } from "../game/time-controls.js";
 import { personIcon, timeIcon } from "./time-control-art.js";
 import { bindBoardAnnotations } from "./board-annotations.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
-import { onPracticeChange, practiceData, resumeReview, reviewBotGame, reviewPending, skills } from "../game/practice.js";
+import { onPracticeChange, practiceCategory, practiceData, resumeReview, reviewGame, reviewPending, skills } from "../game/practice.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "./move-classification.js";
 import { drawMoveList } from "./move-history.js";
 import { createBestMoveControl } from "./review-best-move.js";
@@ -165,19 +165,21 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
   function updatePracticeResult() {
     const data = match();
     const outcome = result();
-    const id = outcome && data?.mode === "bot" ? reviewBotGame(data, outcome) : null;
+    const id = outcome && data ? reviewGame(data, outcome) : null;
     const stored = id && practiceData().reviews?.[id];
-    const exercise = stored?.exercises?.find(item => !practiceData().dismissed?.[item.id]);
+    const dismissed = practiceData().dismissed;
+    const exercise = stored?.status === "ready" && stored.exercises
+      .filter(item => !dismissed?.[item.id]).sort((a, b) => Number(Boolean(b.avoidableMate)) - Number(Boolean(a.avoidableMate)) || b.severity - a.severity)[0];
     const button = resultDialog.querySelector('[data-action="practiceMistake"]');
     button.hidden = !exercise && stored?.status !== "failed";
     button.textContent = stored?.status === "failed" ? "Retry review" : "Practice a mistake";
     const details = resultDialog.querySelector(".practice-result");
-    details.textContent = exercise ? skills[exercise.skill][0] :
+    details.textContent = exercise ? skills[practiceCategory(exercise.skill)]?.[0] ?? "Practice a mistake" :
       reviewPending(stored?.status) ? "Analyzing your game…" :
       stored?.status === "failed" ? "Game review couldn’t finish." :
       stored?.status === "empty" ? "No practice position found in this game." : "";
     button.onclick = () => {
-      if (exercise) location.hash = "#practice/" + encodeURIComponent(exercise.id) + (guided ? "/guided-result" : "/result");
+      if (exercise) location.hash = "#practice/" + encodeURIComponent(exercise.id) + (guidedChallenge ? "/challenge-result" : guided ? "/guided-result" : "/result");
       else if (id) resumeReview(id);
     };
   }

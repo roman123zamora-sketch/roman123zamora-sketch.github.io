@@ -183,7 +183,7 @@ local function recordHistory(m,p,side,result,reason,place)
  else for _,o in ipairs(m.players) do if o~=p then table.insert(opp,o.DisplayName or o.Name) end end end
  local fourStates=fourReplayStates(m)
  prof.history=prof.history or {}
- table.insert(prof.history,1,{id=historyId(prof.history),v=fourMode(m) and "four" or "chess",mode=m.mode,category=rankedCategory(m),botMode=m.botMode,botRating=m.botRating,result=result,reason=reason,ts=os.time(),side=side,place=place,opp=table.concat(opp,", "),moves=moves,fourStates=fourStates})
+ table.insert(prof.history,1,{id=historyId(prof.history),v=fourMode(m) and "four" or "chess",mode=m.mode,startedAt=m.startedAt,category=rankedCategory(m),botMode=m.botMode,botRating=m.botRating,result=result,reason=reason,ts=os.time(),side=side,place=place,opp=table.concat(opp,", "),moves=moves,fourStates=fourStates})
  while #prof.history>20 do table.remove(prof.history,#prof.history) end
  saveProfile(p); send(p,"profile",profileView(p))
 end

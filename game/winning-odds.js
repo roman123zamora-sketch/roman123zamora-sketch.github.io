@@ -25,20 +25,3 @@ export const moveBadges = {
 export function gradeLoss(best, played) {
   return Math.max(0, best.expected - played.expected);
 }
-
-export function classifyMove(best, played, context, flags = {}) {
-  if (flags.avoidableMate) return "Blunder";
-  if (flags.forced) return "Forced Move";
-  const ideal = winningOdds(best, context);
-  const actual = winningOdds(played, context);
-  if (!ideal || !actual) return null;
-  const loss = gradeLoss(ideal, actual);
-  if (flags.miss && loss >= .05) return "Miss";
-  if (loss >= .2) return "Blunder";
-  if (loss >= .1) return "Bad";
-  if (loss >= .05) return "Inaccuracy";
-  if (loss <= .02 && flags.brilliant) return "Brilliant";
-  if (loss <= .02 && flags.great) return "Great";
-  if (flags.best && loss <= .02) return "Best Move";
-  return loss <= .02 ? "Excellent" : "Good";
-}

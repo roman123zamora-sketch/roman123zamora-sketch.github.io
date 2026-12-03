@@ -3,10 +3,10 @@ import { createPositionTools } from "../game/position-tools.js";
 import { playSound, session, subscribe } from "../game/session.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
 import { renderMatch } from "../ui/match-view.js";
-import { dismissExercise, firstAttempts, onPracticeChange, practiceData, recordPracticeActivity, restartPendingReview, resumeReview, reviewOdds, reviewPending, saveFirstAttempt, skills, syncPractice } from "../game/practice.js";
+import { dismissExercise, firstAttempts, onPracticeChange, practiceCategory, practiceData, recordPracticeActivity, restartPendingReview, resumeReview, reviewSavedGame, reviewOdds, reviewPending, saveFirstAttempt, skills, syncPractice } from "../game/practice.js";
 import { getTheme } from "../ui/board-themes.js";
 import { board } from "../ui/chessboard.js";
-import { showPromotionChoices } from "../ui/chess-pieces.js";
+import { createChessPiece, showPromotionChoices } from "../ui/chess-pieces.js";
 
 function button(label, act) {
   const element = document.createElement("button");
@@ -20,17 +20,17 @@ const getExercises = () => Object.values(practiceData().reviews ?? {}).flatMap(e
 const moveLabel = move => move.from + " → " + move.to + (move.promotion ? " = " + move.promotion : "");
 
 function exerciseBoard(content, exercise, source) {
-  const returnToResult = source === "result" || source === "guided-result";
+  const returnToResult = source === "result" || source === "guided-result" || source === "challenge-result";
   const back = () => {
-    location.hash = source === "guided-result" ? "#practice/guided/result" : returnToResult ? "#chess/result" : "#practice";
+    location.hash = source === "challenge-result" ? "#practice/challenge/result" : source === "guided-result" ? "#practice/guided/result" : returnToResult ? "#chess/result" : "#practice";
   };
-  const [title, defaultGoal] = skills[exercise.skill];
+  const [title, defaultGoal] = skills[practiceCategory(exercise.skill)] ?? skills.planning;
   const goal = exercise.avoid ? "Find a move that prevents the opponent from winning material." : defaultGoal;
   const goalSkill = exercise.goalSkill ?? exercise.skill;
   content.innerHTML = `<section class="practice-exercise board-layout">
     <div class="panel practice-context"><a class="practice-back" href="#practice">${returnToResult ? "Back to game result" : "Back to Practice"}</a><h1>${title}</h1><p>${goal}</p></div>
     <div class="board-stage"><div class="board-slot"></div></div>
-    <div class="panel practice-response"><h2>Try a move</h2><p class="practice-feedback" role="status"></p><div class="action-row"></div></div></section>
+    <div class="panel practice-response"><div class="retry-match" hidden></div><h2>Try a move</h2><p class="practice-feedback" role="status"></p><div class="action-row"></div></div></section>
     <dialog class="promotion-dialog" aria-label="Promote pawn"><form method="dialog">
     <div class="action-row"><button value="Q">Queen</button><button value="R">Rook</button>
     <button value="B">Bishop</button><button value="N">Knight</button><button value="">Cancel</button></div></form></dialog>`;
@@ -38,6 +38,42 @@ function exerciseBoard(content, exercise, source) {
     event.preventDefault();
     back();
   });
+  if (exercise.match) {
+    const panel = content.querySelector(".retry-match");
+    panel.hidden = false;
+    const heading = document.createElement("h2");
+    heading.textContent = "Original game";
+    const details = document.createElement("p");
+    const date = exercise.match.startedAt && new Date(exercise.match.startedAt * 1000);
+    details.textContent = [
+      exercise.match.mode === "bot" ? "Bot game" : exercise.match.mode === "guidedOnline" ? "Guided Challenge" : "Player game",
+      date && Number.isFinite(+date) ? date.toLocaleDateString() : "",
+      "Move " + (Math.floor(exercise.ply / 2) + 1)
+    ].filter(Boolean).join(" · ");
+    const values = { P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };
+    const counts = { w: 0, b: 0 };
+    for (const piece of Object.values(exercise.state.board)) counts[piece[0]] += values[piece[1]] ?? 0;
+    const players = document.createElement("ul");
+    for (const side of ["w", "b"]) {
+      const color = side === "w" ? "White" : "Black";
+      const other = side === "w" ? "b" : "w";
+      const row = document.createElement("li");
+      const name = document.createElement("strong");
+      const lead = counts[side] - counts[other];
+      name.textContent = [color, exercise.match.players?.[side], lead > 0 ? "+" + lead : ""].filter(Boolean).join(" · ");
+      const captures = document.createElement("span");
+      captures.className = "captures";
+      captures.setAttribute("aria-label", "Captured pieces");
+      for (const piece of exercise.match.captures ?? []) {
+        if (piece[0] === other && Object.hasOwn(values, piece[1])) {
+          captures.append(createChessPiece(piece[1], other === "w" ? "white" : "black"));
+        }
+      }
+      row.append(name, captures);
+      players.append(row);
+    }
+    panel.append(heading, details, players);
+  }
   const messages = content.querySelector(".practice-feedback");
   const actions = content.querySelector(".action-row");
   const slot = content.querySelector(".board-slot");
@@ -111,14 +147,19 @@ function exerciseBoard(content, exercise, source) {
       const verified = exercise.alternatives?.some(option =>
         option.from === move.from && option.to === move.to && option.promotion === move.promotion);
       const report = answer.report;
+      const opponentReply = report?.mateReply ?? report?.reply;
       const odds = report && reviewOdds(report, exercise.context);
       const material = goalSkill === "tactics" ? report?.playedTacticGain : report?.playedGain;
-      if (goalSkill !== "mate" && !verified && (!odds?.best || !odds.played || !Number.isFinite(material))) {
+      if (goalSkill !== "mate" && goalSkill !== "review" && !verified && (!odds?.best || !odds.played || !Number.isFinite(material))) {
         throw new Error("Incomplete move verification");
       }
       const gainFloor = exercise.verified ? 75 : 170;
       const lossFloor = exercise.verified ? Math.min(0, (exercise.gain ?? 0) - 75) : -150;
-      const pass = goalSkill === "mate" ? answer.state.status === "checkmate" :
+      const keepsResult = odds?.played && (exercise.scores?.best?.kind === "draw" ? odds.played.expected >= .49 :
+        exercise.scores?.best?.kind !== "mate" || report.playedScore?.kind === "mate" && report.playedScore.side === exercise.state.turn);
+      const reviewPass = verified || !report?.avoidableMate && !report?.provisional &&
+        (exercise.avoidableMate ? report?.depth >= 2 : report?.depth >= 2 && keepsResult && odds.loss < .05);
+      const pass = goalSkill === "review" ? reviewPass : goalSkill === "mate" ? answer.state.status === "checkmate" :
         verified || (odds.loss <= .04 && !report.avoid &&
         (["loose", "tactics"].includes(goalSkill) ? material >= Math.max(gainFloor, (exercise.gain ?? 200) - 70) : material >= lossFloor));
       let saved = true;
@@ -137,9 +178,9 @@ function exerciseBoard(content, exercise, source) {
       state = answer.state;
       playSound(pass ? "solved" : "wrong");
       messages.textContent = pass ? `Solved on try ${tries}.` :
-        report?.reply ? `That line falls short. Consider the reply ${moveLabel(report.reply)}.` :
+        opponentReply ? `That line falls short. Consider the reply ${moveLabel(opponentReply)}.` :
           goalSkill === "mate" ? "That move gives the king a way out or leaves it out of check." :
-            "That move falls short of the material goal.";
+            "That move does not solve the position.";
       if (exercise.explanation) messages.textContent += " " + exercise.explanation;
       if (!saved) messages.textContent += " This attempt couldn’t be saved.";
       if (pass) {
@@ -147,7 +188,7 @@ function exerciseBoard(content, exercise, source) {
         tryAgain = button("Replay position", reset);
         actions.prepend(tryAgain);
       } else {
-        showReply(report?.reply, answer.replyState);
+        showReply(opponentReply, answer.replyState);
         tryAgain = button("Try again", reset);
         actions.prepend(tryAgain);
       }
@@ -253,6 +294,11 @@ export default function practice(content) {
   if (id === "challenge") return renderMatch(content, { title: "Guided Challenge", fourPlayer: false, guidedChallenge: true });
   if (id === "guided") return renderMatch(content, { title: "Guided Practice", fourPlayer: false, guided: true });
   const synced = syncPractice({ pull: true });
+  if (!id) void synced.then(() => {
+    for (const record of Object.values(session.profile?.history ?? {}).slice(0, 20)) {
+      reviewSavedGame(record, session.account?.username);
+    }
+  });
   if (id) {
     const find = () => getExercises().find(item => encodeURIComponent(item.id) === id);
     const exercise = find();
@@ -312,7 +358,7 @@ export default function practice(content) {
     const message = reviewPending(latest?.[1].status) ? "Analyzing your game…" :
       latest?.[1].status === "failed" ? "Your last game couldn’t be reviewed." :
       latest?.[1].status === "empty" ? "No retry positions from your last game." :
-      !ordered.length ? "Play a bot game to find positions to retry here." : "";
+      !ordered.length ? "Finish a game against a bot or another player to find positions to retry here." : "";
     const noticeKey = latest?.[1].status === "failed" ? latest[0] : message;
     if (notice.dataset.message !== noticeKey) {
       notice.dataset.message = noticeKey;
@@ -320,11 +366,11 @@ export default function practice(content) {
       if (latest?.[1].status === "failed") notice.append(button("Retry review", () => resumeReview(latest[0])));
     }
     for (const [skill, section] of categories) {
-      const matches = ordered.filter(item => item.skill === skill);
+      const matches = ordered.filter(item => practiceCategory(item.skill) === skill);
       section.querySelector(".practice-count").textContent = String(matches.length);
       section.querySelector(".practice-empty").hidden = matches.length > 0;
       const container = section.querySelector(".practice-items");
-      if (!list.dataset.loaded && matches.length && ordered[0]?.skill === skill) section.open = true;
+      if (!list.dataset.loaded && matches.length && practiceCategory(ordered[0]?.skill) === skill) section.open = true;
       matches.forEach((item, index) => {
         let row = rows.get(item.id);
         if (!row) {
@@ -336,7 +382,7 @@ export default function practice(content) {
           const detail = document.createElement("span");
           detail.textContent = [`Move ${Math.floor(item.ply / 2) + 1}`,
             item.state.turn === "w" ? "White" : "Black", `Exalted Bot ${item.level}`, item.motif,
-            ...(item.labels ?? []).filter(label => label !== item.skill).map(label => skills[label]?.[0])].filter(Boolean).join(" · ");
+            ...(item.labels ?? []).filter(label => label !== item.skill).map(label => skills[label]?.[0] ?? label)].filter(Boolean).join(" · ");
           link.append(label, detail);
           const dismiss = button("Dismiss", () => {
             dismissExercise(item.id);

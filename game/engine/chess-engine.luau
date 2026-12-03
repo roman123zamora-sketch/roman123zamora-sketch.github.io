@@ -96,6 +96,10 @@ local function evaluate(state)
  end
  return (state.turn=="w") and score or -score
 end
+local function moveId(move)
+ return move.from..":"..move.to..":"..(move.promotion or "")
+end
+
 local function orderMoves(state,moves,hint,search,ply)
  local killers=search.killers[ply]
  local scores={}
@@ -103,7 +107,7 @@ local function orderMoves(state,moves,hint,search,ply)
   local victim=state.board[move.to]
   local attacker=state.board[move.from]
   local value=0
-  local id=move.from..":"..move.to..":"..(move.promotion or "")
+  local id=moveId(move)
   if id==hint then
    value=200000
   elseif victim or move.promotion or move.special=="enpassant" then
@@ -408,6 +412,24 @@ function Bot.choose(engine,state,rating,options)
  local function quiet(move)
   return not (state.board[move.to] or move.promotion or move.special=="enpassant")
  end
+ local function rootLine(move,score,depth)
+  local line={move=move,score=score}
+  if not (standard and options.variations) then return line end
+  line.pv={move}
+  local position=engine.searchApply(state,move)
+  for remaining=depth-1,1,-1 do
+   local entry=search.table[engine.positionKey(position)]
+   if not entry or entry.flag~="exact" or entry.depth~=remaining then break end
+   local reply
+   for _,legal in ipairs(engine.allLegal(position)) do
+    if moveId(legal)==entry.move then reply=legal; break end
+   end
+   if not reply then break end
+   table.insert(line.pv,reply)
+   position=engine.searchApply(position,reply)
+  end
+  return line
+ end
  for depth=1,maxDepth do
   orderMoves(state,moves,best.searchId,search,0)
   local iterationBest, iterationTies
@@ -434,7 +456,7 @@ function Bot.choose(engine,state,rating,options)
     iterationBest=nil
     break
    end
-   if collect then table.insert(collect,{move=move,score=score}) end
+   if collect then table.insert(collect,rootLine(move,score,depth)) end
    if not iterationBest or score>alpha then
     alpha=score
     iterationBest=move
@@ -493,7 +515,7 @@ local function mateInOne(engine,state)
  end
 end
 
-function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice,live)
+function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice,live,refine)
  local legal=engine.allLegal(state)
  if #legal<2 then
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
@@ -536,7 +558,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
     end
    end
    if not safer then
-    return {best=candidate,bestScore=actual,playedScore=actual,forced=true,mateReply=losingReply}
+    return {best=candidate,bestScore=actual,playedScore=actual,unavoidableMate=true,mateReply=losingReply,alternatives=safeMoves}
    end
   end
  end
@@ -550,8 +572,13 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    mateReply=losingReply,avoidableMate=safer~=nil,missedMate=true,
    explanation="A legal checkmate was available in one move."}
  end
- local options=deep and {timeMs=240,depth=5,nodes=20000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
- if practice and deep then options.timeMs=600; options.nodes=36000 end
+ local options=deep and {timeMs=280,depth=6,nodes=26000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
+ if practice and deep then options.timeMs=650; options.nodes=55000 end
+ if refine then options.timeMs=1150; options.nodes=105000; options.depth=8 end
+ if classification then
+  options.random=function() return 0 end
+  options.variations=not live and deep
+ end
  local best,details=Bot.choose(engine,state,1000,options)
  if not details or not details.lines then
   if not classification then return practice and not deep and {uncertain=true} or nil end
@@ -567,6 +594,13 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   return practice and {uncertain=not deep} or nil
  end
  if losingReply and safer then
+  local safeMoves={safer}
+  if practice then
+   safeMoves={}
+   for _,alternative in ipairs(legal) do
+    if alternative~=candidate and not mateInOne(engine,engine.apply(state,alternative)) then table.insert(safeMoves,alternative) end
+   end
+  end
   local actual={kind="mate",side=state.turn=="w" and "b" or "w",moves=1}
   local bestScore=analysisScore(state,details.score,details.depth)
   if mateInOne(engine,engine.apply(state,best)) then
@@ -574,14 +608,23 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    local safeState=engine.apply(state,safer)
    bestScore=Bot.analyze(engine,safeState,false) or analysisScore(safeState,evaluate(safeState),0)
   end
-  return {best=best,bestScore=bestScore,playedScore=actual,avoidableMate=true,mateReply=losingReply}
+  return {best=best,bestScore=bestScore,playedScore=actual,avoidableMate=true,mateReply=losingReply,alternatives=safeMoves}
  end
- local actual,second
+ local actual,second,bestLine,playedLine,ranked
+ if options.variations then ranked={} end
  for _,line in ipairs(details.lines) do
   local move=line.move
-  if move.from==played.from and move.to==played.to and move.promotion==played.promotion then actual=line.score end
-  if move.from~=best.from or move.to~=best.to or move.promotion~=best.promotion then second=math.max(second or -MATE,line.score) end
+  if moveId(move)==moveId(played) then actual=line.score; playedLine=line.pv end
+  if moveId(move)==moveId(best) then bestLine=line.pv
+  else second=math.max(second or -MATE,line.score) end
+  if ranked then
+   table.insert(ranked,{move=move,score=analysisScore(state,line.score,details.depth),raw=line.score,
+    pv=line.pv,bound=details.depth>0 and "exact" or nil})
+  end
  end
+ if ranked then table.sort(ranked,function(a,b)
+  return a.raw>b.raw or (a.raw==b.raw and moveId(a.move)<moveId(b.move))
+ end) end
  if actual==nil then return nil end
  local original=material(state,state.turn)
  local function exchange(position,square,depth)
@@ -625,11 +668,11 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  end
  local skill,reply,threat,replyBoard,bestReply,bestFollow
  local tacticGain,playedTacticGain,playedTacticFollow
- local sacrificed=false
+ local sacrificed,simpleWin,sacrificeReply=false,false,nil
  local playedGain,bestGain
  local uncertain=false
  local explanation,motif,alternatives,labels,avoid,follow
- local possibleSacrifice=classification and actual>=70 and details.score-actual<=25 and
+ local possibleSacrifice=classification and details.depth>=2 and actual>=-20 and details.score-actual<=80 and
   (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
  if (not live and (deep or practice or details.score-actual>=70)) or possibleSacrifice then
   local bestMaterial,mate,bestResponse,bestPosition=continuation(best)
@@ -658,7 +701,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    uncertain=not skill and (details.score-actual>=35 or
     (response and engine.inCheck(after,after.turn)) or (bestResponse and engine.inCheck(bestPosition,bestPosition.turn)))
   end
-  if deep and not classification and (not skill or practice) and bestResponse and details.score-actual>=(practice and 35 or 100) then
+  if deep and (practice or not classification) and (not skill or practice) and bestResponse and details.score-actual>=(practice and 35 or 100) then
    follow=function(position)
     if not position or engine.status(position)~="playing" and engine.status(position)~="check" then
      return position and material(position,state.turn)-original or 0
@@ -704,7 +747,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    tacticGain=nil
    bestFollow=nil
   end
-  if practice and deep and skill and skill~="mate" then
+  if practice and deep and not classification and skill and skill~="mate" then
    alternatives={}
    for _,line in ipairs(details.lines) do
     if line.score>=details.score-30 and line.score> -MATE+1000 then
@@ -718,8 +761,30 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    end
    if #alternatives==0 then alternatives={best} end
   end
-  sacrificed=playedMaterial-original<=-280 and actual>=70 and details.score-actual<=25
-   and response~=nil and response.to==played.to and (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
+  if possibleSacrifice then
+   local child=engine.apply(state,candidate)
+   for _,accept in ipairs(engine.allLegal(child)) do
+    if accept.to==candidate.to then
+     local accepted=engine.apply(child,accept)
+     if exchange(accepted,accept.to,3)<=original-280 then
+      local _,proof=Bot.choose(engine,accepted,1000,{timeMs=120,depth=4,nodes=8500})
+      if engine.status(accepted)=="draw" or proof and proof.depth>=2 and proof.score>=-20 then
+       sacrificed=true
+       sacrificeReply=accept
+      else
+       sacrificed=false
+       break
+      end
+     end
+    end
+   end
+   for _,line in ipairs(details.lines) do
+    local alternative=line.move
+    if line.score>=155 and (alternative.from~=candidate.from or alternative.to~=candidate.to or alternative.promotion~=candidate.promotion) then
+     if continuation(alternative)>=original-75 then simpleWin=true; break end
+    end
+   end
+  end
  end
  local function scoreFor(move,score)
   if classification then
@@ -729,11 +794,13 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   end
   return analysisScore(state,score,details.depth)
  end
- return {best=best,bestScore=scoreFor(best,details.score),
+ return {best=best,bestScore=scoreFor(best,details.score), depth=details.depth, nodes=details.nodes,
+  provisional=details.depth==0, scoreBound=details.depth>0 and "exact" or nil,
+  ranked=ranked,bestLine=bestLine,playedLine=playedLine,
   playedScore=scoreFor(candidate,actual), secondScore=analysisScore(state,second,details.depth),
   skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
   reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
-  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed}
+  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed,simpleWin=simpleWin,sacrificeReply=sacrificeReply}
 end
 
 function Bot.analyze(engine,state,refine)

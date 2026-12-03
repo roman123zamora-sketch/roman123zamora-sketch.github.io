@@ -1,3 +1,4 @@
+import { reviewSavedGame } from "../game/practice.js";
 import { libraryEntries, puzzleElo } from "../game/puzzle-library.js";
 import { loadPractice } from "../game/puzzle-progress.js";
 import { startingElo } from "../game/match-season.js";
@@ -101,6 +102,7 @@ export default function profile(content, resetTabOrder, shared) {
 
   async function openRecord(record) {
     if (opening) return;
+    if (!shared) reviewSavedGame(record, session.account?.username);
     opening = true;
     const loader = createReviewLoader(panel);
     const worker = createPositionTools();
@@ -121,7 +123,7 @@ export default function profile(content, resetTabOrder, shared) {
         throw new Error("Replay is incomplete.");
       }
       const match = replayContext(record);
-      const intents = Object.values(record.moves).map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c }));
+      const intents = Object.values(record.moves).map((move, index) => ({ from: move.f, to: move.t, promotion: move.p, color: move.c ?? positions[index]?.turn }));
       const grades = await prepareReviewGrades(worker, positions, intents, match, loader.progress);
       if (!disposed && !canceled) showReplay(record, positions, grades, match);
     } catch {
@@ -216,7 +218,7 @@ export default function profile(content, resetTabOrder, shared) {
       buttons[0].disabled = ply === 0;
       buttons[1].disabled = ply === positions.length - 1;
     }
-    const intents = moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c }));
+    const intents = moves.map((move, index) => ({ from: move.f, to: move.t, promotion: move.p, color: move.c ?? positions[index]?.turn }));
     function goToPly(next) {
       const target = Math.max(0, Math.min(positions.length - 1, next));
       if (target !== ply && (record.v === "four" || target === 0)) playManualStepSound(moves[target - 1], target < ply);

@@ -1,0 +1,76 @@
+import { gradeLoss, winningOdds } from "./winning-odds.js";
+
+export const reviewVersion = 3;
+export const sameMove = (a, b) => Boolean(a && b && a.from === b.from && a.to === b.to &&
+  (a.promotion || null) === (b.promotion || null));
+
+export function reviewOdds(report, context) {
+  const best = winningOdds(report.bestScore, context);
+  const played = winningOdds(report.playedScore, context);
+  const second = winningOdds(report.secondScore, context);
+  return { best, played, second, loss: best && played ? gradeLoss(best, played) : 0 };
+}
+
+export function lossGrade(points) {
+  if (points >= 20) return "Blunder";
+  if (points >= 10) return "Bad";
+  if (points >= 5) return "Inaccuracy";
+  if (points >= 2) return "Good";
+  return "Excellent";
+}
+
+function sameScore(a, b) {
+  return a.kind === b.kind && (a.kind === "cp" ? a.value === b.value :
+    a.kind === "mate" ? a.side === b.side && a.moves === b.moves : a.kind === "draw");
+}
+
+export async function analyzeReviewMove(tools, payload) {
+  const report = await tools.run("reviewMove", { ...payload, classification: true, deep: true });
+  if (!report || report.avoidableMate || report.unavoidableMate || report.missedMate ||
+      report.forced || report.depth == null) return report;
+  const { loss } = reviewOdds(report, { side: payload.state.turn });
+  const nearCutoff = [2, 5, 10, 20].some(points => Math.abs(loss * 100 - points) < .75);
+  if (report.depth >= 4 || report.depth >= 3 && (!nearCutoff && !report.brilliant && loss < .10)) return report;
+  const refined = await tools.run("reviewMove", { ...payload, classification: true, deep: true, refine: true });
+  const strongest = refined && (refined.depth ?? 0) >= report.depth ? refined : report;
+  return strongest.depth < 2 ? { ...strongest, provisional: true } : strongest;
+}
+
+export function assessMove(report, context, { book = false, prior } = {}) {
+  const odds = reviewOdds(report, context);
+  const { best, played, second, loss } = odds;
+  const ideal = report.bestScore;
+  const actual = report.playedScore;
+  const immediate = actual?.kind === "mate" && actual.side === context.side && actual.moves === 1;
+  const verified = !report.provisional && ideal?.depth !== 0;
+  const isBest = Boolean(verified && best && played && !report.unavoidableMate &&
+    (sameMove(report.best, report.move) || sameScore(ideal, actual)));
+  const quality = report.avoidableMate ? "Blunder" : immediate || isBest ? "Best Move" :
+    best && played ? lossGrade(loss * 100) : null;
+  const tags = [
+    report.unavoidableMate && "Unavoidable Mate",
+    report.missedMate && "Missed Mate in One",
+    report.avoidableMate && "Avoidable Mate in One",
+    report.motif
+  ].filter(Boolean);
+  const before = prior?.best && 1 - prior.best.expected;
+  const miss = verified && before != null && prior.played && best && played &&
+    best.expected >= .65 && best.expected - before >= .10 &&
+    1 - prior.played.expected - before >= .10 && loss >= .10 &&
+    played.expected <= before + .05;
+  const outcome = score => score >= .80 ? 2 : score >= .46 ? 1 : 0;
+  const important = best && second && outcome(best.expected) > outcome(second.expected) &&
+    (gradeLoss(best, second) >= .12 || ideal.kind === "mate" || ideal.kind === "draw" ||
+      best.expected >= .48 && second.expected < .40);
+  const brilliant = verified && played && loss <= .02 && report.brilliant &&
+    played.expected >= .46 && !report.simpleWin;
+  const badge = immediate ? "Best Move" : report.avoidableMate ? "Blunder" :
+    report.forced ? "Forced Move" : miss ? "Miss" :
+      book && verified && loss < .10 && !report.missedMate ? "Book Move" :
+        brilliant ? "Brilliant" : isBest && important && !report.missedMate ? "Great" : quality;
+  return { badge, baseGrade: quality === "Bad" ? "Mistake" : quality, tags, odds, verified };
+}
+
+export function reviewClassification(report, context, previous) {
+  return assessMove(report, context, { prior: previous }).badge;
+}

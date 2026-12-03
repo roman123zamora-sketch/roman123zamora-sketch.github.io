@@ -8,7 +8,7 @@ import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
 import practice from "../tabs/practice.js";
-import { reviewBotGame, syncPractice } from "../game/practice.js";
+import { reviewGame, syncPractice } from "../game/practice.js";
 
 const pages = new Map([
   ["chess", chess],
@@ -156,8 +156,7 @@ document.addEventListener("click", event => {
 }, { capture: true });
 let previousMatch;
 subscribe((kind, match) => {
-  if (kind === "result") reviewBotGame(session.match, match);
-  if (kind === "state" && !match.state.terminal) reviewBotGame(match);
+  if (kind === "result") reviewGame(session.match, match);
   if (kind === "inviteRoom") {
     const page = match.guided ? "#practice/challenge" : match.variant === "four" ? "#4-player-chess" : "#chess";
     if ((location.hash || "#chess") !== page) location.hash = page;
@@ -165,7 +164,10 @@ subscribe((kind, match) => {
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
   if (match.mode === "guidedOnline") {
-    if (location.hash !== "#practice/challenge") location.hash = "#practice/challenge";
+    const practiceRoute = location.hash.split("/")[1];
+    const viewingRetry = location.hash.startsWith("#practice/") &&
+      /^(?:game|saved)%3A/i.test(practiceRoute ?? "");
+    if (!viewingRetry && location.hash !== "#practice/challenge") location.hash = "#practice/challenge";
     return;
   }
   if (match.botMode === "guided" && match.variant === "chess") {

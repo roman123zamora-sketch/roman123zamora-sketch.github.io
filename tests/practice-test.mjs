@@ -1,7 +1,8 @@
+import { assessMove } from "../game/move-review.js";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRuntime } from "../game/luau-runtime.js";
-import { classifyMove, hasLiveCoaching, winningOdds } from "../game/winning-odds.js";
+import { hasLiveCoaching, winningOdds } from "../game/winning-odds.js";
 
 const cp = value => ({ kind: "cp", value });
 const white = { side: "w" };
@@ -12,9 +13,9 @@ assert.equal(winningOdds({ kind: "draw" }).expected, .5);
 const probability = winningOdds(cp(0), { rating: 1700, opponent: 1500 });
 assert(Math.abs(probability.expected - .76) < .02);
 assert(Math.abs(probability.win + probability.draw + probability.loss - 1) < 1e-12);
-assert.equal(classifyMove(cp(2400), cp(1400), white), "Excellent");
-assert.equal(classifyMove(cp(0), cp(-300), white), "Blunder");
-assert.equal(classifyMove(cp(0), cp(0), white, { best: true }), "Best Move");
+assert.equal(assessMove({ bestScore: cp(2400), playedScore: cp(1400) }, white).badge, "Excellent");
+assert.equal(assessMove({ bestScore: cp(0), playedScore: cp(-300) }, white).badge, "Blunder");
+assert.equal(assessMove({ bestScore: cp(0), playedScore: cp(0) }, white).badge, "Best Move");
 assert(!hasLiveCoaching({ variant: "chess", mode: "bot" }));
 assert(!hasLiveCoaching({ variant: "four", mode: "fourBot", botMode: "guided" }));
 assert(hasLiveCoaching({ variant: "chess", mode: "bot", botMode: "guided" }));

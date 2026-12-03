@@ -121,14 +121,14 @@ return function(op, time, id, first, second)
   local legal=active and engine.allLegal(state) or {}
   if op=="practicePosition" then return legal end
   if not active then return nil end
-  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice,first.live) end
+  if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice,first.live,first.refine) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
     local after=engine.apply(state,move)
     local report
-    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,false,first.skill=="tactics",first.practice) end
+    if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,first.skill=="review",first.skill=="tactics",first.practice) end
     local replyState,followState
-    local reply=first.reply or report and report.reply
+    local reply=first.reply or report and (report.mateReply or report.reply)
     if reply then
      for _,response in ipairs(engine.allLegal(after)) do
       if response.from==reply.from and response.to==reply.to and response.promotion==reply.promotion then
@@ -294,6 +294,8 @@ return function(op, time, id, first, second)
    if recorded then state.turn=recorded.turn; state.eliminated=recorded.eliminated end
    if not reviewing then return state.board end
    local view=engine.public(state)
+   local last=state.history and state.history[#state.history]
+   view.lastCapture=last and last.captured
    view.history=nil
    if variant=="chess" then
     view.openingKey=engine.positionKey(state)
@@ -308,9 +310,9 @@ return function(op, time, id, first, second)
   end
   local positions={snapshot(1)}
   for index,entry in ipairs(moves) do
-   if reviewing and (variant=="chess" or fourStates) and state.turn~=entry.c then error("Match history is out of turn.") end
+   if reviewing and (variant=="chess" or fourStates) and entry.c and state.turn~=entry.c then error("Match history is out of turn.") end
    local found=false
-   for _,move in ipairs(engine.legalMoves(state,entry.f,entry.c)) do
+   for _,move in ipairs(engine.legalMoves(state,entry.f,entry.c or state.turn)) do
     if move.to==entry.t then
      if move.promotion then move.promotion=entry.p or "Q" end
      state=engine.apply(state,move)

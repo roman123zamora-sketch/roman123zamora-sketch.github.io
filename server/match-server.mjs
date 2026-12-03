@@ -1,3 +1,4 @@
+import { supportedAttemptCategory } from "../game/practice-categories.js";
 import { resetPreviousSeason } from "../game/match-season.js";
 import { timeChoices } from "../game/time-controls.js";
 import { defaultTabOrder, normalizeTabOrder } from "../game/tab-order.js";
@@ -286,7 +287,7 @@ async function serve(request, response) {
       return respond(response, 400, { error: "Invalid practice record." });
     }
     if (kind === "attempt" && (!["solved", "missed"].includes(record.outcome) ||
-        !["safety", "loose", "mate", "opportunity", "defense", "tactics"].includes(record.skill) || typeof record.assisted !== "boolean")) {
+        !supportedAttemptCategory(record.skill) || typeof record.assisted !== "boolean")) {
       return respond(response, 400, { error: "Invalid practice attempt." });
     }
     if (kind === "review" && (!["running", "live", "ready", "empty", "failed"].includes(record.status) ||

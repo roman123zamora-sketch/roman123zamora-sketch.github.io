@@ -138,3 +138,10 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
   }
   .match[data-seated] .match-actions:not(:empty) { order: -1; margin: 0 0 .65rem; }
 }
+
+.retry-match { margin-block-end: 1rem; padding-block-end: .85rem; border-bottom: 1px solid rgb(255 255 255 / .12); }
+.retry-match p { margin-block: .3rem .65rem; font-size: .85rem; }
+.retry-match ul { display: grid; gap: .45rem; margin: 0; padding: 0; list-style: none; }
+.retry-match li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .7rem; }
+.retry-match .captures { display: flex; flex-wrap: wrap; }
+.retry-match .captures svg { width: 1rem; height: 1rem; }

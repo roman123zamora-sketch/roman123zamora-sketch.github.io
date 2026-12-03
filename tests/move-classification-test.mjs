@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRuntime } from "../game/luau-runtime.js";
-import { classifyMove, gradeLoss } from "../game/winning-odds.js";
-import { reviewClassification } from "../game/practice.js";
+import { gradeLoss } from "../game/winning-odds.js";
+import { assessMove, lossGrade, reviewClassification } from "../game/move-review.js";
 
 const run = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
 const call = (op, data) => run(op, 1, 1, data);
@@ -29,27 +29,32 @@ assert.deepEqual([black.result.mateReply.from, black.result.mateReply.to], ["d1"
 const forced = await grade(state({ a1: "wK", a8: "bR", c3: "bK" }, "w"), { from: "a1", to: "b1" }, "w");
 assert.equal(forced.label, "Forced Move");
 const allMated = await grade(state({ e8: "wK", a7: "bQ", h4: "bR", h1: "bK" }, "w"), { from: "e8", to: "f8" }, "w");
-assert.equal(allMated.label, "Forced Move");
+assert.equal(allMated.label, "Excellent");
+assert.equal(allMated.result.unavoidableMate, true);
+assert.deepEqual(assessMove(allMated.result, { side: "w" }).tags, ["Unavoidable Mate"]);
 assert(allMated.result.mateReply);
 
 const cp = value => ({ kind: "cp", value });
 const loss = { kind: "mate", side: "b", moves: 1 };
 const draw = { kind: "draw" };
 assert.equal(gradeLoss({ win: 0, expected: .5 }, { win: 0, expected: 0 }), .5);
-assert.equal(classifyMove(draw, loss), "Blunder");
-assert.equal(classifyMove(cp(0), draw), "Excellent");
 const missed = { best: { from: "a1", to: "h1" }, move: { from: "a1", to: "a2" },
   bestScore: { kind: "mate", side: "w", moves: 1 }, playedScore: cp(1200), missedMate: true };
-assert.equal(reviewClassification(missed, { side: "w" }), "Miss");
-assert.equal(classifyMove(loss, loss, {}, { forced: true }), "Forced Move");
-assert.equal(classifyMove(cp(0), cp(0), {}, { best: true }), "Best Move");
-assert.equal(classifyMove(cp(0), cp(-6)), "Excellent");
-assert.equal(classifyMove(cp(0), cp(-16)), "Good");
-assert.equal(classifyMove(cp(0), cp(-35)), "Inaccuracy");
-assert.equal(classifyMove(cp(0), cp(-65)), "Bad");
-assert.equal(classifyMove(cp(0), cp(-65), {}, { miss: true }), "Miss");
-assert.equal(classifyMove(cp(200), cp(200), {}, { brilliant: true, great: true }), "Brilliant");
-assert.equal(classifyMove(cp(200), cp(200), {}, { great: true }), "Great");
+assert.equal(reviewClassification(missed, { side: "w" }), "Excellent");
+assert.deepEqual(assessMove(missed, { side: "w" }).tags, ["Missed Mate in One"]);
+for (const [points, label] of [[0, "Excellent"], [1.999, "Excellent"], [2, "Good"], [4.999, "Good"],
+  [5, "Inaccuracy"], [9.999, "Inaccuracy"], [10, "Bad"], [19.999, "Bad"], [20, "Blunder"]]) {
+  assert.equal(lossGrade(points), label);
+}
+const queens = state({ f6: "wK", f7: "wQ", h8: "bK" }, "w");
+for (const to of ["g7", "f8"]) assert.equal((await grade(queens, { from: "f7", to }, "w")).label, "Best Move");
+const choices = { best: { from: "a1", to: "a2" }, move: { from: "a1", to: "b1" } };
+assert.equal(assessMove({ ...choices, bestScore: draw, playedScore: draw, brilliant: true }, { side: "w" }).badge, "Brilliant");
+assert.equal(assessMove({ ...choices, bestScore: draw, playedScore: draw, brilliant: true, simpleWin: true }, { side: "w" }).badge, "Best Move");
+assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) }, { side: "w" },
+  { book: true, prior: { best: { expected: .55 }, played: { expected: .25 } } }).badge, "Miss");
+assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) }, { side: "w" },
+  { book: true }).badge, "Blunder");
 console.log("Both colors hanging avoidable mate, forced replies, draw preservation and every quality threshold passed.");
 
 const { createMoveClassification } = await import("../ui/move-classification.js");

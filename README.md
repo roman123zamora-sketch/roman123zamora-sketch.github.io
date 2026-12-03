@@ -14,17 +14,18 @@ actual captures, starting at zero once for profiles from the old shop release.
 
 ## Play and Practice
 
-Chess and 4-Player Chess offer ordinary bot games. The Practice tab hosts Guided Practice with the evaluation
-bar and on-demand hints, with optional retry prompts in untimed games. Practice
-uses completed Standard bot games to find lesson positions. An exercise uses
-a separate board and does not change the completed match. Guest progress is
-stored in the browser. Signed-in progress syncs to the existing account store.
+Chess and 4-Player Chess offer ordinary bot games. The Practice tab hosts
+Guided Practice and Guided Challenge. Retry a Mistake analyzes finished
+standard games against bots and players in a worker. It uses one of nine
+categories for verified, consequential mistakes. Exercises open the original
+position and show the players and captured pieces. Signed-in progress syncs
+to the account store.
 
-Move classifications compare the estimated win chances of the best move and
-the move played, from the same search root. The evaluation bar shows estimated
-expected score and retains centipawn and mate labels. Winning odds are
-heuristics, with evaluation, rating, color, and time control as inputs. The
-two-side odds model does not grade four-player positions.
+Move Review compares completed scores for the best move and the move played
+from the same root. The loss bands measure changes in estimated expected
+score, where a draw counts as half a point. These estimates use the existing
+engine and a configurable conversion from evaluation. The two-side model
+covers standard chess.
 
 ## Project layout
 
