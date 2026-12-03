@@ -63,14 +63,14 @@ local function profileView(p)
  return {ranked=v.ranked,chessElo=v.chessElo,allTimeCaptures=v.allTimeCaptures,history=history,equippedBoard=v.equippedBoard}
 end
 local function sideName(side) return ({w="White",b="Black"})[side] or side end
-local function matchPlayersPayload(m,p)
- local names,ratings={},{}
+local function matchPlayersPayload(m)
+ local names,ratings,avatars={},{},{}
  for _,other in ipairs(m.players) do
   local color=m.sides[other.UserId]; names[color]=other.DisplayName or other.Name
-  local prof=getProfile(other); ratings[color]=prof.chessElo
+  local prof=getProfile(other); ratings[color]=prof.chessElo; avatars[color]=prof.avatar
  end
- if m.mode=="bot" then names.b="Exalted Bot"; ratings.b=m.botRating end
- return names,ratings
+ if m.mode=="bot" then names[m.botSide]=m.botName; ratings[m.botSide]=m.botRating end
+ return names,ratings,avatars
 end
 local function legalTarget(m,move)
  return {to=move.to,promotion=move.promotion,special=move.special,rookFrom=move.rookFrom,rookTo=move.rookTo,
@@ -78,7 +78,7 @@ local function legalTarget(m,move)
 end
 local function pair(m,recipient,terminal)
  if not recipient then m.revision=(m.revision or 0)+1 end
- local state=Chess.public(m.state); local players,ratings=matchPlayersPayload(m)
+ local state=Chess.public(m.state); local players,ratings,avatars=matchPlayersPayload(m)
  if m.botMode=="guided" or m.mode=="guidedOnline" then
   state.openingKey=Chess.positionKey(m.state)
   state.analysis={castling=m.state.castling,ep=m.state.ep,positions=m.state.positions}
@@ -98,7 +98,7 @@ local function pair(m,recipient,terminal)
   end
  end
  for _,p in ipairs(recipient and {recipient} or m.players) do
-  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,variant="chess",level=m.botRating,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and "Exalted Bot" or "Opponent"}) end
+  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,botMode=m.botMode,guidedChallenge=m.mode=="guidedOnline" and { remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,variant="chess",level=m.botRating,botId=m.botId,avatars=avatars,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and m.botName or "Opponent"}) end
  end
  return state
 end
@@ -142,10 +142,10 @@ local function recordHistory(m,p,side,result,reason)
  local moves={}
  for _,mv in ipairs(m.state.history) do table.insert(moves,{c=mv.color,f=mv.from,t=mv.to,p=mv.promotion}) end
  local opp={}
- if m.mode=="bot" then opp={"Exalted Bot"}
+ if m.mode=="bot" then opp={m.botName}
  else for _,o in ipairs(m.players) do if o~=p then table.insert(opp,o.DisplayName or o.Name) end end end
  prof.history=prof.history or {}
- table.insert(prof.history,1,{id=historyId(prof.history),v="chess",mode=m.mode,startedAt=m.startedAt,category=rankedCategory(m),botMode=m.botMode,botRating=m.botRating,result=result,reason=reason,ts=os.time(),side=side,opp=table.concat(opp,", "),moves=moves})
+ table.insert(prof.history,1,{id=historyId(prof.history),v="chess",mode=m.mode,startedAt=m.startedAt,category=rankedCategory(m),botMode=m.botMode,botRating=m.botRating,botId=m.botId,result=result,reason=reason,ts=os.time(),side=side,opp=table.concat(opp,", "),moves=moves})
  while #prof.history>20 do table.remove(prof.history,#prof.history) end
  saveProfile(p); send(p,"profile",profileView(p))
 end
@@ -176,6 +176,7 @@ local function timeControl(data)
  return {baseSeconds=math.clamp(tonumber(input.baseSeconds) or 180,60,900),
   increment=math.clamp(tonumber(input.increment) or 0,0,10)}
 end
+local startChessReply
 local function newMatch(players,mode,setting,botMode,restored)
  local occupied={}
  for _,p in ipairs(players) do
@@ -196,13 +197,20 @@ local function newMatch(players,mode,setting,botMode,restored)
   clearQueue(p,queue); queueControls[p.UserId]=nil
  end
  local id=HttpService:GenerateGUID(false); local sides={}
- if mode=="bot" then sides[players[1].UserId]="w"; setting=Bot.clampRating(setting)
+ local bot,botSide,botRating,botId
+ if mode=="bot" then
+  local config=type(setting)=="table" and setting or {rating=setting}
+  botId=config.botId
+  bot=modules.BotRoster[botId]
+  sides[players[1].UserId]=config.side=="b" and "b" or "w"
+  botSide=sides[players[1].UserId]=="b" and "w" or "b"
+  botRating=bot and bot.rating or Bot.clampRating(config.rating)
  else
   local colors={"w","b"}
   for i=#colors,2,-1 do local j=math.random(i); colors[i],colors[j]=colors[j],colors[i] end
   for i,p in ipairs(players) do sides[p.UserId]=colors[i] end
  end
- local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,sides=sides,resultsSent={},state=Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=setting}
+ local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,sides=sides,resultsSent={},state=Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=botRating,bot=bot,botSide=botSide,botId=botId,botName=bot and bot.name or "Exalted Bot",botConfig=botSide and {botId=botId,rating=botRating,side=botSide=="w" and "b" or "w"} or nil}
  if mode=="guidedOnline" then m.guidedRequests={} end
  if mode=="online" then
   local control=timeControl(setting)
@@ -219,7 +227,7 @@ local function newMatch(players,mode,setting,botMode,restored)
   m.state=restored.state; m.snapshots=restored.snapshots; m.humanTurns=restored.humanTurns
   m.startedAt=restored.startedAt or m.startedAt
  end
- matches[id]=m; for _,p in ipairs(players) do playerMatch[p.UserId]=id end; pair(m); return m
+ matches[id]=m; for _,p in ipairs(players) do playerMatch[p.UserId]=id end; pair(m); if mode=="bot" then startChessReply(m) end; return m
 end
 local function showInvite(room, recipient)
  for _,member in ipairs(room.players) do
@@ -291,7 +299,26 @@ local function searchBot(m,engine,generation,rating)
    return botTurnIsCurrent(m,generation,position)
   end
  end
- local move,details=Bot.choose(engine,position,rating,options)
+ local move,details
+ if m.bot then
+  options.book=modules.OpeningBook
+  options.families=modules.OpeningFamilies
+  options.snapshots=m.snapshots
+  if m.bot.id=="toxic-bot" and #position.history>=6 then
+   local total,count=0,0
+   for i=math.max(2,#position.history-7),#position.history do
+    if position.history[i].color~=m.botSide and m.snapshots[i] then
+     local played=m.snapshots[i+1] or position
+     if played then
+      total+=math.max(0,(Bot.evaluatePosition(played)+Bot.evaluatePosition(m.snapshots[i])))
+      count+=1
+     end
+    end
+   end
+   options.playerEstimate=count>0 and total/count or nil
+  end
+  move,details=modules.BotPersonality.choose(engine,Bot,position,m.bot,options)
+ else move,details=Bot.choose(engine,position,rating,options) end
  if not botTurnIsCurrent(m,generation,position) then return nil,nil,false end
  return move,details,true
 end
@@ -307,7 +334,7 @@ end
 
 local function runChessBot(m,generation)
  task.wait(BOT_THINK_SECONDS)
- if m.over or m.botGeneration~=generation or m.state.turn~="b" then return end
+ if m.over or m.botGeneration~=generation or m.state.turn~=m.botSide then return end
  local move,details,current=searchBot(m,Chess,generation,m.botRating)
  if not current then return end
  if not move then publish(m); return end
@@ -353,8 +380,8 @@ local function claimDraw(p,data)
  else send(p,"reject",{reason="A draw cannot be claimed for that position."}) end
 end
 
-local function startChessReply(m)
- if not m.over and m.state.turn=="b" then
+startChessReply=function(m)
+ if not m.over and m.state.turn==m.botSide then
   m.botGeneration+=1
   task.spawn(runChessBot,m,m.botGeneration)
  end
@@ -402,7 +429,7 @@ local function requestMove(p,data)
   if not hasMoved(m,nextSide) and not m.rematchControl.private then m.firstDeadline=m.turnStarted+20 end
  end
  publish(m)
- if m.mode=="bot" and not m.over and m.state.turn=="b" then
+ if m.mode=="bot" and not m.over and m.state.turn==m.botSide then
   startChessReply(m)
  end
 end
@@ -483,6 +510,14 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   local m=matches[playerMatch[p.UserId]]
   if m and not m.over then pair(m,p) end
   if playerRoom[p.UserId] then showInvite(playerRoom[p.UserId],p) end
+ elseif kind=="avatar" and type(data)=="string" and (data=="guest" or data:match("^[wb][PNBRQK]$")) then
+  local profile=getProfile(p)
+  profile.avatar=data
+  saveProfile(p)
+  local m=matches[playerMatch[p.UserId]]
+  if m then
+   for _,player in ipairs(m.players) do send(player,"avatars",{matchId=m.id,side=m.sides[p.UserId],avatar=data}) end
+  end
  elseif kind=="equipBoard" then
   local id=type(data)=="table" and data.id or nil
   if type(id)~="string" or (id~="" and not Themes.exists(id)) then return end
@@ -498,7 +533,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
    local move=findMove(Chess,state,intent)
    if not move then return end
    table.insert(restored.snapshots,state)
-   if state.turn=="w" then table.insert(restored.humanTurns,#restored.snapshots) end
+   if state.turn==(data.side=="b" and "b" or "w") then table.insert(restored.humanTurns,#restored.snapshots) end
    restored.state=Chess.apply(state,move)
   end
   local status=Chess.status(restored.state)
@@ -509,14 +544,13 @@ Action.OnServerEvent:Connect(function(p,kind,data)
     markBookMove(restored.snapshots[index],history[index],history[index])
    end
   end
-  local m=newMatch({p},"bot",data.rating,data.botMode=="guided" and "guided" or nil,restored)
-  if m then startChessReply(m) end
+  newMatch({p},"bot",data,data.botMode=="guided" and "guided" or nil,restored)
  elseif kind=="bot" then
   if playerMatch[p.UserId] then
    send(p,"reject",{reason="Leave the current match before starting another."})
    return
   end
-  newMatch({p},"bot",Bot.clampRating(data and data.rating),data and data.botMode=="guided" and "guided" or nil)
+  newMatch({p},"bot",data,data and data.botMode=="guided" and "guided" or nil)
  elseif kind=="queue" then
   if playerMatch[p.UserId] or isQueued(p,queue) then return end
   queueControls[p.UserId]=timeControl(data)
@@ -608,7 +642,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   if m and not m.over and m.mode=="bot" then
    m.over=true; m.botGeneration+=1
    matches[m.id]=nil
-   newMatch({p},m.mode,m.botRating,m.botMode)
+   newMatch({p},m.mode,m.botConfig,m.botMode)
   else
    send(p,"reject",{reason="This match cannot be reset."})
   end
@@ -669,7 +703,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
   local id=lastMatchId[p.UserId]; local m=id and matches[id]
   if not m or not m.over then return end
   if m.mode=="bot" then
-   if not playerMatch[p.UserId] then newMatch({p},"bot",m.botRating,m.botMode) end
+   if not playerMatch[p.UserId] then newMatch({p},"bot",m.botConfig,m.botMode) end
   elseif m.mode=="online" or m.mode=="guidedOnline" then
    if playerMatch[p.UserId] then return end
    local opp; for _,other in ipairs(m.players) do if other~=p then opp=other end end

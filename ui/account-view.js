@@ -1,3 +1,4 @@
+import { avatarEditor, pencilIcon } from "./player-avatar.js";
 import { accountRequest, changeAccount, enterAsGuest, session, signIn } from "../game/session.js";
 
 export function showWelcome(content, enter, notice) {
@@ -45,13 +46,17 @@ export function showWelcome(content, enter, notice) {
 }
 
 export function addAccountControls(panel) {
-  if (!session.account) return;
+  if (!session.account) {
+    panel.querySelector("h1")?.before(avatarEditor());
+    return;
+  }
   const section = document.createElement("section");
   section.className = "account-controls";
-  section.innerHTML = `<div class="account-heading"><span class="player-avatar" aria-hidden="true"><img src="assets/favicon.svg" alt=""></span><h1></h1>
-    <button type="button" data-edit="username" aria-label="Edit username">✎</button></div>
+  section.innerHTML = `<div class="account-heading"><h1></h1>
+    <button type="button" data-edit="username" aria-label="Edit username">${pencilIcon}</button></div>
     <button type="button" data-edit="password">Change password</button>
     <form hidden></form><p role="status"></p>`;
+  section.querySelector(".account-heading").prepend(avatarEditor());
   section.querySelector("h1").textContent = session.account.username;
   panel.querySelector("h1")?.replaceWith(section);
   const form = section.querySelector("form");

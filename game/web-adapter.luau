@@ -163,6 +163,28 @@ return function(op, time, id, first, second)
   local status=engine.status(state)
   return {move=(status=="playing" or status=="check") and modules.BotEngine.reviewHint(engine,state) or nil}
  end
+ if op=="botPreview" then
+  local bot=modules.BotRoster[first.botId]
+  if not bot then return nil end
+  local engine=modules.ChessEngine
+  local state=first.state
+  if state.analysis then
+   state.castling=state.analysis.castling
+   state.ep=state.analysis.ep
+   state.positions=state.analysis.positions
+  end
+  state.history=state.history or {}
+  local seed=first.seed or 1
+  local function random()
+   seed=(1664525*seed+1013904223)%4294967296
+   return seed/4294967296
+  end
+  local move,details=modules.BotPersonality.choose(engine,modules.BotEngine,state,bot,{
+   book=modules.OpeningBook,families=modules.OpeningFamilies,random=random,trace=true,
+   nodes=first.nodes,snapshots=first.snapshots
+  })
+  return {move=move,details=details}
+ end
  if op == "courseLesson" then
   local engine=modules.ChessEngine
   local state=engine.initial()

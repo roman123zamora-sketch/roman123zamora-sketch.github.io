@@ -1,3 +1,4 @@
+import { playerAvatar } from "../ui/player-avatar.js";
 import renderProfile from "./profile.js";
 import { accountRequest } from "../game/session.js";
 
@@ -5,15 +6,6 @@ const categories = ["bullet", "blitz", "rapid"];
 const title = category => category[0].toUpperCase() + category.slice(1);
 const views = Object.fromEntries(categories.map(category => [category, { page: 1, query: "" }]));
 let category = "blitz";
-
-function avatar(username, id) {
-  const badge = document.createElement("span");
-  badge.className = "player-avatar";
-  badge.style.setProperty("--avatar-hue", Number(id) * 47 % 360);
-  badge.textContent = username.slice(0, 2).toUpperCase();
-  badge.setAttribute("aria-hidden", "true");
-  return badge;
-}
 
 function addStat(list, name, value) {
   const label = document.createElement("dt");
@@ -48,7 +40,7 @@ export default function rankings(content) {
     accountRequest("/players/" + player).then(profile => {
       if (current !== generation) return;
       const heading = panel.querySelector("h1");
-      heading.replaceChildren(avatar(profile.username, profile.id), document.createTextNode(profile.username));
+      heading.replaceChildren(playerAvatar(profile.avatar), document.createTextNode(profile.username));
       heading.classList.add("account-heading");
       panel.querySelector('[role="status"]').remove();
       const stats = document.createElement("dl");
@@ -133,7 +125,7 @@ export default function rankings(content) {
         link.href = "#rankings/" + player.id;
         const name = document.createElement("span");
         name.textContent = player.username;
-        link.append(avatar(player.username, player.id), name);
+        link.append(playerAvatar(player.avatar), name);
         row.insertCell().append(link);
         row.insertCell().textContent = player.rating;
         const games = player.wins + player.draws + player.losses;

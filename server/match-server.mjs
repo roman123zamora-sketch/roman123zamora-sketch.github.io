@@ -1,3 +1,4 @@
+import { botById } from "../game/bot-roster.js";
 import { supportedAttemptCategory } from "../game/practice-categories.js";
 import { resetPreviousSeason } from "../game/match-season.js";
 import { timeChoices } from "../game/time-controls.js";
@@ -17,7 +18,7 @@ const dataFile = resolve(process.env.EXALTED_DATA ?? resolve(homedir(), ".exalte
 const publicOrigins = new Set((process.env.EXALTED_SITE_ORIGIN ?? "").split(",").map(origin => origin.trim()).filter(Boolean));
 const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|puzzles\/(?:index|archive|(?:checkmate|material)\/[0-9]+)\.json)|styles\/[a-z0-9-]+\.css|(?:ui|tabs)\/[a-z0-9-]+\.js|game\/(?:[a-z0-9-]+\.(?:js|luau)|(?:rules|engine)\/[a-z0-9-]+\.luau|vendor\/(?:luau-web\.js|lib\/[a-z0-9-]+\.js)))$/;
 const actions = new Set([
-  "profile", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "queue", "challenge",
+  "profile", "avatar", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "queue", "challenge",
   "challengeRespond", "createInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
   "rematch", "rematchRespond", "rematchCancel", "timePresence", "guidedRequest", "guidedResponse"
 ]);
@@ -143,7 +144,7 @@ async function attachPlayer(account) {
     user.seen = Date.now();
     await dispatch("action", user.id, "resume");
   }
-  return { catalog, account: account.username ? { id: account.id, username: account.username, tabOrder: account.tabOrder } : null };
+  return { catalog, account: account.username ? { id: account.id, username: account.username, tabOrder: account.tabOrder, avatar: account.profile?.avatar } : null };
 }
 
 async function jsonBody(request, limit = 32_000) {
@@ -183,7 +184,8 @@ function selectData(kind, data) {
       if (kind === "claimDraw" && data == null) return undefined;
       return { ...context, from: address(input.from), to: address(input.to), promotion: ["Q", "R", "B", "N"].includes(input.promotion) ? input.promotion : undefined };
     case "legal": return { ...context, from: address(input.from), requestId: number(input.requestId) };
-    case "bot": return { rating: rating(input.rating), botMode: input.botMode === "guided" ? "guided" : "play" };
+    case "avatar": return typeof input.avatar === "string" && /^(?:guest|[wb][PNBRQK])$/.test(input.avatar) ? input.avatar : undefined;
+    case "bot": return { botId: botById.has(input.botId) ? input.botId : undefined, side: input.side === "b" ? "b" : "w", rating: rating(input.rating), botMode: input.botMode === "guided" ? "guided" : "play" };
     case "deleteHistoryMatch": case "equipBoard": return { id: typeof input.id === "string" ? input.id.slice(0, 48) : undefined };
     case "queue": return { ...timer, newOpponent: input.newOpponent === true };
     case "createInvite": return { ...timer, guided: input.guided === true, code: randomUUID() };
@@ -317,6 +319,18 @@ async function serve(request, response) {
     if (!account?.username) return respond(response, 401, { error: "Please log in." });
     const input = await jsonBody(request) ?? {};
     if (!allowedAttempt(request)) return respond(response, 429, { error: "Too many attempts. Try again in a minute." });
+    if (input.kind === "avatar") {
+      const avatar = input.avatar;
+      if (typeof avatar !== "string" || !/^(?:guest|[wb][PNBRQK])$/.test(avatar)) {
+        return respond(response, 400, { error: "Choose a chess piece or the default avatar." });
+      }
+      return transact(async () => {
+        const user = live.get(account.id);
+        if (!user) return respond(response, 409, { error: "Reconnect before updating your profile." });
+        await dispatch("action", user.id, "avatar", avatar);
+        return respond(response, 200, { avatar });
+      });
+    }
     if (input.kind === "tabOrder") {
       if (!Array.isArray(input.order) || input.order.length !== defaultTabOrder.length ||
           new Set(input.order).size !== defaultTabOrder.length || input.order.some(tab => !defaultTabOrder.includes(tab))) {
@@ -445,6 +459,7 @@ async function serve(request, response) {
     }
     if (url.pathname === "/api/action" && request.method === "POST") {
       const { kind, data } = await jsonBody(request) ?? {};
+      if (kind === "avatar" && account.username) return respond(response, 400, "Use account settings.");
       if (!actions.has(kind)) return respond(response, 400, "Unknown action.");
       const accepted = await transact(async () => {
         if (live.get(user.id) !== user || authorized(bearer) !== account) return false;

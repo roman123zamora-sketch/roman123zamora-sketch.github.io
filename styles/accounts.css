@@ -20,9 +20,6 @@
 .account-controls { margin-bottom: 1rem; }
 .account-controls form { max-width: 28rem; }
 .account-controls h1 { margin: 0; }
-.player-avatar { display: inline-grid; place-items: center; inline-size: 2rem; block-size: 2rem; flex: none; border-radius: .45rem;
-  background: hsl(var(--avatar-hue, 212) 32% 32%); color: white; font-size: .7rem; font-weight: 750; }
-.player-avatar img { width: 100%; }
 .rankings { max-inline-size: 68rem; }
 .rankings h1 { margin-bottom: .8rem; }
 .ranking-categories, .rank-pages { display: flex; flex-wrap: wrap; align-items: center; gap: .45rem; }
@@ -117,3 +114,37 @@
 .settings-dialog input { accent-color: var(--input-accent); }
 .sound-categories { border-block-start: 1px solid var(--stroke); margin-block-end: .75rem; }
 .sound-categories label + label { border-block-start: 1px solid var(--stroke); }
+
+.player-avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  aspect-ratio: 1;
+  flex: none;
+  color: #a2a2a2;
+  background: var(--recess);
+  border: 1px solid var(--stroke);
+  border-radius: 0;
+}
+.player-avatar > svg { inline-size: 77%; fill: currentColor; }
+.player-avatar .chess-piece { inline-size: 85%; }
+.avatar-edit { display: inline-grid; position: relative; padding: 0; background: none; border: 0; }
+.avatar-edit .player-avatar { inline-size: 3.5rem; }
+.avatar-pencil {
+  position: absolute; inset: auto -4px -4px auto; inline-size: 22px; block-size: 22px;
+  background: var(--button-pressed); border: 1px solid var(--active-border); display: grid; place-items: center;
+}
+.avatar-pencil svg, button[data-edit="username"] svg { inline-size: 16px; block-size: 16px; display: block; }
+.avatar-dialog { inline-size: min(29rem, calc(100% - 24px)); color: var(--text); }
+.avatar-dialog::backdrop { background: var(--dialog-backdrop); }
+.avatar-dialog header, .avatar-dialog footer, .avatar-preview { display: flex; align-items: center; gap: 12px; }
+.avatar-dialog header, .avatar-dialog footer { justify-content: space-between; }
+.avatar-dialog footer { margin-block-start: 16px; }
+.avatar-dialog footer button { margin-inline-start: auto; }
+.avatar-dialog :is(h2, strong) { color: var(--text); }
+.avatar-preview { margin-block: 12px; }
+.avatar-preview .player-avatar { inline-size: 4rem; }
+.avatar-preview strong { display: block; }
+.avatar-choices { display: grid; grid-template-columns: repeat(auto-fit,minmax(48px,1fr)); gap: 6px; }
+.avatar-choices button { display: grid; place-items: center; padding: 2px; }
+.avatar-dialog header button { min-inline-size: 44px; }

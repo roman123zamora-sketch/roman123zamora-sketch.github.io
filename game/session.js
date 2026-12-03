@@ -177,7 +177,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.match = data;
     if (fromWorker && data.mode === "bot") {
       persistBot(data.state.terminal ? null : {
-        matchSeason, startedAt: data.startedAt, rating: data.level, botMode: data.botMode,
+        matchSeason, startedAt: data.startedAt, rating: data.level, botId: data.botId, side: data.side, botMode: data.botMode,
         moves: moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
       });
     }
@@ -185,6 +185,9 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.notice = "";
     session.queue = null;
     session.offer = null;
+  }
+  if (kind === "avatars" && session.match?.matchId === data.matchId) {
+    session.match.avatars = { ...session.match.avatars, [data.side]: data.avatar };
   }
   if (kind === "result") {
     session.movePending = false;
@@ -374,7 +377,7 @@ export async function signIn(mode, credentials) {
 export function accountRequest(path) { return request(path); }
 export async function changeAccount(data) {
   const result = await request("/account", { method:"POST", body:JSON.stringify(data) });
-  if (data.kind === "username" || data.kind === "tabOrder") session.account = { ...session.account, ...result };
+  if (data.kind === "username" || data.kind === "tabOrder" || data.kind === "avatar") session.account = { ...session.account, ...result };
   if (data.kind === "logout") {
     writeSetting(tokenKey, "");
     session.match = null;

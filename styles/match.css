@@ -270,3 +270,9 @@
 .time-options button { display: grid; place-content: center; justify-items: center; min-inline-size: 0; padding-inline: .2rem; }
 .idle-puzzle-host:not([hidden]) { display: contents; }
 .idle-puzzle-host .puzzle-progress-panel { display: none; }
+
+.bot-selection { grid-template-columns: 44px minmax(0,1fr); }
+.bot-emblem .player-avatar { inline-size: 100%; border: 0; background: transparent; }
+.bot-description { margin-block: 12px; padding: 8px 0; border-block: 1px solid var(--stroke); }
+.bot-description p { margin-block-start: 8px; font-size: .85rem; color: var(--muted); }
+.match-info .player-avatar { inline-size: clamp(1.7rem, 4vw, 2.4rem); }

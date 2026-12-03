@@ -166,21 +166,20 @@ minutes. Public matchmaking pairs players who chose the same time control.
 
 ## Engine limits and comparison
 
-The bot selector offers 200 through 3000 in 200-point steps, plus Max.
-The numbers are intended difficulty settings. They have no measured human
-Elo calibration. Beginner bots weigh immediately visible captures, checks
-and threats against shallow search. Higher levels calculate more replies
-and become less willing to give up an advantage. From 1800 upward, bots
-choose the strongest move from their last completed search.
-Max uses the same original engine with a larger search budget. In the
-browser, 3000 has a 900 ms search budget and Max has 1650 ms. No endgame
-tablebases are configured. Puzzle and review analysis retain their own limits.
-Browser search yields in the match worker so reset, undo and leaving can
-invalidate outstanding work.
+The bot picker uses the named roster in `game/bot-roster.js`. Every profile
+shares the standard chess engine. The roster uses positions from Learn for
+its opening preferences, and chooses among legal, scored candidates using
+match-specific style and loss limits. Timmy’s queen hunt and favorite knight
+are reconstructed from the current move history, including after an undo.
+Toxic Bot uses maximum-strength search and requires a separate forced-win
+search result before taking a stunt. The rolling player estimate is a rough
+move-quality signal. The displayed ratings are difficulty targets.
 
-Run `node tests/bot-ladder-benchmark.mjs` for a tactical check and reduced-budget
-adjacent-level games with colors swapped. Pass `--production` to use actual
-bot budgets for the games.
+Run `node tests/bot-roster-test.mjs` for match lifecycle and tactic fixtures.
+Run `node tests/bot-ladder-benchmark.mjs` for seeded adjacent-profile games
+with colors swapped. Use `--production` for normal search budgets or
+`--short --games-only` for a quick sample. The benchmark starts from shared
+opening positions to compare play after the opening.
 
 To compare standard-chess search against the previous implementation, use a
 checkout with commit `e4b8329` available:

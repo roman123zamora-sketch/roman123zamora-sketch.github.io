@@ -437,7 +437,7 @@ local function reviewRoot(engine,state,deep,practice,live,refine)
   options.depth=8; options.nodes=105000; options.timeMs=1150
  elseif deep and not practice then
   -- Both Hint and live grading use this deterministic, worker-only search.
-  options.depth=6; options.nodes=26000; options.clock=function() return 0 end
+  options.depth=6; options.nodes=22000; options.clock=function() return 0 end
  elseif deep then
   options.depth=6; options.nodes=55000; options.timeMs=650
  else

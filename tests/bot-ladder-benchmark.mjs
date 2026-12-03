@@ -1,9 +1,12 @@
 // Offline strength smoke test. Use --production for actual move budgets.
 import { readFile } from "node:fs/promises";
+import { bots } from "../game/bot-roster.js";
 import { LuauState } from "../game/vendor/luau-web.js";
 
 const read = path => readFile(new URL("../game/" + path, import.meta.url), "utf8");
-const [rules, bot] = await Promise.all([read("rules/standard-chess.luau"), read("engine/chess-engine.luau")]);
+const [rules, bot, personality] = await Promise.all([read("rules/standard-chess.luau"), read("engine/chess-engine.luau"), read("engine/bot-personality.luau")]);
+const roster = bots.map(({ id, rating }) => `{id="${id}",rating=${JSON.stringify(rating)},white={},black={}}`).join(",");
+const cap = process.argv.includes("--short") ? 24 : 144;
 const production = process.argv.includes("--production");
 const pairFilter = process.argv.find(argument => argument.startsWith("--pair="))?.slice("--pair=".length);
 const vm = await LuauState.createAsync();
@@ -11,8 +14,8 @@ try {
   await vm.loadstring(`
 local Chess=(function()\n${rules}\nend)()
 local Bot=(function()\n${bot}\nend)()
-local ratings=table.clone(Bot.ratings)
-table.insert(ratings,"Max")
+local Style=(function()\n${personality}\nend)()
+local roster={${roster}}
 local function key(move) return move.from..move.to..(move.promotion or "") end
 local function apply(state,notation)
  for _,move in ipairs(Chess.legalMoves(state,string.sub(notation,1,2))) do
@@ -34,13 +37,13 @@ local cases={
  {"Pawn endgame",fixture({e3="wK",e2="wP",d5="bK"}),{e3d3=true,e3f3=true,e3f4=true}}
 }
 function runPositions(index)
-  local rating=ratings[index]
+  local profile=roster[index]
   local result={}
   for i,case in ipairs(cases) do
    local found=0
    for seed=1,6 do
     math.randomseed(seed+180*i)
-    local move=assert(Bot.choose(Chess,case[2],rating,{gameplay=true}))
+    local move=assert(Style.choose(Chess,Bot,case[2],profile,{book={},families={}}))
     local ordered=key(move)
     apply(case[2],ordered)
     local expected=case[3]
@@ -53,41 +56,44 @@ function runPositions(index)
    end
    table.insert(result,found)
   end
-  return tostring(rating).." "..table.concat(result,"/")
+  return profile.id.." "..table.concat(result,"/")
 end
 local openings={
  {"e2e4","c7c6","d2d4","d7d5","b1c3","d5e4","c3e4","c8f5"},
  {"d2d4","d7d5","c2c4","e7e6","b1c3","g8f6","c1g5","f8e7"}
 }
 local reduced={}
-for _,rating in ipairs(ratings) do
- local _,info=Bot.choose(Chess,Chess.initial(),rating,{gameplay=true,timeMs=0})
- reduced[rating]=math.max(50,math.floor(info.maxNodes/34))
+for _,profile in ipairs(roster) do
+ local _,info=Bot.choose(Chess,Chess.initial(),profile.rating,{gameplay=true,timeMs=0})
+ reduced[profile.id]=math.max(100,math.floor(info.maxNodes/25))
 end
 function runGame(pair,opening,strongerSide)
  math.randomseed(330+pair*31+opening)
  local state=Chess.initial()
  for _,move in ipairs(openings[opening]) do state=apply(state,move) end
- for ply=0,144 do
+ local snapshots={}
+ for ply=0,${cap} do
   local status=Chess.status(state)
   if status=="checkmate" then return state.turn==strongerSide and "loss" or "win",ply end
   if status=="draw" or status=="stalemate" or Chess.claimReason(state) then return "draw",ply end
-  if ply==144 then return "cap",ply end
-  local rating=ratings[state.turn==strongerSide and pair+1 or pair]
-  local options=${production ? "{gameplay=true}" : "{gameplay=true,timeMs=14,nodes=reduced[rating]}"}
-  state=apply(state,key(assert(Bot.choose(Chess,state,rating,options))))
+  if ply==${cap} then return "cap",ply end
+  local profile=roster[state.turn==strongerSide and pair+1 or pair]
+  local options={book={},families={},snapshots=snapshots,nodes=${production ? "nil" : "reduced[profile.id]"}}
+  local move=assert(Style.choose(Chess,Bot,state,profile,options))
+  snapshots[#state.history+1]=state
+  state=apply(state,key(move))
  end
 end
 `, "Bot ladder benchmark", true)();
   const run = (name, args = "") => vm.loadstring(`return ${name}(${args})`, name, true)();
-  const levels = Array.from({ length: 15 }, (_, i) => 200 * (i + 1)).concat("Max");
+  const levels = bots.map(bot => bot.rating);
   if (!process.argv.includes("--games-only")) {
     console.log("Hits of six per level: hanging queen / mate / avoid poisoned rook / quiet defense / branching / endgame.");
     console.log("Expected moves are fixed fixtures, with alternatives accepted for quiet defense and the pawn endgame.");
     for (let index = 1; index <= levels.length; index++) console.log((await run("runPositions", index))[0]);
   }
   if (!process.argv.includes("--positions-only")) {
-    console.log(production ? "Production budgets." : "Reduced budgets: 14 ms and 1/34 of each level's node allowance.");
+    console.log(production ? "Production budgets." : "Reduced budgets: 1/25 of each profile’s node allowance.");
     for (let pair = 1; pair < levels.length; pair++) {
       if (pairFilter && pairFilter !== String(levels[pair])) continue;
       const tally = { win: 0, loss: 0, draw: 0, cap: 0 };
@@ -97,7 +103,7 @@ end
           tally[result]++;
         }
       }
-      console.log(`${levels[pair]} vs ${levels[pair - 1]}`, tally);
+      console.log(`${bots[pair].name} vs ${bots[pair - 1].name}`, tally);
     }
   }
 } finally {

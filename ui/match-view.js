@@ -1,3 +1,5 @@
+import { bots, botById } from "../game/bot-roster.js";
+import { currentAvatar, playerAvatar } from "./player-avatar.js";
 import { startingElo } from "../game/match-season.js";
 import puzzles from "../tabs/puzzles.js";
 import { timeGroups } from "../game/time-controls.js";
@@ -24,8 +26,8 @@ const offlineNotice = "Online play requires a connected match server. This site 
 const sides = { w: "White", b: "Black" };
 const captureValue = { K: 20, Q: 9, R: 5, B: 3, N: 3, P: 1 };
 const captureOrder = "KQRBNP";
-const botLevels = [...Array.from({ length: 15 }, (_, index) => 200 * (index + 1)), "Max"];
-const preferences = { control: "3 | 0", w: 1000 };
+
+const preferences = { control: "3 | 0", botId: "amara", side: "w" };
 
 function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey }) {
   return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey };
@@ -639,14 +641,12 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       const name = sides[side];
       const item = document.createElement("li");
       const label = document.createElement("span");
-      const dot = document.createElement("i");
-      dot.className = "side-dot " + name.toLowerCase();
       label.className = "player-name";
       const player = data?.players?.[side];
       const playerName = document.createElement("span");
       playerName.textContent = timed && player ? `${name} · ${player}` : player ?? name;
       label.title = playerName.textContent;
-      label.append(dot, playerName);
+      label.append(playerAvatar(side === data?.side ? currentAvatar() : data?.avatars?.[side]), playerName);
       const clock = document.createElement("span");
       clock.className = timed ? "clock match-clock" : "clock";
       clock.dataset.side = side;
@@ -815,15 +815,23 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
+    const selectedBot = botById.get(preferences.botId);
     const selector = `<div class="bot-selection">
       <span class="bot-emblem" aria-hidden="true"></span>
-      <label class="rating-choice">Bot rating
-        <select data-rating="w">
-          ${botLevels.map(rating =>
-            `<option value="${rating}"${rating === preferences.w ? " selected" : ""}>${rating}</option>`).join("")}
+      <label class="rating-choice">Opponent
+        <select data-bot>
+          ${bots.map(bot => `<option value="${bot.id}"${bot === selectedBot ? " selected" : ""}>${bot.name} · ${bot.rating} Elo</option>`).join("")}
         </select>
       </label>
-    </div>`;
+    </div>
+    <label class="rating-choice">Play as <select data-bot-side>
+      <option value="w"${preferences.side === "w" ? " selected" : ""}>White</option>
+      <option value="b"${preferences.side === "b" ? " selected" : ""}>Black</option>
+    </select></label>
+    <details class="bot-description"><summary>About ${selectedBot.name}</summary>
+      <p>${selectedBot.description}</p><p><strong>Best at</strong> ${selectedBot.best}</p>
+      <p><strong>${["luna","toxic-bot"].includes(selectedBot.id) ? "Your best chance" : "Weak spot"}</strong> ${selectedBot.weakness}</p>
+    </details>`;
     const botMode = guided || setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
     const timeLocked = !!(otherMatch || active() || creatingInvite || queued || session.queue);
     const displayedControl = active() && data?.baseSeconds
@@ -897,7 +905,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
           <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup || guided ? "Start match" : "Play bots"}</button>
           ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
-    controls.querySelector(".bot-emblem")?.append(createChessPiece("n", "white"));
+    controls.querySelector(".bot-emblem")?.append(playerAvatar("guest"));
 
     if (idlePuzzles && !active() && !result() && choosingGame && !waiting && !review) {
       controls.insertAdjacentHTML("beforeend", '<button type="button" class="lobby-return" data-action="backPuzzles">Back to puzzles</button>');
@@ -1048,7 +1056,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
         unlockSound();
         starting = true;
         drawControls();
-        action("bot", { rating: preferences.w, botMode: guided ? "guided" : "play" });
+        action("bot", { botId: preferences.botId, side: preferences.side, botMode: guided ? "guided" : "play" });
         break;
       case "queue":
         queued = true;
@@ -1123,7 +1131,12 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   }
 
   function change(event) {
-    if (event.target.matches("select[data-rating]")) preferences[event.target.dataset.rating] = event.target.value === "Max" ? "Max" : Number(event.target.value);
+    if (event.target.matches("select[data-bot]") && botById.has(event.target.value)) {
+      preferences.botId = event.target.value;
+      drawControls();
+      controls.querySelector("select[data-bot]")?.focus({ preventScroll: true });
+    }
+    if (event.target.matches("select[data-bot-side]")) preferences.side = event.target.value === "b" ? "b" : "w";
   }
 
   content.addEventListener("click", click);
@@ -1291,9 +1304,10 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       drawStatus();
     }
     // Preserve the native rating menu while unrelated profile or presence updates arrive.
-    if (!["players", "legal", "profile", "catalog", "timePresence"].includes(kind)) drawControls();
+    if (!["players", "legal", "profile", "catalog", "timePresence", "avatars"].includes(kind)) drawControls();
     if (showStartedBoard) slot.scrollIntoView({ block: "nearest" });
     if (kind === "profile") drawRatings();
+    if (kind === "avatars") drawPlayers();
     if (kind === "network") { presenceSent = undefined; reportTimePresence(); }
     if (kind === "timePresence") {
       const counts = session.timePresence?.[variant] ?? {};

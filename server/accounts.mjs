@@ -31,14 +31,14 @@ export function publicProfile(entry) {
   const profile = entry.profile ?? {};
   const ratings = Object.fromEntries(["bullet","blitz","rapid"].map(category =>
     [category, profile.ranked?.[category]?.rating ?? startingElo]));
-  return { id: entry.id, username: entry.username, ratings,
+  return { id: entry.id, username: entry.username, avatar: profile.avatar, ratings,
     allTimeCaptures: profile.allTimeCaptures ?? 0, history: Object.values(profile.history ?? {}).filter(record => !record.v || record.v === "chess").map(({ id, v, category, result, reason, ts, opp, moves }) =>
       ({ id, v, category, result, reason, ts, opp, reviewable: Boolean(id && Object.values(moves ?? {}).length) })) };
 }
 
 export function rankings(entries, category, requestedPage, query) {
   const ranked = entries.filter(entry => entry.username && entry.profile?.ranked?.[category])
-    .map(entry => ({ id: entry.id, username: entry.username, ...entry.profile.ranked[category] }))
+    .map(entry => ({ id: entry.id, username: entry.username, avatar: entry.profile.avatar, ...entry.profile.ranked[category] }))
     .sort((a,b) => b.rating - a.rating || a.id - b.id)
     .slice(0,5000).map((entry,index) => ({...entry,place:index+1}));
   const matches = query ? ranked.filter(entry => nameKey(entry.username).includes(nameKey(query))) : ranked;
