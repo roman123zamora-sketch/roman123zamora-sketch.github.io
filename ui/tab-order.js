@@ -13,6 +13,7 @@ export function createTabOrder(nav) {
   let drag;
   let suppressClick = false;
   const saving = new Set();
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function read() {
     try { return JSON.parse(readSetting(key())); } catch { return null; }
@@ -67,7 +68,9 @@ export function createTabOrder(nav) {
   }
 
   function clearTarget() {
-    nav.querySelector(".drop-before, .drop-after")?.classList.remove("drop-before", "drop-after");
+    for (const node of nav.querySelectorAll(".drop-before, .drop-after")) {
+      node.classList.remove("drop-before", "drop-after");
+    }
   }
 
   nav.addEventListener("dragstart", event => event.preventDefault());
@@ -84,9 +87,7 @@ export function createTabOrder(nav) {
     if (x >= placeholder.left && x <= placeholder.right && y >= placeholder.top && y <= placeholder.bottom) return;
     let closest;
     let distance = Infinity;
-    for (const link of links.values()) {
-      if (link === drag.link) continue;
-      const rect = link.getBoundingClientRect();
+    for (const [link, rect] of drag.slots) {
       const dx = Math.max(rect.left - x, x - rect.right, 0);
       const dy = Math.max(rect.top - y, y - rect.bottom, 0);
       const gap = dx * dx + 4 * dy * dy;
@@ -108,6 +109,7 @@ export function createTabOrder(nav) {
       const placeholder = document.createElement("span");
       placeholder.className = "tab-placeholder";
       placeholder.setAttribute("aria-hidden", "true");
+      placeholder.textContent = drag.link.textContent;
       for (const element of [placeholder, drag.link]) {
         element.style.inlineSize = rect.width + "px";
         element.style.blockSize = rect.height + "px";
@@ -117,12 +119,22 @@ export function createTabOrder(nav) {
       suppressClick = true;
       nav.classList.add("reordering-tabs");
       drag.link.classList.add("tab-dragging");
+      drag.slots = new Map([...links.values()].filter(link => link !== drag.link)
+        .map(link => [link, link.getBoundingClientRect()]));
       try { nav.setPointerCapture(event.pointerId); } catch { /* Global pointer listeners remain active. */ }
     }
     drag.link.style.transform = `translate(${event.clientX - drag.offsetX}px, ${event.clientY - drag.offsetY}px)`;
     clearTarget();
     const target = targetAt(event.clientX, event.clientY);
-    target?.link.classList.add(target.after ? "drop-after" : "drop-before");
+    if (target) {
+      const { link, after } = target;
+      link.classList.add(after ? "drop-after" : "drop-before");
+      const neighbor = after ? link.nextElementSibling : link.previousElementSibling;
+      const rect = drag.slots.get(neighbor);
+      if (rect && Math.abs(rect.top - drag.slots.get(link).top) < 2) {
+        neighbor.classList.add(after ? "drop-before" : "drop-after");
+      }
+    }
   });
 
   function finish(event) {
@@ -130,6 +142,7 @@ export function createTabOrder(nav) {
     const { link, placeholder, pointer } = drag;
     const released = event.type === "pointerup";
     const target = released && placeholder && targetAt(event.clientX, event.clientY);
+    const floating = placeholder && link.getBoundingClientRect();
     drag = undefined;
     clearTarget();
     placeholder?.remove();
@@ -147,6 +160,13 @@ export function createTabOrder(nav) {
       let before = target.after ? target.link.nextElementSibling : target.link;
       if (before === link) before = link.nextElementSibling;
       commit(link.hash.slice(1), before?.hash.slice(1));
+      if (!reducedMotion.matches && link.animate) {
+        const landed = link.getBoundingClientRect();
+        const x = Math.max(-16, Math.min(16, floating.left - landed.left));
+        const y = Math.max(-10, Math.min(10, floating.top - landed.top));
+        link.animate([{ transform: `translate(${x}px, ${y}px) scale(1.035)` }, { transform: "none" }],
+          { duration: 120, easing: "ease-out" });
+      }
     }
   }
   window.addEventListener("pointerup", finish);

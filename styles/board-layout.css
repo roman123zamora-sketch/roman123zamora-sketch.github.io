@@ -1,6 +1,6 @@
 /* The board track is shared by play, review, puzzles, and lessons. */
 main:has(.board-layout) {
-  --layout-gap: 1.5rem;
+  --layout-gap: 24px;
   padding: var(--layout-gap);
 }
 
@@ -25,7 +25,7 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 .board-layout.embedded-puzzles { display: contents; }
 
 .board-layout .panel {
-  padding: clamp(.75rem, 1.15vw, 1.1rem);
+  padding: 16px;
   overflow-wrap: anywhere;
 }
 
@@ -54,9 +54,9 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 }
 .board-stage .quick-play { order: 1; margin: var(--layout-gap) 0 0; }
 
-.board-layout .setup h1 { margin-block-end: .85rem; }
-.board-layout .divider { margin-block: .75rem; }
-.board-layout .players { margin-block-end: .75rem; }
+.board-layout .setup h1 { margin-block-end: 16px; }
+.board-layout .divider { margin-block: 16px; }
+.board-layout .players { margin-block-end: 16px; }
 .board-layout .match-record .move-list { block-size: calc(5 * 2.1rem + 1.5rem + 6px); }
 .board-layout .match-record .move-list li { padding-block: .05rem; }
 .board-layout .replay-heading, .learn-context, .learn-practice {
@@ -85,7 +85,7 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 }
 
 @media (width <= 62rem) {
-  main:has(.board-layout) { --layout-gap: clamp(.5rem, 1.3vw, .85rem); }
+  main:has(.board-layout) { --layout-gap: 8px; }
   .board-layout {
     --board-width: min(100%, 40rem, max(17rem, calc(100svh - 7rem)));
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -109,14 +109,17 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
     grid-template-areas: "board" "left" "right";
   }
 
-  .board-layout .board-stage { padding-inline-end: .5rem; }
+  .board-layout .board-stage { padding-inline: 0; }
+  .board-layout .board-stage:has(.bot-eval:not([hidden])) {
+    padding-inline-start: calc(var(--eval-width) + var(--eval-gap));
+  }
 
   .learn-workspace, .practice-exercise, .profile-replay .board-layout {
     grid-template-areas: "left" "board" "right";
   }
 
   .match[data-seated] {
-    grid-template-areas: "board" "players" "right" "left";
+    grid-template-areas: "board" "controls" "players" "right" "left";
   }
   .match[data-seated] > .match-info:not([hidden]) { display: contents; }
   .match[data-seated] .players {
@@ -136,7 +139,10 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
     border-radius: var(--panel-radius);
     background: var(--surface);
   }
-  .match[data-seated] .match-actions:not(:empty) { order: -1; margin: 0 0 .65rem; }
+  .match[data-seated] .match-tools { grid-area: controls; }
+  .match[data-seated] .match-tools:not(:has(.match-actions:not(:empty), .match-hint:not([hidden]))) { display: none; }
+  .match[data-seated] .match-actions:not(:empty) { margin: 0; }
+  .match[data-seated] .match-actions + .match-hint:not([hidden]) { margin-block-start: 8px; }
 }
 
 .retry-match { margin-block-end: 1rem; padding-block-end: .85rem; border-bottom: 1px solid rgb(255 255 255 / .12); }

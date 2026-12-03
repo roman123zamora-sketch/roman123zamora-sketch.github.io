@@ -125,6 +125,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
             <p class="help best-move-status" role="status"></p>
             <p class="help review-analysis" aria-live="polite"></p>
           </div>
+        </div>
+        <div class="match-tools">
           <div class="match-actions"></div>
           <button type="button" class="match-hint" hidden>Hint</button>
           <p class="help best-move-status match-hint-status" role="status"></p>
@@ -813,14 +815,15 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
-    const ratings = ["w"];
-    const selector = ratings.map(side => `
-      <label class="rating-choice">${side === "w" ? "Bot rating" : sides[side] + " bot rating"}
-        <select data-rating="${side}">
+    const selector = `<div class="bot-selection">
+      <span class="bot-emblem" aria-hidden="true"></span>
+      <label class="rating-choice">Bot rating
+        <select data-rating="w">
           ${botLevels.map(rating =>
-            `<option value="${rating}"${rating === preferences[side] ? " selected" : ""}>${rating}</option>`).join("")}
+            `<option value="${rating}"${rating === preferences.w ? " selected" : ""}>${rating}</option>`).join("")}
         </select>
-      </label>`).join("");
+      </label>
+    </div>`;
     const botMode = guided || setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
     const timeLocked = !!(otherMatch || active() || creatingInvite || queued || session.queue);
     const displayedControl = active() && data?.baseSeconds
@@ -894,6 +897,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
           <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup || guided ? "Start match" : "Play bots"}</button>
           ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
+    controls.querySelector(".bot-emblem")?.append(createChessPiece("n", "white"));
+
     if (idlePuzzles && !active() && !result() && choosingGame && !waiting && !review) {
       controls.insertAdjacentHTML("beforeend", '<button type="button" class="lobby-return" data-action="backPuzzles">Back to puzzles</button>');
     }
@@ -910,7 +915,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     const bot = /bot/i.test(data?.mode ?? "");
     const abort = !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
     const onlineFinished = data?.mode === "online";
-    actions.innerHTML = result() ? `<button data-action="rematch">Rematch</button>
+    actions.innerHTML = result() ? `<button class="primary" data-action="rematch">Rematch</button>
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
       ${review ? "" : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>'}` :
       active() ? `${guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>

@@ -1,33 +1,52 @@
-/* Match the flat profiles and short bevels of the chess set. */
+/* Use the strongest silhouette for actions and landmarks. */
 :root {
   --radius: 0;
   --panel-radius: 0;
-  --corner-cut: .3rem;
-  --panel-cut: .65rem;
-  --control-face: linear-gradient(180deg, var(--material-edge), transparent 48%);
+  --control-size: 44px;
+  --corner-cut: 6px;
+  --panel-cut: 10px;
+  --control-face: none;
 }
 
-:where(.panel, .board-frame, dialog) { --cut: var(--panel-cut); }
-:where(button:not(.square), nav a, select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]), .practice-cta,
-  .inset, .clock, .board-status, .bot-eval, .empty-state, .player-avatar, .tab-placeholder) {
-  --cut: var(--corner-cut);
-}
-:where(.panel, .board-frame, dialog, button:not(.square), nav a, select,
-  input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]), .practice-cta, .inset, .clock, .board-status,
-  .bot-eval, .empty-state, .player-avatar, .tab-placeholder) {
-  border-radius: 0;
+:where(.board-frame, .setup, .result-dialog) { --cut: var(--panel-cut); }
+:where(button.primary, .practice-cta, .bot-emblem, .tab-placeholder) { --cut: var(--corner-cut); }
+
+:where(.board-frame, .setup, .result-dialog, button.primary, .practice-cta, .bot-emblem, .tab-placeholder) {
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
     100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%,
     0 calc(100% - var(--cut)), 0 var(--cut));
 }
-:is(button:not(.square), nav a, select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]), .practice-cta):focus-visible {
-  outline-offset: -3px;
-}
-:is(.clock, .board-status, .bot-eval, .player-avatar, .practice-cta,
+
+button.primary { font-weight: 800; box-shadow: inset 0 -3px var(--active-border); }
+:is(button.primary, .practice-cta):focus-visible { outline-offset: -4px; }
+:where(button:not(.square, .primary), select) { box-shadow: none; }
+:where(.match-info, .settings-dialog, .review-analysis) { background-image: none; }
+:where(.clock, .board-status, .bot-eval, .eval-meter, .player-avatar, .practice-cta,
   .check-marker, .classification-marker, .premove-marker, .side-dot) { border-radius: 0; }
 
+.bot-selection {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-block: 16px;
+}
+.bot-emblem {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: var(--turn-surface);
+  border: 1px solid var(--active-border);
+}
+.bot-selection .rating-choice { margin: 0; }
+.bot-selection select { max-inline-size: 100%; }
+.setup > h1 { padding-inline-start: 8px; border-inline-start: 3px solid var(--active-border); }
+
 @media (pointer: coarse) {
-  nav a { min-block-size: 44px; -webkit-touch-callout: none; user-select: none; }
+  :is(button:not(.square), nav a, select, .practice-cta) { min-block-size: 44px; }
+  :is(.result-close, #settings, .settings-heading button) { min-inline-size: 44px; }
+  .board-layout .match-record .move-list { block-size: calc(5 * 48px + 16px); }
+  nav a { -webkit-touch-callout: none; user-select: none; }
   select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]) {
     font-size: 16px;
   }

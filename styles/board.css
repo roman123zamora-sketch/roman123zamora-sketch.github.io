@@ -316,3 +316,8 @@ button.square.premove-trail:focus-visible {
 .board-annotations polyline { stroke: currentColor; stroke-linejoin: round; fill: none; }
 .board-annotations polygon { fill: currentColor; }
 .square.analysis-marked { background-image: linear-gradient(#b83048a6, #b83048a6) !important; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .pointer-piece { animation: piece-lift 100ms ease-out both; }
+}
+@keyframes piece-lift { from { scale: 1; } to { scale: 1.05; } }
