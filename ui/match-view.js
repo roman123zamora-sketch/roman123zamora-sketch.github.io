@@ -576,7 +576,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
 
   function drawResult() {
     const outcome = result();
-    if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && !(location.hash === "#chess/result" || location.hash === "#practice/guided/result"))) return;
+    if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && !(location.hash === "#chess/result" || location.hash === "#practice/guided/result" || location.hash === "#practice/challenge/result"))) return;
     displayedResults.add(outcome);
     shownResult = outcome.matchId;
     const labels = { win: "Victory", loss: "Loss", draw: outcome.reason === "Stalemate" ? "Stalemate" : "Draw" };

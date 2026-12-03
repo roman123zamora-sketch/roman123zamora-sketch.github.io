@@ -157,16 +157,14 @@ document.addEventListener("click", event => {
 let previousMatch;
 subscribe((kind, match) => {
   if (kind === "result") reviewGame(session.match, match);
+  const viewingRetry = /^#practice\/(?:game|saved)%3A/i.test(location.hash);
   if (kind === "inviteRoom") {
     const page = match.guided ? "#practice/challenge" : match.variant === "four" ? "#4-player-chess" : "#chess";
-    if ((location.hash || "#chess") !== page) location.hash = page;
+    if (!viewingRetry && (location.hash || "#chess") !== page) location.hash = page;
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
   if (match.mode === "guidedOnline") {
-    const practiceRoute = location.hash.split("/")[1];
-    const viewingRetry = location.hash.startsWith("#practice/") &&
-      /^(?:game|saved)%3A/i.test(practiceRoute ?? "");
     if (!viewingRetry && location.hash !== "#practice/challenge") location.hash = "#practice/challenge";
     return;
   }
