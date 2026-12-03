@@ -392,7 +392,7 @@ function Bot.choose(engine,state,rating,options)
  if candidates and not options.lines then
   local picked=chooseGameplayCandidate(engine,state,candidates,completedScore,profile,options.random or math.random)
   if picked then best,completedScore=picked.move,picked.score end
- elseif tiedMoves and #tiedMoves>1 then
+ elseif not options.lines and tiedMoves and #tiedMoves>1 then
   local roll=(options.random or math.random)()
   local picked=tiedMoves[math.min(#tiedMoves,math.floor(roll*#tiedMoves)+1)]
   best,completedScore=picked.move,picked.score

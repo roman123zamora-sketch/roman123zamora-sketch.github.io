@@ -181,6 +181,30 @@ with colors swapped. Use `--production` for normal search budgets or
 `--short --games-only` for a quick sample. The benchmark starts from shared
 opening positions to compare play after the opening.
 
+### Roster checks
+
+The named match test covers entry, one bot reply, resignation, history, and
+rematch for all 15 profiles. These are examples from seeded position probes.
+A positive style bonus can agree with the engine’s first choice.
+
+| Bot | Observed example |
+| --- | --- |
+| Timmy | Entered a queen hunt after a capture, used the 600 search target for the seeded burst, and stopped hunting when the queen was removed. |
+| Joshua | Played the French ...e6 and developed the c1 bishop to d2 in a separate position. |
+| Samantha | Played Nb5–c7 to fork a queen and rook. |
+| Samir | Chose Bc1–g5 with the kingside coordination bonus. |
+| Amara | Chose Qd1×d8 in the queen-trade position. |
+| Diego | Played Bc4–b5+ against an uncastled king. |
+| Sadie | Chose e4×d5 in the closed-center probe. |
+| Mateo | Put the a1 rook on a7 in the rook-activity position. |
+| Leila | Blocked the attack on her king with ...Bh4. |
+| Jaquan | Played the forcing Bc4–b5+ in the middlegame probe. |
+| Zofia Kowalska | Developed the inactive b1 knight to c3 with the largest mobility bonus in the fixture. |
+| Thiago | Played a2–a4 toward the opposite-wing king. |
+| Anahit | Played Bc4–b5 in the minor-piece probe. This checks the minor-piece preference, rather than proving a long endgame conversion. |
+| Luna | Used the Italian book after ...Bc5 and changed continuations after ...Nf6. |
+| Toxic Bot | The controlled proof test accepts a forced-win result and rejects a refuted stunt. It does not measure how often a real match yields a stunt. |
+
 To compare standard-chess search against the previous implementation, use a
 checkout with commit `e4b8329` available:
 

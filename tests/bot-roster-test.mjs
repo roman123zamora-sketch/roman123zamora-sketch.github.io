@@ -77,3 +77,40 @@ assert(refuted.from==best.from and refuted.to==best.to and rejected.reason=="eng
 `, "Toxic Bot proof gate", true)();
 } finally { vm.destroy(); }
 console.log("Toxic Bot accepts a forced-win proof and rejects a refutation in a controlled search fixture.");
+
+const styleProbe = (botId, board, expected) => dispatch("botPreview", 190, 0, {
+  botId, nodes: 4000, seed: 21,
+  state: { board, turn: "w", history: [], halfmove: 0, fullmove: 17, castling: {}, positions: {} }
+}).then(({ move, details }) => {
+  assert.equal(move.from + move.to, expected);
+  const candidates = Object.values(details.styleCandidates ?? {});
+  assert(candidates.every(candidate => candidate.loss >= 0), "Multi-line analysis retains the true best score");
+  assert(candidates.some(candidate => candidate.move.from + candidate.move.to === expected && candidate.style > 0));
+});
+await styleProbe("samantha", {
+  g1: "wK", h8: "bK", b5: "wN", f1: "wR", e8: "bQ", a8: "bR", h7: "bP", g2: "wP"
+}, "b5c7");
+await styleProbe("amara", {
+  g1: "wK", g8: "bK", d1: "wQ", d8: "bQ", f8: "bR", f1: "wR", g2: "wP", g7: "bP", a2: "wP", a7: "bP"
+}, "d1d8");
+await styleProbe("mateo", {
+  g1: "wK", g8: "bK", a1: "wR", f8: "bR", b2: "wP", b7: "bP", g2: "wP", g7: "bP", d4: "wP", d5: "bP"
+}, "a1a7");
+await styleProbe("thiago", {
+  g1: "wK", b8: "bK", d1: "wQ", d8: "bQ", f1: "wR", h8: "bR", f3: "wN", f6: "bN",
+  b2: "wP", a2: "wP", c3: "wP", f2: "wP", g2: "wP", h2: "wP", a7: "bP", b7: "bP", c7: "bP", g7: "bP", h7: "bP"
+}, "a2a4");
+const italianStart = [
+  { f: "e2", t: "e4", c: "w" }, { f: "e7", t: "e5", c: "b" }, { f: "g1", t: "f3", c: "w" },
+  { f: "b8", t: "c6", c: "b" }, { f: "f1", t: "c4", c: "w" }
+];
+for (const [reply, expected] of [
+  [{ f: "g8", t: "f6", c: "b" }, ["f3g5"]],
+  [{ f: "f8", t: "c5", c: "b" }, ["b2b4", "d2d3", "c2c3"]]
+]) {
+  const frames = Object.values(await dispatch("review", 190, 0, { variant: "chess", moves: [...italianStart, reply] }));
+  const { move, details } = await probe("luna", frames.at(-1));
+  assert(expected.includes(move.from + move.to));
+  assert.equal(details.reason, "preferred opening");
+}
+console.log("Fork, queen trade, seventh-rank rook, opposite-wing pawn advance, and two distinct Italian branches passed.");
