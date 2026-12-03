@@ -68,21 +68,26 @@ export default function learn(content) {
         </details>`).join("")}
       <details class="learn-section learn-openings" data-section="openings" ${expanded.openings ? "open" : ""}>
         <summary><h2>Openings</h2></summary>
-        ${openingFamilies.map(family => `
-          <details class="opening-family" data-section="${family.id}" ${expanded[family.id] ? "open" : ""}>
-            <summary><h3>${family.title}</h3></summary>
-            <ul>${family.lines.map((line, index) => `
-              <li class="opening-lesson-row">
-                <button type="button" class="learn-row" data-opening="${line.id}">
-                  <strong>${index ? line.title : "Main lesson"}</strong>
-                  <span>${openings[line.id]?.trail?.length ? "Resume" : "Open"}</span><span aria-hidden="true">→</span>
-                </button>
-                ${index ? `<div class="opening-starts action-row">
-                  <button type="button" data-opening="${line.id}" data-start="first">Start from move one</button>
-                  <button type="button" data-opening="${line.id}" data-start="decision">Jump to decision</button>
-                </div>` : ""}
-              </li>`).join("")}</ul>
-          </details>`).join("")}
+        <p class="help opening-group-note">Grouped by the side that usually chooses the opening. You can practice either side.</p>
+        ${[["w", "White openings"], ["b", "Black defenses"]].map(([side, title]) => `
+          <section class="opening-group">
+            <h3>${title}</h3>
+            ${openingFamilies.filter(family => family.side === side).map(family => `
+              <details class="opening-family" data-section="${family.id}" ${expanded[family.id] ? "open" : ""}>
+                <summary><h4>${family.title}</h4></summary>
+                <ul>${family.lines.map((line, index) => `
+                  <li class="opening-lesson-row">
+                    <button type="button" class="learn-row" data-opening="${line.id}">
+                      <strong>${index ? line.title : "Main lesson"}</strong>
+                      <span>${openings[line.id]?.trail?.length ? "Resume" : "Open"}</span><span aria-hidden="true">→</span>
+                    </button>
+                    ${index ? `<div class="opening-starts action-row">
+                      <button type="button" data-opening="${line.id}" data-start="first">Start from move one</button>
+                      <button type="button" data-opening="${line.id}" data-start="decision">Jump to decision</button>
+                    </div>` : ""}
+                  </li>`).join("")}</ul>
+              </details>`).join("")}
+          </section>`).join("")}
       </details>`;
     for (const group of panel.querySelectorAll("details[data-section]")) {
       group.ontoggle = () => { expanded[group.dataset.section] = group.open; save(); };

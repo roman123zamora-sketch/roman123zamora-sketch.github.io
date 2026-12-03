@@ -47,8 +47,8 @@ Nc3|Add pressure to d5.
 Nf6|Bring out the knight and give the d5 pawn another defender.
 `)];
 
-function family(id, title, main, recognition, lines) {
-  return { id, title, lines: [{ id: id + "-main", title, edges: main, jump: 0, decision: main.length - 1, recognition }, ...lines] };
+function family(id, title, side, main, recognition, lines) {
+  return { id, title, side, lines: [{ id: id + "-main", title, edges: main, jump: 0, decision: main.length - 1, recognition }, ...lines] };
 }
 function line(id, title, shared, text, recognition, { jump = shared.length, decision = jump, plan } = {}) {
   return { id, title, edges: [...shared, ...notes(text)], jump, decision, recognition, plan };
@@ -87,7 +87,7 @@ Nf6|Develop while controlling e4 and d5.
 `)];
 
 export const openingFamilies = [
-  family("italian", "Italian Game", italian, { 5: "Italian Game" }, [
+  family("italian", "Italian Game", "w", italian, { 5: "Italian Game" }, [
     line("pianissimo", "Giuoco Pianissimo", piano, `
 d3|Support e4 and open a diagonal for the c1 bishop.
 Nf6|Attack e4 before White opens the center.
@@ -141,7 +141,7 @@ d6|Control e5 and open the c8 bishop’s diagonal.
 cxd4|Restore the central pawns on d4 and e4. White has space in the center for the gambit pawn.
 `, { 7: "Italian Game → Evans Gambit", 8: "Evans Gambit → Accepted" })
   ]),
-  family("ruy", "Ruy Lopez", spanish, { 5: "Ruy Lopez" }, [
+  family("ruy", "Ruy Lopez", "w", spanish, { 5: "Ruy Lopez" }, [
     line("chigorin", "Closed Ruy Lopez, Chigorin Defense", spanishCastle, `
 Be7|Clear f8 for castling and enter the Closed branch.
 Re1|Give e4 rook support.
@@ -190,7 +190,7 @@ dxe5|Recover a pawn on e5.
 Be6|Develop and support d5.
 `, { 10: "Ruy Lopez → Open Variation" })
   ]),
-  family("sicilian", "Sicilian Defense", sicilian, { 2: "Sicilian Defense" }, [
+  family("sicilian", "Sicilian Defense", "b", sicilian, { 2: "Sicilian Defense" }, [
     line("najdorf", "Najdorf, English Attack", openSicilian, `
 a6|Control b5 and prepare to expand with a pawn move to b5.
 Be3|Clear c1 for queenside castling and start the English Attack setup.
@@ -239,7 +239,7 @@ Nf3|Defend d4 with the knight.
 Bg4|The bishop aims at the queen through the knight. White can move the knight, but then Black can take the queen.
 `, { 3: "Sicilian Defense → Alapin Variation" })
   ]),
-  family("french", "French Defense", french, { 2: "French Defense" }, [
+  family("french", "French Defense", "b", french, { 2: "French Defense" }, [
     line("milner-barry", "Advance Variation, Milner–Barry Gambit", french, `
 e5|Gain space, control f6, and leave d4 as the base of the pawn chain.
 c5|Attack the base of White’s chain on d4.
@@ -296,7 +296,7 @@ Qxh7|Move the queen away while taking another pawn.
 cxd4|Capture on d4 and open the queen’s line from c7 to c3.
 `, { 6: "French Defense → Winawer Variation", 14: "Winawer Variation → Poisoned Pawn" })
   ]),
-  family("queens-gambit", "Queen’s Gambit", queensGambit, { 3: "Queen’s Gambit" }, [
+  family("queens-gambit", "Queen’s Gambit", "w", queensGambit, { 3: "Queen’s Gambit" }, [
     line("orthodox", "Queen’s Gambit Declined, Orthodox Defense", declinedKnights, `
 Bg5|Pin the knight on f6 to the queen on d8.
 Be7|Put the bishop between the knight and queen, and clear f8 for castling.
@@ -358,7 +358,7 @@ Bb4|Pin the knight on c3 to the king on e1.
 O-O|Move the king away from e1 and lift the pin.
 `, { 4: "Queen’s Gambit → Slav Defense", 10: "Slav Defense → Czech Variation" })
   ]),
-  family("caro-kann", "Caro–Kann Defense", caro, { 2: "Caro–Kann Defense" }, [
+  family("caro-kann", "Caro–Kann Defense", "b", caro, { 2: "Caro–Kann Defense" }, [
     line("caro-short", "Advance Variation, Short Variation", caro, `
 e5|Gain space and stop Black’s knight from safely moving to f6.
 Bf5|Develop the light-squared bishop before closing its route with a pawn move to e6.
@@ -415,7 +415,7 @@ Bd2|Develop, defend the knight on c3 and remove the pin to the king.
 Nc6|Develop and add pressure to d4.
 `, { 5: "Caro–Kann Defense → Exchange Variation", 7: "Caro–Kann Defense → Panov Attack" })
   ]),
-  family("london", "London System", london, { 3: "London System" }, [
+  family("london", "London System", "w", london, { 3: "London System" }, [
     line("london-standard", "Standard London against …d5", queensGambit.slice(0, 2), `
 Nf3|Develop and control e5.
 Nf6|Develop and control e4.
@@ -476,7 +476,7 @@ Bf5|Develop the bishop and attack the queen on c2.
 Qc1|Save the queen while still defending b2.
 `, { 4: "London System → Early …c5" })
   ]),
-  family("kings-indian", "King’s Indian Defense", kingsIndianCenter, { 8: "King’s Indian Defense" }, [
+  family("kings-indian", "King’s Indian Defense", "b", kingsIndianCenter, { 8: "King’s Indian Defense" }, [
     line("kid-mar-del-plata", "Classical Variation, Mar del Plata", kingsIndianCenter, `
 Nf3|Develop and support d4.
 O-O|Castle before challenging the center.
@@ -527,7 +527,7 @@ exd5|Exchange on d5 and open the e-file for Black.
 cxd5|Keep a pawn on d5 and preserve White’s e4–f4 pair.
 `, { 9: "King’s Indian Defense → Four Pawns Attack" })
   ]),
-  family("nimzo-indian", "Nimzo-Indian Defense", nimzo, { 6: "Nimzo-Indian Defense" }, [
+  family("nimzo-indian", "Nimzo-Indian Defense", "b", nimzo, { 6: "Nimzo-Indian Defense" }, [
     line("nimzo-rubinstein", "Rubinstein System", nimzo, `
 e3|Support d4 and open the f1 bishop’s diagonal.
 O-O|Castle before committing the central pawns.
@@ -576,7 +576,7 @@ Bxc3|Exchange the bishop for the knight while it is still on c3.
 bxc3|Keep both bishops and use the recapturing pawn to help guard d4.
 `, { 7: "Nimzo-Indian Defense → Three Knights Variation" })
   ]),
-  family("english-opening", "English Opening", english, { 1: "English Opening" }, [
+  family("english-opening", "English Opening", "w", english, { 1: "English Opening" }, [
     line("english-symmetrical", "Symmetrical English", english, `
 c5|Mirror White’s flank move and control d4.
 Nc3|Add control of d5 and develop the knight.
