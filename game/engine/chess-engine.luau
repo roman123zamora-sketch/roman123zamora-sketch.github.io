@@ -515,6 +515,29 @@ local function mateInOne(engine,state)
  end
 end
 
+local function reviewRoot(engine,state,deep,practice,live,refine)
+ local options={lines=true}
+ if refine then
+  options.depth=8; options.nodes=105000; options.timeMs=1150
+ elseif deep and not practice then
+  -- Both Hint and live grading use this deterministic, worker-only search.
+  options.depth=6; options.nodes=26000; options.clock=function() return 0 end
+ elseif deep then
+  options.depth=6; options.nodes=55000; options.timeMs=650
+ else
+  options.depth=3; options.nodes=4500; options.timeMs=65
+ end
+ options.variations=deep and not live
+ return Bot.choose(engine,state,1000,options)
+end
+
+function Bot.reviewHint(engine,state)
+ local mate=mateInOne(engine,state)
+ if mate then return mate end
+ local best,details=reviewRoot(engine,state,true,false,true,false)
+ if details and details.depth>0 then return best end
+end
+
 function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,practice,live,refine)
  local legal=engine.allLegal(state)
  if #legal<2 then
@@ -572,14 +595,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    mateReply=losingReply,avoidableMate=safer~=nil,missedMate=true,
    explanation="A legal checkmate was available in one move."}
  end
- local options=deep and {timeMs=280,depth=6,nodes=26000,lines=true} or {timeMs=65,depth=3,nodes=4500,lines=true}
- if practice and deep then options.timeMs=650; options.nodes=55000 end
- if refine then options.timeMs=1150; options.nodes=105000; options.depth=8 end
- if classification then
-  options.random=function() return 0 end
-  options.variations=not live and deep
- end
- local best,details=Bot.choose(engine,state,1000,options)
+ local best,details=reviewRoot(engine,state,deep,practice,live,refine)
  if not details or not details.lines then
   if not classification then return practice and not deep and {uncertain=true} or nil end
   details={depth=0,lines={},score=-MATE}
@@ -611,7 +627,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   return {best=best,bestScore=bestScore,playedScore=actual,avoidableMate=true,mateReply=losingReply,alternatives=safeMoves}
  end
  local actual,second,bestLine,playedLine,ranked
- if options.variations then ranked={} end
+ if deep and not live then ranked={} end
  for _,line in ipairs(details.lines) do
   local move=line.move
   if moveId(move)==moveId(played) then actual=line.score; playedLine=line.pv end
@@ -638,6 +654,29 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    end
   end
   return balance
+ end
+ local materialError
+ if classification and details.depth>=2 and details.score-actual>=230 and actual<MATE-1000 then
+  local function immediateLoss(move)
+   local child=engine.apply(state,move,false)
+   local balance=material(child,state.turn)
+   local weakest,reply=balance,nil
+   for _,capture in ipairs(engine.tacticalMoves(child)) do
+    if child.board[capture.to] or capture.special=="enpassant" then
+     local after=engine.apply(child,capture,false)
+     local net=exchange(after,capture.to,4)
+     if net<weakest then weakest,reply=net,capture end
+    end
+   end
+   return weakest,reply
+  end
+  local loss,punishment=immediateLoss(candidate)
+  if punishment and loss<=original-280 then
+   local alternative=immediateLoss(best)
+   if alternative-loss>=280 then
+    materialError={reply=punishment, points=original-loss}
+   end
+  end
  end
  local function knightChecks(position,square)
   local color=string.sub(position.board[square] or "",1,1)
@@ -798,7 +837,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   provisional=details.depth==0, scoreBound=details.depth>0 and "exact" or nil,
   ranked=ranked,bestLine=bestLine,playedLine=playedLine,
   playedScore=scoreFor(candidate,actual), secondScore=analysisScore(state,second,details.depth),
-  skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
+  materialError=materialError,skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
   reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
   playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed,simpleWin=simpleWin,sacrificeReply=sacrificeReply}
 end

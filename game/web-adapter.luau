@@ -128,7 +128,7 @@ return function(op, time, id, first, second)
     local report
     if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,first.skill=="review",first.skill=="tactics",first.practice) end
     local replyState,followState
-    local reply=first.reply or report and (report.mateReply or report.reply)
+    local reply=first.reply or report and (report.mateReply or (report.materialError and report.materialError.reply) or report.reply)
     if reply then
      for _,response in ipairs(engine.allLegal(after)) do
       if response.from==reply.from and response.to==reply.to and response.promotion==reply.promotion then
@@ -159,6 +159,10 @@ return function(op, time, id, first, second)
    state.castling=state.analysis.castling
    state.ep=state.analysis.ep
    state.positions=state.analysis.positions
+  end
+  if first.variant~="four" then
+   local status=engine.status(state)
+   return {move=(status=="playing" or status=="check") and modules.BotEngine.reviewHint(engine,state) or nil}
   end
   local move=modules.BotEngine.choose(engine,state,1200,{timeMs=220,depth=5,nodes=18000})
   return {move=move}

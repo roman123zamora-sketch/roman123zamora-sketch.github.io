@@ -147,7 +147,7 @@ function exerciseBoard(content, exercise, source) {
       const verified = exercise.alternatives?.some(option =>
         option.from === move.from && option.to === move.to && option.promotion === move.promotion);
       const report = answer.report;
-      const opponentReply = report?.mateReply ?? report?.reply;
+      const opponentReply = report?.mateReply ?? report?.materialError?.reply ?? report?.reply;
       const odds = report && reviewOdds(report, exercise.context);
       const material = goalSkill === "tactics" ? report?.playedTacticGain : report?.playedGain;
       if (goalSkill !== "mate" && goalSkill !== "review" && !verified && (!odds?.best || !odds.played || !Number.isFinite(material))) {
@@ -157,7 +157,7 @@ function exerciseBoard(content, exercise, source) {
       const lossFloor = exercise.verified ? Math.min(0, (exercise.gain ?? 0) - 75) : -150;
       const keepsResult = odds?.played && (exercise.scores?.best?.kind === "draw" ? odds.played.expected >= .49 :
         exercise.scores?.best?.kind !== "mate" || report.playedScore?.kind === "mate" && report.playedScore.side === exercise.state.turn);
-      const reviewPass = verified || !report?.avoidableMate && !report?.provisional &&
+      const reviewPass = verified || !report?.avoidableMate && !report?.materialError && !report?.provisional &&
         (exercise.avoidableMate ? report?.depth >= 2 : report?.depth >= 2 && keepsResult && odds.loss < .05);
       const pass = goalSkill === "review" ? reviewPass : goalSkill === "mate" ? answer.state.status === "checkmate" :
         verified || (odds.loss <= .04 && !report.avoid &&

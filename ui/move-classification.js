@@ -19,8 +19,8 @@ function gradeReport(move, report, previous, prior, book) {
   if (!report) return;
   const priorOdds = prior && !prior.provisional && previous && reviewOdds(prior, context(previous.color));
   const { badge, baseGrade, tags, odds } = assessMove({ ...report, move }, context(move.color), { book, prior: priorOdds });
-  if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags,
-    odds: { ...odds, mateReply: report.mateReply, avoidableMate: report.avoidableMate,
+  if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags, best: report.best,
+    odds: { ...odds, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
       unavoidableMate: report.unavoidableMate, missedMate: report.missedMate, provisional: report.provisional } };
 }
 
@@ -163,6 +163,10 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
 
 export function describeGrade(name, odds) {
   if (odds?.avoidableMate) return `Blunder · Allows immediate checkmate with ${odds.mateReply.from}–${odds.mateReply.to}. Another legal move avoids it.`;
+  if (odds?.materialError) {
+    const { reply } = odds.materialError;
+    return `${name} · ${reply.from}–${reply.to} wins material after recaptures.`;
+  }
   if (odds?.unavoidableMate) return `${name} · Every legal move allows immediate checkmate.`;
   if (name === "Forced Move") return odds?.mateReply ?
     "Forced Move · Every legal move allows immediate checkmate." : "Forced Move · This was the only legal move.";

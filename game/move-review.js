@@ -1,6 +1,6 @@
 import { gradeLoss, winningOdds } from "./winning-odds.js";
 
-export const reviewVersion = 3;
+export const reviewVersion = 4;
 export const sameMove = (a, b) => Boolean(a && b && a.from === b.from && a.to === b.to &&
   (a.promotion || null) === (b.promotion || null));
 
@@ -43,14 +43,19 @@ export function assessMove(report, context, { book = false, prior } = {}) {
   const actual = report.playedScore;
   const immediate = actual?.kind === "mate" && actual.side === context.side && actual.moves === 1;
   const verified = !report.provisional && ideal?.depth !== 0;
-  const isBest = Boolean(verified && best && played && !report.unavoidableMate &&
+  const isBest = Boolean(verified && best && played &&
     (sameMove(report.best, report.move) || sameScore(ideal, actual)));
+  const materialError = verified && report.materialError;
+  const ordinaryGrade = materialError && loss < .20
+    ? (played.expected < .46 ? "Blunder" : "Bad")
+    : lossGrade(loss * 100);
   const quality = report.avoidableMate ? "Blunder" : immediate || isBest ? "Best Move" :
-    best && played ? lossGrade(loss * 100) : null;
+    best && played && (verified || report.unavoidableMate) ? ordinaryGrade : null;
   const tags = [
     report.unavoidableMate && "Unavoidable Mate",
     report.missedMate && "Missed Mate in One",
     report.avoidableMate && "Avoidable Mate in One",
+    materialError && "Material loss",
     report.motif
   ].filter(Boolean);
   const before = prior?.best && 1 - prior.best.expected;
@@ -62,11 +67,11 @@ export function assessMove(report, context, { book = false, prior } = {}) {
   const important = best && second && outcome(best.expected) > outcome(second.expected) &&
     (gradeLoss(best, second) >= .12 || ideal.kind === "mate" || ideal.kind === "draw" ||
       best.expected >= .48 && second.expected < .40);
-  const brilliant = verified && played && loss <= .02 && report.brilliant &&
+  const brilliant = verified && !materialError && played && loss <= .02 && report.brilliant &&
     played.expected >= .46 && !report.simpleWin;
   const badge = immediate ? "Best Move" : report.avoidableMate ? "Blunder" :
     report.forced ? "Forced Move" : miss ? "Miss" :
-      book && verified && loss < .10 && !report.missedMate ? "Book Move" :
+      book && verified && !materialError && loss < .10 && !report.missedMate ? "Book Move" :
         brilliant ? "Brilliant" : isBest && important && !report.missedMate ? "Great" : quality;
   return { badge, baseGrade: quality === "Bad" ? "Mistake" : quality, tags, odds, verified };
 }

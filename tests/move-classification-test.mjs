@@ -29,7 +29,7 @@ assert.deepEqual([black.result.mateReply.from, black.result.mateReply.to], ["d1"
 const forced = await grade(state({ a1: "wK", a8: "bR", c3: "bK" }, "w"), { from: "a1", to: "b1" }, "w");
 assert.equal(forced.label, "Forced Move");
 const allMated = await grade(state({ e8: "wK", a7: "bQ", h4: "bR", h1: "bK" }, "w"), { from: "e8", to: "f8" }, "w");
-assert.equal(allMated.label, "Excellent");
+assert.equal(allMated.label, "Best Move");
 assert.equal(allMated.result.unavoidableMate, true);
 assert.deepEqual(assessMove(allMated.result, { side: "w" }).tags, ["Unavoidable Mate"]);
 assert(allMated.result.mateReply);
@@ -55,7 +55,26 @@ assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) 
   { book: true, prior: { best: { expected: .55 }, played: { expected: .25 } } }).badge, "Miss");
 assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) }, { side: "w" },
   { book: true }).badge, "Blunder");
-console.log("Both colors hanging avoidable mate, forced replies, draw preservation and every quality threshold passed.");
+const knightTrap = state({ a1: "wK", c3: "wN", h1: "wR", g1: "wR", f2: "wP", g2: "wP",
+  h8: "bK", d7: "bB", h7: "bP", g7: "bP" }, "w");
+const knightMove = { from: "c3", to: "b5" };
+for (const live of [true, false]) {
+  const report = await call("reviewMove", { state: knightTrap, move: knightMove, classification: true, deep: true, live });
+  const assessment = assessMove({ ...report, move: knightMove }, { side: "w" });
+  assert.equal(report.materialError.reply.to, "b5");
+  assert.equal(assessment.badge, "Bad");
+}
+const closerBoard = { ...knightTrap.board, e8: "bR" };
+delete closerBoard.g1;
+const closer = await grade(state(closerBoard, "w"), knightMove, "w");
+assert.equal(closer.label, "Blunder");
+assert.equal(closer.result.materialError.reply.to, "b5");
+const [starting] = Object.values(await call("review", { variant: "chess", moves: [] }));
+const hint = await call("bestMove", { variant: "chess", state: starting });
+const suggested = await call("reviewMove", { state: starting, move: hint.move, classification: true, deep: true, live: true });
+assert.equal(assessMove({ ...suggested, move: hint.move }, { side: "w" }).baseGrade, "Best Move");
+assert.equal(assessMove({ ...choices, bestScore: cp(400), playedScore: cp(390), provisional: true }, { side: "w" }).badge, null);
+console.log("Mate, forced replies, draw preservation, knight losses, hint agreement and every quality threshold passed.");
 
 const { createMoveClassification } = await import("../ui/move-classification.js");
 const workers = [];

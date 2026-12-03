@@ -513,7 +513,7 @@ export function renderMatch(content, { title, fourPlayer, guided = false, guided
 
   function drawReview(sound = false) {
     reviewControls.hidden = !review;
-    bestMove.update(review?.positions[review.ply], variant);
+    bestMove.update(review?.positions[review.ply], variant, review?.grades[review.ply + 1]?.best);
     if (!review) bestMove.close();
     reviewAnalysis.textContent = fourPlayer && review ? "Move replay" : "";
     if (review) classifyPosition(review.positions, review.ply, sound);

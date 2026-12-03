@@ -207,7 +207,7 @@ export default function profile(content, resetTabOrder, shared) {
       turn.dataset.side = side ?? "";
       turn.textContent = names[side] ? `${names[side]} to move` : "";
       evaluation.update(match, { positions, ply }, undefined, null, { outcome: ply === positions.length - 1 ? record.result : undefined });
-      bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v);
+      bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best);
       const frame = board(getTheme(), record.v === "four", false, {
         frame: holder.firstElementChild,
         state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: record.side, bestMove: bestMove.move, grade

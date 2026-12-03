@@ -90,7 +90,7 @@ export function retryCategory(report, frame, move, ply, assessment) {
   if (report.missedMate || report.avoidableMate || report.skill === "mate" || report.skill === "defense" ||
       report.bestScore?.kind === "mate" || report.playedScore?.kind === "mate") return "king";
   if (report.skill === "tactics" || report.motif) return "tactics";
-  if (report.skill === "safety") return "safety";
+  if (report.materialError || report.skill === "safety") return "safety";
   if (assessment.badge === "Miss") return "practical";
   const pieces = Object.values(frame.board);
   if (pieces.filter(piece => !piece.endsWith("P")).length <= 6) return "endgames";
@@ -160,7 +160,7 @@ export function reviewGame(match, result, retry = false, reviewId) {
           const quick = await tools.run("reviewMove", payload);
           const first = quick && assessMove({ ...quick, move }, context);
           const deepen = quick && !quick.avoidableMate && !quick.missedMate && !quick.forced &&
-            (first.odds.loss >= .075 || quick.skill || quick.uncertain || quick.brilliant ||
+            (first.odds.loss >= .075 || quick.materialError || quick.skill || quick.uncertain || quick.brilliant ||
               (state.board[move.to] && Object.values(state.board).length <= 12));
           const report = deepen ? await analyzeReviewMove(tools, payload) : quick;
           if (!current()) return;
@@ -172,7 +172,7 @@ export function reviewGame(match, result, retry = false, reviewId) {
                 !(report.bestScore?.kind === "mate" && report.bestScore.side !== game.side)) ||
               (report.playedScore?.kind === "draw" && report.bestScore?.kind === "mate" && report.bestScore.side === game.side));
             if (exact || (deepen && assessment.verified && report.depth >= 2 &&
-                (assessment.odds.loss >= .10 || decisive))) {
+                (assessment.odds.loss >= .10 || report.materialError || decisive))) {
               let prior;
               if (ply > 0 && assessment.odds.loss >= .10 && !exact) {
                 const previous = moves[ply - 1];
@@ -195,10 +195,10 @@ export function reviewGame(match, result, retry = false, reviewId) {
                 job.exercises.push({ id: id + ":" + ply, source: id, goal, state, skill, goalSkill, ply,
                   labels: graded.tags, badge: graded.badge, baseGrade: graded.baseGrade, severity: graded.odds.loss,
                   scores: { best: report.bestScore, played: report.playedScore },
-                  line: report.playedLine ?? [payload.move, report.mateReply ?? report.reply].filter(Boolean), avoidableMate: report.avoidableMate,
+                  line: report.playedLine ?? [payload.move, report.mateReply ?? report.materialError?.reply ?? report.reply].filter(Boolean), avoidableMate: report.avoidableMate,
                   opportunity: missedChance ? signature : undefined, verified: true,
                   original: payload.move, best: report.best, alternatives,
-                  reply: report.mateReply ?? report.reply, bestReply: report.bestReply, bestFollow: report.bestFollow,
+                  reply: report.mateReply ?? report.materialError?.reply ?? report.reply, bestReply: report.bestReply, bestFollow: report.bestFollow,
                   threat: report.threat, explanation: report.explanation ?? (report.avoidableMate
                     ? "The played move allowed checkmate on the next turn." : "The suggested move keeps a better position against the engine’s strongest reply."),
                   match: { id: game.matchRef, mode: game.mode, startedAt: game.startedAt,

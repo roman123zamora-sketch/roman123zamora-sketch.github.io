@@ -7,11 +7,12 @@ export function createBestMoveControl(button, status, redraw) {
   let tools;
   let state;
   let variant;
+  let recommendation;
   let request = 0;
   let move;
 
-  function update(position, mode) {
-    if (state === position && variant === mode) return;
+  function update(position, mode, reviewedBest) {
+    if (state === position && variant === mode && recommendation === reviewedBest) return;
     request++;
     if (button.hasAttribute("aria-busy")) {
       tools?.close();
@@ -19,6 +20,7 @@ export function createBestMoveControl(button, status, redraw) {
     }
     state = position;
     variant = mode;
+    recommendation = reviewedBest;
     move = undefined;
     button.hidden = !position;
     button.disabled = false;
@@ -33,7 +35,8 @@ export function createBestMoveControl(button, status, redraw) {
     button.setAttribute("aria-busy", "true");
     status.textContent = "Finding the best move…";
     try {
-      const response = await (tools ??= createPositionTools()).run("bestMove", { variant, state });
+      const response = recommendation ? { move: recommendation } :
+        await (tools ??= createPositionTools()).run("bestMove", { variant, state });
       if (current !== request) return;
       move = response.move;
       const side = colors[state.turn];
