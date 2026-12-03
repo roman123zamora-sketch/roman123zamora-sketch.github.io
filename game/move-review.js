@@ -24,13 +24,15 @@ function sameScore(a, b) {
     a.kind === "mate" ? a.side === b.side && a.moves === b.moves : a.kind === "draw");
 }
 
-export async function analyzeReviewMove(tools, payload) {
-  const report = await tools.run("reviewMove", { ...payload, classification: true, deep: true });
+export async function analyzeReviewMove(tools, payload, cached) {
+  const report = cached ?? await tools.run("reviewMove", { ...payload, classification: true, deep: true });
   if (!report || report.avoidableMate || report.unavoidableMate || report.missedMate ||
       report.forced || report.depth == null) return report;
   const { loss } = reviewOdds(report, { side: payload.state.turn });
   const nearCutoff = [2, 5, 10, 20].some(points => Math.abs(loss * 100 - points) < .75);
-  if (report.depth >= 4 || report.depth >= 3 && (!nearCutoff && !report.brilliant && loss < .10)) return report;
+  const stable = report.depth >= 3 && !nearCutoff || report.depth >= 4;
+  if (payload.live ? stable : report.depth >= 4 ||
+      report.depth >= 3 && !nearCutoff && !report.brilliant && loss < .10) return report;
   const refined = await tools.run("reviewMove", { ...payload, classification: true, deep: true, refine: true });
   const strongest = refined && (refined.depth ?? 0) >= report.depth ? refined : report;
   return strongest.depth < 2 ? { ...strongest, provisional: true } : strongest;

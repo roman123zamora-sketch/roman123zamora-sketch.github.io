@@ -146,30 +146,23 @@ local function standardVisit(engine,state,depth,alpha,beta,search,ply,qPly,key)
  if not admitNode(search) then return nil end
  local inCheck=engine.inCheck(state,state.turn)
  local count=repetitions(search,key)
+ local quietLeaf=depth<=0 and not inCheck
  local moves
- if depth>0 or inCheck then
+ if not quietLeaf then
   moves=engine.allLegal(state)
- elseif engine.tacticalMoves then
-  moves=engine.tacticalMoves(state)
-  if #moves==0 and not engine.hasLegal(state) then return 0 end
- else
-  moves=engine.allLegal(state)
-  if #moves==0 then return 0 end
-  local captures={}
-  for _,move in ipairs(moves) do
-   if state.board[move.to] or move.promotion or move.special=="enpassant" then table.insert(captures,move) end
-  end
-  moves=captures
+  if #moves==0 then return inCheck and -MATE+ply or 0 end
  end
- if #moves==0 and (depth>0 or inCheck) then return inCheck and -MATE+ply or 0 end
  if count>=5 or state.halfmove>=150 or engine.insufficientMaterial(state) then return 0 end
  if depth<=0 and inCheck and qPly>=12 then return nil end
 
  local originalAlpha,originalBeta=alpha,beta
  local best=(count>=3 or state.halfmove>=100) and 0 or -math.huge
- if depth<=0 and not inCheck then
+ if quietLeaf then
   best=math.max(best,evaluate(state))
-  if qPly>=8 then return best end
+  -- A cutoff needs only one legal move to rule out stalemate.
+  if best>=beta or qPly>=8 then return engine.hasLegal(state) and best or 0 end
+  moves=engine.tacticalMoves(state)
+  if #moves==0 and not engine.hasLegal(state) then return 0 end
  end
  if best>=beta then return best end
  alpha=math.max(alpha,best)
@@ -646,7 +639,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  local function exchange(position,square,depth)
   local balance=material(position,state.turn)
   if depth==0 then return balance end
-  for _,capture in ipairs(engine.allLegal(position)) do
+  for _,capture in ipairs(engine.tacticalMoves(position)) do
    if capture.to==square and position.board[square] then
     local nextBalance=exchange(engine.apply(position,capture,false),square,depth-1)
     if position.turn==state.turn then balance=math.max(balance,nextBalance)
@@ -713,7 +706,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  local explanation,motif,alternatives,labels,avoid,follow
  local possibleSacrifice=classification and details.depth>=2 and actual>=-20 and details.score-actual<=80 and
   (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
- if (not live and (deep or practice or details.score-actual>=70)) or possibleSacrifice then
+ if not live and (deep or practice or details.score-actual>=70) then
   local bestMaterial,mate,bestResponse,bestPosition=continuation(best)
   bestReply=bestResponse
   local playedMaterial,playedMate,response,after=continuation(candidate)
@@ -800,26 +793,28 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    end
    if #alternatives==0 then alternatives={best} end
   end
-  if possibleSacrifice then
-   local child=engine.apply(state,candidate)
-   for _,accept in ipairs(engine.allLegal(child)) do
-    if accept.to==candidate.to then
-     local accepted=engine.apply(child,accept)
-     if exchange(accepted,accept.to,3)<=original-280 then
-      local _,proof=Bot.choose(engine,accepted,1000,{timeMs=120,depth=4,nodes=8500})
-      if engine.status(accepted)=="draw" or proof and proof.depth>=2 and proof.score>=-20 then
-       sacrificed=true
-       sacrificeReply=accept
-      else
-       sacrificed=false
-       break
-      end
+ end
+ if possibleSacrifice then
+  local child=engine.apply(state,candidate)
+  for _,accept in ipairs(engine.tacticalMoves(child)) do
+   if accept.to==candidate.to then
+    local accepted=engine.apply(child,accept)
+    if exchange(accepted,accept.to,3)<=original-280 then
+     local _,proof=Bot.choose(engine,accepted,1000,{timeMs=120,depth=4,nodes=8500})
+     if engine.status(accepted)=="draw" or proof and proof.depth>=2 and proof.score>=-20 then
+      sacrificed=true
+      sacrificeReply=accept
+     else
+      sacrificed=false
+      break
      end
     end
    end
+  end
+  if sacrificed then
    for _,line in ipairs(details.lines) do
     local alternative=line.move
-    if line.score>=155 and (alternative.from~=candidate.from or alternative.to~=candidate.to or alternative.promotion~=candidate.promotion) then
+    if line.score>=155 and moveId(alternative)~=moveId(candidate) then
      if continuation(alternative)>=original-75 then simpleWin=true; break end
     end
    end

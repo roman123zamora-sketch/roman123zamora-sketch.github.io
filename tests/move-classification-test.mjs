@@ -76,7 +76,7 @@ assert.equal(assessMove({ ...suggested, move: hint.move }, { side: "w" }).baseGr
 assert.equal(assessMove({ ...choices, bestScore: cp(400), playedScore: cp(390), provisional: true }, { side: "w" }).badge, null);
 console.log("Mate, forced replies, draw preservation, knight losses, hint agreement and every quality threshold passed.");
 
-const { createMoveClassification } = await import("../ui/move-classification.js");
+const { createMoveClassification, prepareReviewGrades } = await import("../ui/move-classification.js");
 const workers = [];
 globalThis.Worker = class {
   constructor() { workers.push(this); this.requests = []; }
@@ -124,5 +124,18 @@ assert.equal(workers.length, 1);
 assert.equal(worker.requests.length, 2);
 classifier.close();
 assert(worker.terminated);
+let replaySearches = 0;
+const replayTools = {
+  async run(_operation, { move }) {
+    replaySearches++;
+    return { best: move, bestScore: cp(30), playedScore: cp(30), depth: 4 };
+  }
+};
+const reviewMatch = { variant: "chess" };
+const prepared = await prepareReviewGrades(replayTools, frames, moves, reviewMatch);
+assert.equal(replaySearches, 1, "Review only searches the move that live grading skipped");
+assert.equal(prepared.filter(Boolean).length, 3);
+assert.deepEqual(await prepareReviewGrades(replayTools, frames, moves, reviewMatch), prepared);
+assert.equal(replaySearches, 1, "Reopening the same review reuses its completed analysis");
 delete globalThis.Worker;
 console.log("Live grades reuse one worker, skip superseded positions, keep recent reports and ignore stale badges.");
