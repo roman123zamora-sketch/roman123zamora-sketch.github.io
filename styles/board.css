@@ -125,7 +125,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 .piece-dragging, .piece-dragging .square, .piece-dragging .chess-piece { cursor: grabbing; }
 .sample { grid-area: auto; border: 1px solid var(--stroke); box-shadow: none; }
 
-.square.drag-enabled { touch-action: none; -webkit-touch-callout: none; }
+.square.drag-enabled { -webkit-touch-callout: none; }
 .pointer-piece {
   position: fixed;
   top: 0;
@@ -148,7 +148,13 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 .square.checked { outline: 2px dashed var(--warning-line); outline-offset: -3px; }
 .board-status.in-check { border-color: #ffb2be; color: var(--warning-text); }
 
-.square.drag-source .chess-piece { opacity: .18; }
+.square:is(.drag-source, [data-drag-origin]) > .chess-piece {
+  opacity: .62;
+  filter: drop-shadow(0 1px 0 #161616) drop-shadow(0 -1px 0 #faf7eb);
+}
+button.square { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button.square.drag-enabled { touch-action: none; }
+.chess-piece { pointer-events: none; }
 
 .board-and-eval {
   position: relative;

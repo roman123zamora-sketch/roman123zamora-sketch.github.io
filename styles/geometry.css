@@ -1,0 +1,34 @@
+/* Match the flat profiles and short bevels of the chess set. */
+:root {
+  --radius: 0;
+  --panel-radius: 0;
+  --corner-cut: .3rem;
+  --panel-cut: .65rem;
+  --control-face: linear-gradient(180deg, var(--material-edge), transparent 48%);
+}
+
+:where(.panel, .board-frame, dialog) { --cut: var(--panel-cut); }
+:where(button:not(.square), nav a, select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]), .practice-cta,
+  .inset, .clock, .board-status, .bot-eval, .empty-state, .player-avatar, .tab-placeholder) {
+  --cut: var(--corner-cut);
+}
+:where(.panel, .board-frame, dialog, button:not(.square), nav a, select,
+  input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]), .practice-cta, .inset, .clock, .board-status,
+  .bot-eval, .empty-state, .player-avatar, .tab-placeholder) {
+  border-radius: 0;
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
+    100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%,
+    0 calc(100% - var(--cut)), 0 var(--cut));
+}
+:is(button:not(.square), nav a, select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]), .practice-cta):focus-visible {
+  outline-offset: -3px;
+}
+:is(.clock, .board-status, .bot-eval, .player-avatar, .practice-cta,
+  .check-marker, .classification-marker, .premove-marker, .side-dot) { border-radius: 0; }
+
+@media (pointer: coarse) {
+  nav a { min-block-size: 44px; -webkit-touch-callout: none; user-select: none; }
+  select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]) {
+    font-size: 16px;
+  }
+}

@@ -162,7 +162,7 @@ button.primary:not(:disabled, [aria-disabled="true"]) {
 }
 nav { display: flex; justify-content: center; flex-wrap: wrap; gap: .35rem; }
 nav a { display: grid; place-items: center; padding-inline: clamp(.55rem, 1.25vw, 1rem); text-decoration: none; text-align: center; }
-nav a:not([aria-current]):not(:hover) { border-color: transparent; background: transparent; box-shadow: none; }
+nav a:not([aria-current], .tab-dragging, .drop-before, .drop-after):not(:hover) { border-color: transparent; background: transparent; box-shadow: none; }
 nav a[aria-current]:hover { border-color: var(--active-border); }
 .skip-link {
   position: fixed;
@@ -248,17 +248,19 @@ nav a[aria-current] {
 
 nav a { touch-action: pinch-zoom; position: relative; }
 nav.reordering-tabs, nav.reordering-tabs a { cursor: grabbing; user-select: none; }
-nav a.tab-dragging { opacity: .45; }
-nav a:is(.drop-before, .drop-after)::after {
-  content: "";
-  position: absolute;
-  inset-block: .25rem;
-  inline-size: 2px;
-  background: var(--ice);
-  border-radius: 2px;
+nav a.tab-dragging {
+  position: fixed;
+  inset: 0 auto auto 0;
+  z-index: 3;
+  margin: 0;
+  pointer-events: none;
+  background: var(--button-pressed);
+  border-color: var(--active-border);
+  box-shadow: inset 0 -2px var(--active-border), inset 0 1px var(--material-edge);
 }
-nav a.drop-before::after { inset-inline-start: -.2rem; }
-nav a.drop-after::after { inset-inline-end: -.2rem; }
+nav .tab-placeholder { flex: none; outline: 1px dashed var(--stroke); outline-offset: -2px; }
+nav a.drop-before { box-shadow: inset 3px 0 var(--focus); }
+nav a.drop-after { box-shadow: inset -3px 0 var(--focus); }
 .nav-order-status {
   position: absolute;
   inline-size: 1px;
@@ -268,8 +270,6 @@ nav a.drop-after::after { inset-inline-end: -.2rem; }
   white-space: nowrap;
 }
 
-nav a.tab-dragging { outline: 1px dashed var(--active-border); outline-offset: -2px; }
-nav a:is(.drop-before, .drop-after)::after { inline-size: 3px; z-index: 1; }
 
 .profile-tab-order { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; margin-block-start: 1rem; }
 .profile-tab-order p { margin: .3rem 0 0; }

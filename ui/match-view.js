@@ -891,7 +891,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
           ${setup || guided ? selector : ""}
           ${guided ? '<p class="help">Evaluation and hints on request.</p>' : ""}
-          <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${setup || guided ? "Start match" : "Play bots"}</button>
+          <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup || guided ? "Start match" : "Play bots"}</button>
           ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
     if (idlePuzzles && !active() && !result() && choosingGame && !waiting && !review) {
@@ -1155,6 +1155,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
 
   const subscription = subscribe(kind => {
     let animateMove = false;
+    const showStartedBoard = kind === "state" && starting && match() && matchMedia("(pointer: coarse)").matches;
     if (kind === "legal") {
       if (premoveRequest != null && session.legal.requestId === premoveRequest) {
         playPremove();
@@ -1285,7 +1286,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       drawStatus();
     }
     // Preserve the native rating menu while unrelated profile or presence updates arrive.
-    if (!["players", "legal", "profile", "catalog"].includes(kind)) drawControls();
+    if (!["players", "legal", "profile", "catalog", "timePresence"].includes(kind)) drawControls();
+    if (showStartedBoard) slot.scrollIntoView({ block: "nearest" });
     if (kind === "profile") drawRatings();
     if (kind === "network") { presenceSent = undefined; reportTimePresence(); }
     if (kind === "timePresence") {

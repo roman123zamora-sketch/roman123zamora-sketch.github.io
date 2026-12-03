@@ -394,6 +394,8 @@ function savedLocalProfile() {
   } catch { return null; }
 }
 
+let workerStartupTimer;
+
 function startLocalWorker() {
   const profile = savedLocalProfile();
   try {
@@ -402,8 +404,10 @@ function startLocalWorker() {
     failLocalWorker();
     return false;
   }
+  workerStartupTimer = setTimeout(failLocalWorker, 15000);
   worker.onmessage = ({ data }) => {
     if (data.kind === "ready") {
+      clearTimeout(workerStartupTimer);
       worker.postMessage({ op: "join", first: "You", second: profile });
       ready = true;
       for (const message of pending.splice(0)) worker.postMessage(message);
@@ -417,6 +421,8 @@ function startLocalWorker() {
 }
 
 function failLocalWorker() {
+  clearTimeout(workerStartupTimer);
+  const bot = session.network && localGame && pending.find(message => message.op === "action" && message.first === "bot");
   worker?.terminate();
   worker = null;
   ready = false;
@@ -424,8 +430,19 @@ function failLocalWorker() {
   const error = new Error("The local chess engine could not load. Try starting a game again.");
   for (const replay of replays.values()) replay.reject(error);
   replays.clear();
+  if (bot) {
+    localGame = false;
+    sendServerAction(bot.first, bot.second);
+    return;
+  }
   if (localGame || !session.network) clearMatch();
+  localGame = false;
   receive({ kind: "error", data: error.message });
+}
+
+function sendServerAction(kind, data) {
+  commands = commands.then(() => request("/action", { method: "POST", body: JSON.stringify({ kind, data }) }))
+    .catch(error => receive({ kind: "error", data: error.message }));
 }
 
 export function action(first, second) {
@@ -443,7 +460,14 @@ export function action(first, second) {
     localGame = false;
     clearMatch();
   }
-  if (useWorker && !worker && !startLocalWorker()) return;
+  if (useWorker && !worker) {
+    if (first === "bot") {
+      pending.push({ op: "action", first, second });
+      startLocalWorker();
+      return;
+    }
+    if (!startLocalWorker()) return;
+  }
   if (first === "move" || first === "claimDraw") {
     if (!session.match || session.movePending) return;
     session.movePending = true;
@@ -475,8 +499,7 @@ export function action(first, second) {
     else pending.push(message);
   }
   if (!useWorker) {
-    commands = commands.then(() => request("/action", { method: "POST", body: JSON.stringify({ kind: first, data: second }) }))
-      .catch(error => receive({ kind: "error", data: error.message }));
+    sendServerAction(first, second);
   } else {
     const message = { op: "action", first, second };
     if (ready) worker.postMessage(message);

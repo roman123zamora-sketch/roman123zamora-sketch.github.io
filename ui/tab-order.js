@@ -77,45 +77,81 @@ export function createTabOrder(nav) {
     suppressClick = false;
     drag = { pointer: event.pointerId, link, x: event.clientX, y: event.clientY };
   });
+  function targetAt(x, y) {
+    const bounds = nav.getBoundingClientRect();
+    if (x < bounds.left - 12 || x > bounds.right + 12 || y < bounds.top - 12 || y > bounds.bottom + 12) return;
+    const placeholder = drag.placeholder.getBoundingClientRect();
+    if (x >= placeholder.left && x <= placeholder.right && y >= placeholder.top && y <= placeholder.bottom) return;
+    let closest;
+    let distance = Infinity;
+    for (const link of links.values()) {
+      if (link === drag.link) continue;
+      const rect = link.getBoundingClientRect();
+      const dx = Math.max(rect.left - x, x - rect.right, 0);
+      const dy = Math.max(rect.top - y, y - rect.bottom, 0);
+      const gap = dx * dx + 4 * dy * dy;
+      if (gap < distance) {
+        distance = gap;
+        closest = { link, after: x > rect.left + rect.width / 2 };
+      }
+    }
+    return closest;
+  }
+
   window.addEventListener("pointermove", event => {
     if (drag?.pointer !== event.pointerId) return;
-    if (!drag.active) {
+    if (!drag.placeholder) {
       if (Math.hypot(event.clientX - drag.x, event.clientY - drag.y) < 7) return;
-      drag.active = true;
+      const rect = drag.link.getBoundingClientRect();
+      drag.offsetX = drag.x - rect.left;
+      drag.offsetY = drag.y - rect.top;
+      const placeholder = document.createElement("span");
+      placeholder.className = "tab-placeholder";
+      placeholder.setAttribute("aria-hidden", "true");
+      for (const element of [placeholder, drag.link]) {
+        element.style.inlineSize = rect.width + "px";
+        element.style.blockSize = rect.height + "px";
+      }
+      drag.link.before(placeholder);
+      drag.placeholder = placeholder;
       suppressClick = true;
       nav.classList.add("reordering-tabs");
       drag.link.classList.add("tab-dragging");
+      try { nav.setPointerCapture(event.pointerId); } catch { /* Global pointer listeners remain active. */ }
     }
+    drag.link.style.transform = `translate(${event.clientX - drag.offsetX}px, ${event.clientY - drag.offsetY}px)`;
     clearTarget();
-    const target = document.elementFromPoint(event.clientX, event.clientY)?.closest("nav a");
-    drag.target = target && nav.contains(target) && target !== drag.link ? target : undefined;
-    if (!drag.target) return;
-    const rect = drag.target.getBoundingClientRect();
-    drag.after = event.clientX > rect.left + rect.width / 2;
-    drag.target.classList.add(drag.after ? "drop-after" : "drop-before");
+    const target = targetAt(event.clientX, event.clientY);
+    target?.link.classList.add(target.after ? "drop-after" : "drop-before");
   });
+
   function finish(event) {
     if (drag?.pointer !== event.pointerId) return;
-    const { link, target, after, active } = drag;
+    const { link, placeholder, pointer } = drag;
+    const released = event.type === "pointerup";
+    const target = released && placeholder && targetAt(event.clientX, event.clientY);
     drag = undefined;
     clearTarget();
+    placeholder?.remove();
     link.classList.remove("tab-dragging");
+    for (const property of ["inline-size", "block-size", "transform"]) link.style.removeProperty(property);
     nav.classList.remove("reordering-tabs");
-    if (event.type !== "pointerup") return;
-    if (!active && event.pointerType === "touch"
-      && document.elementFromPoint(event.clientX, event.clientY)?.closest("a") === link) {
-      // A browser may suppress its synthetic click immediately after a touch reorder.
+    if (nav.hasPointerCapture(pointer)) nav.releasePointerCapture(pointer);
+    if (!released) return;
+    if (!placeholder && event.pointerType === "touch" &&
+        document.elementFromPoint(event.clientX, event.clientY)?.closest("a") === link) {
       suppressClick = true;
       link.click();
     }
-    if (target && nav.contains(document.elementFromPoint(event.clientX, event.clientY))) {
-      let before = after ? target.nextElementSibling : target;
+    if (target) {
+      let before = target.after ? target.link.nextElementSibling : target.link;
       if (before === link) before = link.nextElementSibling;
       commit(link.hash.slice(1), before?.hash.slice(1));
     }
   }
   window.addEventListener("pointerup", finish);
   window.addEventListener("pointercancel", finish);
+  nav.addEventListener("lostpointercapture", event => { if (event.target === nav) finish(event); });
   window.addEventListener("blur", () => {
     if (drag) finish({ pointerId: drag.pointer, type: "pointercancel" });
   });
@@ -126,6 +162,10 @@ export function createTabOrder(nav) {
     suppressClick = false;
   }, { capture: true });
   nav.addEventListener("keydown", event => {
+    if (event.key === "Escape" && drag) {
+      finish({ pointerId: drag.pointer, type: "pointercancel" });
+      return;
+    }
     if (!event.altKey || !["ArrowLeft", "ArrowRight"].includes(event.key)) return;
     const link = event.target.closest("a");
     if (!link) return;

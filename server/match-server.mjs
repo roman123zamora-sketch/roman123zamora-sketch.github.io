@@ -183,7 +183,7 @@ function selectData(kind, data) {
       if (kind === "claimDraw" && data == null) return undefined;
       return { ...context, from: address(input.from), to: address(input.to), promotion: ["Q", "R", "B", "N"].includes(input.promotion) ? input.promotion : undefined };
     case "legal": return { ...context, from: address(input.from), requestId: number(input.requestId) };
-    case "bot": return { rating: rating(input.rating) };
+    case "bot": return { rating: rating(input.rating), botMode: input.botMode === "guided" ? "guided" : "play" };
     case "deleteHistoryMatch": case "equipBoard": return { id: typeof input.id === "string" ? input.id.slice(0, 48) : undefined };
     case "queue": return { ...timer, newOpponent: input.newOpponent === true };
     case "createInvite": return { ...timer, guided: input.guided === true, code: randomUUID() };
