@@ -1,4 +1,4 @@
-"""Fill tactical quotas using offline-verified positions and retain existing levels."""
+"""Reproduce the legacy ten-tier release. Use curate-puzzle-ladder.py for current tiers."""
 import argparse
 import json
 from pathlib import Path

@@ -147,3 +147,9 @@
 .puzzle-result-actions[hidden] { display: none; }
 .puzzle-stats dt:not(:first-child) { margin-block-start: .7rem; }
 .puzzle-stats dd.help { font-size: .85rem; }
+
+.puzzle-objective {
+  margin: 0 0 .45rem;
+  text-align: center;
+  font-weight: 700;
+}

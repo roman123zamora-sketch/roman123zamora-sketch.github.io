@@ -3,7 +3,9 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { levels, levelLabel, levelOf, puzzleCategories, puzzlesPerCategory, puzzlesPerLevel } from "../game/puzzle-library.js";
 import { puzzleIdea } from "../game/puzzle-pool.js";
 
-const candidates = (await Promise.all(process.argv.slice(2).map(async path =>
+const args = process.argv.slice(2);
+const allowShortfall = args.includes("--allow-shortfall");
+const candidates = (await Promise.all(args.filter(arg => arg !== "--allow-shortfall").map(async path =>
   JSON.parse(await readFile(path, "utf8"))))).flat();
 const identities = new Set();
 const verified = [];
@@ -27,16 +29,19 @@ const selected = levels.flatMap((level, band) => {
   console.log(levelLabel(level), groups.map(group => group.length).join(" / "), "·", puzzles.length, "published · minimum", puzzlesPerLevel);
   return puzzles;
 });
-const shortfall = levels.some((_, band) => puzzleCategories.some(category =>
-  selected.filter(puzzle => levelOf(puzzle.difficulty) === band && puzzle.category === category).length < puzzlesPerCategory));
-if (shortfall) throw new Error(`Some bands have fewer than ${puzzlesPerCategory} verified puzzles.`);
+for (const band of levels.keys()) for (const category of puzzleCategories) {
+  const count = selected.filter(puzzle => levelOf(puzzle.difficulty) === band && puzzle.category === category).length;
+  if (count > puzzlesPerCategory || (!allowShortfall && count < puzzlesPerCategory)) {
+    throw new Error(`${category} ${levelLabel(levels[band])} has ${count}/${puzzlesPerCategory} verified puzzles.`);
+  }
+}
 
 const index = {};
 for (const category of puzzleCategories) {
   const puzzles = selected.filter(puzzle => puzzle.category === category);
   const folder = new URL(`../assets/puzzles/${category}/`, import.meta.url);
   await mkdir(folder, { recursive: true });
-  index[category] = puzzles.map(({ id, difficulty, idea }) => ({ id, difficulty, idea }));
+  index[category] = puzzles.map(({ id, difficulty, idea, revision }) => ({ id, difficulty, idea, revision }));
   await Promise.all(puzzles.map(puzzle => writeFile(new URL(puzzle.id + ".json", folder), JSON.stringify(puzzle) + "\n")));
 }
 await writeFile(new URL("../assets/puzzles/index.json", import.meta.url), JSON.stringify(index, null, 2) + "\n");

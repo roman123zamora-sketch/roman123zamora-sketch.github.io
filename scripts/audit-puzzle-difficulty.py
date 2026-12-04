@@ -1,12 +1,14 @@
 """Measure the tactical progression of the published library using python-chess."""
 import json
+import re
 from pathlib import Path
 from statistics import median
 
 import chess
 
 ROOT = Path(__file__).resolve().parents[1] / "assets" / "puzzles"
-LOWER_BOUNDS = (200, 400, 600, 800, 1000, 1250, 1500, 1750, 2000, 2250)
+library = (ROOT.parents[1] / "game" / "puzzle-library.js").read_text()
+BANDS = json.loads(re.search(r"export const levels = (\[.*?\]);", library, re.S)[1])
 VALUES = (0, 100, 310, 330, 500, 900, 0)
 
 
@@ -50,10 +52,14 @@ def audit():
     for category, entries in index.items():
         print(category, "tier: median score, solver turns, quiet lines, sacrifices")
         scores = []
-        for band, low in enumerate(LOWER_BOUNDS):
-            high = (*LOWER_BOUNDS[1:], 2501)[band]
+        for band, (low, high) in enumerate(BANDS):
+            high += band == len(BANDS) - 1
             positions = [features(json.loads((ROOT / category / f'{p["id"]}.json').read_text()))
                          for p in entries if low <= p["difficulty"] < high]
+            if len(positions) != 25:
+                print(f"{low}: {len(positions)}/25 verified")
+            if not positions:
+                continue
             typical = median(p["score"] for p in positions)
             scores.append(typical)
             print(f"{low}: {typical:4g}, "

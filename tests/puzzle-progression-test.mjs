@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { bestStars, highestUnlocked, levelEntries, levelLock, levelProgress, levels, practiceQueue,
+import { bestStars, highestUnlocked, levelEntries, levelLock, levelProgress, levelOf, levels, practiceQueue,
   puzzleCategories, puzzleElo } from "../game/puzzle-library.js";
-import { attemptStars, loadPractice, migrateLibraryProgress, puzzleProgressKey, resolvePuzzle } from "../game/puzzle-progress.js";
+import { attemptStars, loadPractice, migrateLibraryProgress, preserveLadderUnlocks, puzzleProgressKey, resolvePuzzle } from "../game/puzzle-progress.js";
 
 const storage = new Map();
 globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
@@ -31,7 +31,7 @@ assert.equal(levelLock(deck, practice, 1, "checkmate"), true);
 assert.equal(play(next, 2), 2);
 assert.equal(highestUnlocked(deck, practice, "checkmate"), 1);
 assert.equal(highestUnlocked(deck, practice, "material"), 0);
-assert.equal(puzzleElo(deck, practice), "200–399");
+assert.equal(puzzleElo(deck, practice), "200–400");
 assert.equal(play(next, 1), 1);
 play(next, 3, 0, "abandoned");
 assert.equal(bestStars(loadPractice().libraryProgress, next.id), 2);
@@ -39,7 +39,7 @@ assert.equal(levelProgress(deck, practice.libraryProgress, 0, "checkmate").count
 play(next);
 assert.equal(bestStars(loadPractice().libraryProgress, next.id), 3);
 play(band(1)[0], 1);
-assert.equal(puzzleElo(deck, practice), "400–599");
+assert.equal(puzzleElo(deck, practice), "400–600");
 
 const tried = band(1)[1];
 play(tried, 0);
@@ -66,3 +66,21 @@ assert.equal(bestStars(loadPractice().libraryProgress, band(0)[0].id), 1);
 assert.equal(bestStars(loadPractice().libraryProgress, band(0)[10].id), 0);
 assert.equal(bestStars(loadPractice().libraryProgress, band(0)[11].id), 2);
 console.log("Distinct unlocks, all star combinations, replay bests, unfinished selection, migration and Puzzle Elo passed.");
+
+
+assert.equal(levels.length, 13);
+for (let i = 0; i < levels.length; i++) {
+  const [low, high] = levels[i];
+  const entries = [{ difficulty: low, category: "checkmate" }, { difficulty: high, category: "checkmate" }];
+  assert.equal(levelOf(low), i);
+  assert.equal(levelOf(high), Math.min(i + 1, levels.length - 1));
+  assert.equal(levelEntries(entries, i, "checkmate").length, i === levels.length - 1 ? 2 : 1);
+}
+const oldLadder = Object.fromEntries(puzzleCategories.map(category => [category, [
+  Array.from({length: 10}, (_, i) => "migration-" + category + "-" + i), []
+]]));
+const migrated = { libraryProgress: Object.fromEntries(oldLadder.checkmate[0].map(id => [id, 3])) };
+preserveLadderUnlocks(oldLadder, migrated);
+assert.equal(migrated.previouslyUnlocked.checkmate, 1);
+assert.equal(migrated.previouslyUnlocked.material, 0);
+assert.equal(migrated.libraryProgress[oldLadder.checkmate[0][0]], 3);

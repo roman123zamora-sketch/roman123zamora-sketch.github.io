@@ -54,7 +54,7 @@ export async function createRuntime(read, { cooperativeSearch = false, puzzleOnl
       [id, { id, name, rating, white, black }])))
   ]) : [{}, {}];
   const dispatch = puzzleOnly
-    ? 'return function(op, _, _, options)\n  if op == "puzzleFromGame" then return modules.PuzzleSearch.fromGame(modules.ChessEngine, modules.BotEngine, options) end\n  assert(op == "puzzle", "Puzzle worker operation")\n  return modules.PuzzleSearch.generate(modules.ChessEngine, modules.BotEngine, options)\nend'
+    ? 'return function(op, _, _, options)\n  if op == "puzzleFromGame" then return modules.PuzzleSearch.fromGame(modules.ChessEngine, modules.BotEngine, options) end\n  if op == "puzzleAlternative" then return modules.PuzzleSearch.alternative(modules.ChessEngine, modules.BotEngine, options) end\n  assert(op == "puzzle", "Puzzle worker operation")\n  return modules.PuzzleSearch.generate(modules.ChessEngine, modules.BotEngine, options)\nend'
     : adapter.replace("-- GAME_SERVICE", "\n" + service + "\n");
   const source = shim + `local cooperativeSearch = ${cooperativeSearch}\nlocal modules = {}\n` + definitions +
     (puzzleOnly ? "" : "\nmodules.OpeningBook = " + literal(Object.fromEntries(openingBook)) + "\nmodules.OpeningFamilies = " + literal(familyBook) + "\nmodules.BotRoster = " + literal(roster)) +

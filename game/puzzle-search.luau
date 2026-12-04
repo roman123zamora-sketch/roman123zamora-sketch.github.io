@@ -93,6 +93,7 @@ local function mateProof(engine,state,remaining,attacking,stop,unique,hint,repli
  if engine.insufficientMaterial(state) or state.halfmove>=150 or
     (state.positions[state.proofKey or engine.positionKey(state)] or 0)>=5 or
     (not attacking and claimable(engine,state)) then return nil end
+ if attacking and remaining<=0 then return nil end
  if attacking and remaining==1 then
   local mates=tactics(engine,state,legal,stop)
   if #mates==0 then return nil end
@@ -740,6 +741,47 @@ local function recordedMove(engine,state,move)
  end
 end
 
+-- Rebuild the exact puzzle position so review also preserves repetition and rights.
+function Puzzle.alternative(engine,bot,options)
+ local state=engine.initial()
+ local initial
+ for index,moves in ipairs({options.history,options.prefix}) do
+  for _,intent in ipairs(moves) do
+   local move=recordedMove(engine,state,intent)
+   if not move then return {status="unavailable"} end
+   state=engine.apply(state,move)
+  end
+  if index==1 then initial=balance(state,state.turn) end
+ end
+ local move=recordedMove(engine,state,options.move)
+ if not move then return {status="illegal"} end
+ local child=engine.apply(state,move,false)
+ local stop=limit(os.clock()+2,100000)
+ local tail
+ if options.category=="material" then
+  local goal=math.max(100,initial+options.gain)
+  local ok,score,line=pcall(defense,engine,state,move,state.turn,stop,goal,true)
+  if not ok then return {status="unavailable"} end
+  if score<goal or score==math.huge then return {status="wrong"} end
+  local estimate=bot.analyze(engine,child,false)
+  if estimate and estimate.kind=="mate" then return {status="wrong"} end
+  tail=line
+  if #tail%2==1 then table.remove(tail) end
+ else
+  local ok,line=pcall(mateProof,engine,child,options.remaining-1,false,stop,false)
+  if not ok then return {status="unavailable"} end
+  if not line then return {status="wrong"} end
+  tail=line
+ end
+ local line=prepend(move,tail)
+ local final=state
+ for _,played in ipairs(line) do final=engine.apply(final,played,false) end
+ if options.category=="material" and balance(final,state.turn)<math.max(100,initial+options.gain) then
+  return {status="unavailable"}
+ end
+ return {status="verified",branch=serialize(engine,state,line,{category=options.category},"alternative")}
+end
+
 local function importReviewed(engine,state,options)
  local line={}
  local current=state
@@ -769,6 +811,30 @@ function Puzzle.fromGame(engine,bot,options)
   if not move then return {retry=true} end
   table.insert(positions,state)
   state=engine.apply(state,move)
+ end
+ if options.captureLead then
+  local move
+  for _,legal in ipairs(engine.allLegal(state)) do
+   if moveID(legal)==options.firstMove then move=legal; break end
+  end
+  local owner=state.turn
+  local initial,opposing=balance(state,owner)
+  if not move or potential(state,move)<300 or initial>250 or not hasResistance(initial,opposing) or
+   not plausibleStructure(state) or claimable(engine,state) then return {} end
+  local stop=limit(os.clock()+.8,36000)
+  local goal=math.max(100,initial+300)
+  local ok,score,tail=pcall(defense,engine,state,move,owner,stop,goal,true)
+  if not ok or score<goal or score==math.huge then return {} end
+  local child=engine.apply(state,move,false)
+  local estimate=bot.analyze(engine,child,false)
+  if estimate and estimate.kind=="mate" then return {} end
+  if #tail%2==1 then table.remove(tail) end
+  local line=prepend(move,tail)
+  local endState=state
+  for _,candidate in ipairs(line) do endState=engine.apply(endState,candidate,false) end
+  if balance(endState,owner)<score then return {} end
+  options.firstMove=moveID(move)
+  return {serialize(engine,state,line,options,fingerprint(engine,state),goal-initial)}
  end
  if options.reviewed then return importReviewed(engine,state,options) end
  if options.exactPosition then

@@ -1,28 +1,23 @@
 # Verified puzzle library
 
-The library contains 500 puzzles, with 25 Checkmate and 25 Material
-positions in each of ten bands from 200–399 through 2250–2500. Each puzzle includes a stable ID and legal move history from the standard
-starting position. Positions come from PGN Mentor games or verified
-Exalted self-play. The tab fetches the index and current puzzle.
+The library contains 650 puzzles, with 25 Checkmate and 25 Material
+positions in each of 13 bands from 200–400 to 2800–3000. The lower bound is
+inclusive, the upper bound is exclusive, and the final band includes 3000.
+Each puzzle includes a stable ID and a legal game history from the standard
+starting position. Positions come from PGN Mentor games or Exalted self-play.
 
-Ten unique Checkmate solves and ten unique Material solves in the current
-band unlock the next band. Completing the collection is a separate
-milestone. Checkmate and Material keep separate ratings and practice
-recommendations. Recommendations draw on first attempts only. The picker
-shows the current collection totals.
+Ten distinct puzzles solved with at least one star unlock the next tier in
+that category. The 13-tier migration retains prior unlocks and stores best
+scores by puzzle ID. A rerated puzzle retains its ID. Newly selected positions
+have their own IDs.
 
-Checkmate verification covers all legal defenses. Material verification
-uses a legal tactical search or bounded offline UCI review depending on
-the proof format. The difficulty labels are curriculum estimates. Verified alternate lines
-are stored alongside the decision where they apply. Each line carries its own
-board snapshots and legal moves, so choosing it preserves the same scoring
-and progress rules.
-
-The November 2026 audit replayed the 500 published positions. For Material,
-the offline review compared published defender moves with Stockfish 15.1
-and followed forcing replies past the apparent payoff. The released changes
-retain every puzzle slot ID and Elo label. Revised slots include a revision
-number so a resumed attempt switches to the corrected line.
+The existing rules engine replays the histories and every displayed move.
+Checkmate verification checks the shortest line against legal defenses.
+Material records use either the built-in tactical proof or bounded offline
+review with multiple defensive lines. The browser checks an unexpected legal
+answer in a worker and leaves the attempt untouched if the search times out.
+The engine's tactical horizon limits what it can establish about deeper quiet
+counterplay. The Elo bands are curriculum estimates.
 
 ## Difficulty progression
 
@@ -30,9 +25,12 @@ Run `python scripts/audit-puzzle-difficulty.py` with python-chess installed to
 check the tier medians. The audit weighs solver decisions, quiet moves,
 competing tactical moves, defensive replies, and verified lines that give up
 material before the payoff. These are curriculum scores and are independent of
-the displayed Elo bands. The rebalance reuses verified positions, preserves
-slot numbers and saved stars, and revises updated positions so an attempt can
-restart with the same hearts if its position changes.
+the displayed Elo bands. The 13-tier audit has rising median complexity in both categories. The
+top Checkmate band concentrates quiet setups and shorter sacrifices, with
+two mates in four and no mates in five or longer. The top Material band
+has a five-decision median and includes an eight-decision promotion race.
+More verified long mates and more multi-move mid-tier Material exercises
+are needed to match the intended typical calculation lengths.
 
 ## Curating an offline release
 
@@ -43,9 +41,9 @@ restart with the same hearts if its position changes.
    `scripts/review-material-puzzles.py` records multi-reply UCI review.
    Import reviewed material JSONL with
    `node scripts/import-reviewed-puzzles.mjs output.json inputs…`.
-3. Run `scripts/curate-puzzle-levels.py selected.json existing.json proofs…`
-   with python-chess installed. This keeps the existing tactical payloads
-   and fills gaps with verified positions. Publish the selected set with
+3. Run `python scripts/curate-puzzle-ladder.py selected.json verified.json …`
+   with python-chess installed. It reads the current collection, retains
+   distinct verified positions, and rerates them with the new candidates. Publish the selected set with
    `node scripts/publish-puzzle-pool.mjs selected.json`.
 4. Run `node tests/puzzles-test.mjs` to verify the library, legal histories,
    solutions, retained progress and unlock rules.

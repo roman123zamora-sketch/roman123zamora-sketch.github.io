@@ -4,14 +4,14 @@ export const puzzleCategories = ["checkmate", "material"];
 export const puzzlesPerCategory = 25;
 export const puzzlesPerLevel = puzzleCategories.length * puzzlesPerCategory;
 export const levels = [
-  [200, 399], [400, 599], [600, 799], [800, 999],
-  [1000, 1249], [1250, 1499], [1500, 1749], [1750, 1999],
-  [2000, 2249], [2250, 2500]
+  [200, 400], [400, 600], [600, 800], [800, 1000], [1000, 1250],
+  [1250, 1500], [1500, 1750], [1750, 2000], [2000, 2200], [2200, 2400],
+  [2400, 2600], [2600, 2800], [2800, 3000]
 ];
 
 export const levelLabel = ([low, high]) => `${low}–${high}`;
 export function levelOf(rating) {
-  const index = levels.findIndex(([, high]) => rating <= high);
+  const index = levels.findIndex(([, high]) => rating < high);
   return index < 0 ? levels.length - 1 : index;
 }
 
@@ -22,7 +22,9 @@ export async function libraryEntries() {
 
 export function levelEntries(entries, level, category) {
   const [low, high] = levels[level];
-  return entries.filter(entry => entry.difficulty >= low && entry.difficulty <= high && (!category || entry.category === category));
+  return entries.filter(entry => entry.difficulty >= low &&
+    (entry.difficulty < high || level === levels.length - 1 && entry.difficulty === high) &&
+    (!category || entry.category === category));
 }
 
 export const solvesToUnlock = 10;
@@ -85,4 +87,21 @@ export function isLegalPuzzleMove(step, move) {
 export function puzzleChoice(step, move) {
   if (samePuzzleMove(step.move, move)) return step;
   return step.alternatives?.find(branch => samePuzzleMove(branch.steps[0].move, move));
+}
+
+export function puzzleTechnique(puzzle) {
+  const values = { P: 100, N: 310, B: 330, R: 500, Q: 900, K: 0 };
+  const balance = position => Object.values(position.board)
+    .reduce((total, piece) => total + values[piece[1]] * (piece[0] === puzzle.side ? 1 : -1), 0);
+  const initial = balance(puzzle.origin);
+  if (puzzle.steps.some(step => step.response && balance(step.position) <= initial - 175)) {
+    return "The line gives up material before the payoff.";
+  }
+  if (puzzle.steps.some((step, index) => {
+    const before = index ? puzzle.steps[index - 1].position : puzzle.origin;
+    const after = step.afterMove ?? step.position;
+    return !before.board[step.move.to] && !step.move.promotion && step.move.special !== "enpassant" &&
+      after.status !== "check" && after.status !== "checkmate";
+  })) return "A quiet move is part of the solution.";
+  return "";
 }

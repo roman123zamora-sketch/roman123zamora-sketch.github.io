@@ -1,7 +1,9 @@
+import { createPositionTools } from "../game/position-tools.js";
+import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bestStars, highestUnlocked, levelEntries, levelLabel, levelLock, levelOf, levelProgress, levels, solvesToUnlock,
-  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove } from "../game/puzzle-library.js";
-import { loadPractice, migrateLibraryProgress, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
+  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzlesPerCategory, puzzleTechnique } from "../game/puzzle-library.js";
+import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -16,6 +18,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     <div class="match board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
       <section class="board-area board-stage puzzle-play" aria-label="Puzzle board">
         <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-best" role="img" hidden></span></div>
+        <p class="puzzle-objective" hidden></p>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
           <span class="puzzle-heart-break" aria-hidden="true" hidden>💔</span>
@@ -94,6 +97,8 @@ export default function puzzles(content, { embedded = false } = {}) {
   const listeners = { signal: controller.signal };
   let selected;
   let promotion;
+  let puzzleTools;
+  let checkingMove = false;
   let generation = 0;
   let disposed = false;
   let generating = false;
@@ -127,7 +132,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   function canMove() {
-    return playable() && !checkingSavedPuzzle && !generating && !transition && !promotion;
+    return playable() && !checkingSavedPuzzle && !generating && !transition && !promotion && !checkingMove && !wrong;
   }
 
   function render() {
@@ -160,7 +165,11 @@ export default function puzzles(content, { embedded = false } = {}) {
       entry.textContent = puzzleElo(entries, practice, category);
     }
     content.querySelector(".puzzle-difficulty").textContent = puzzle
-      ? `Difficulty ${puzzle.difficulty}` : "";
+      ? `Elo tier ${levelLabel(levels[levelOf(puzzle.difficulty)])}` : "";
+    const objective = content.querySelector(".puzzle-objective");
+    objective.hidden = !active;
+    if (active) objective.textContent = puzzle.category === "checkmate"
+      ? `Find mate in ${puzzle.steps.length - active.step}.` : "Win material.";
     const heartLabel = content.querySelector(".puzzle-hearts");
     heartLabel.style.visibility = puzzle ? "visible" : "hidden";
     heartLabel.setAttribute("aria-label", `${hearts} of 3 hearts remaining`);
@@ -242,14 +251,22 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   async function loadLibrary() {
-    entries = await libraryEntries();
+    const [library, legacy] = await Promise.all([
+      libraryEntries(), practice.ladder13Migrated ? undefined : readPublishedIndex("legacy-ladder")
+    ]);
+    entries = library;
     if (disposed) return;
     libraryFailed = entries.length === 0;
     if (!libraryFailed) {
       migrateLibraryProgress(entries, practice);
+      if (legacy) preserveLadderUnlocks(legacy, practice);
       if (practice.active) expanded.add(`${practice.active.puzzle.category}-${levelOf(practice.active.puzzle.difficulty)}`);
       const saved = practice.active;
       const entry = saved && entries.find(candidate => candidate.id === saved.puzzle.id);
+      if (saved && !entry) {
+        practice.active = null;
+        savePractice(practice);
+      }
       if (entry && entry.revision !== saved.puzzle.revision) {
         const audited = await openLibraryPuzzle(entry);
         if (disposed) return;
@@ -260,6 +277,9 @@ export default function puzzles(content, { embedded = false } = {}) {
           message = "This puzzle was updated. Start again with your remaining hearts.";
           savePractice(practice);
         }
+      } else if (entry && entry.difficulty !== saved.puzzle.difficulty) {
+        saved.puzzle.difficulty = entry.difficulty;
+        savePractice(practice);
       }
     }
     checkingSavedPuzzle = false;
@@ -307,8 +327,11 @@ export default function puzzles(content, { embedded = false } = {}) {
         tally.textContent = `${count}/${puzzles.length} completed`;
         const state = document.createElement("small");
         state.textContent = [locked ? "Locked" : "Unlocked",
-          index < levels.length - 1 && index >= unlocked ?
+          puzzles.length >= solvesToUnlock && index < levels.length - 1 && index >= unlocked ?
             `${Math.min(count, solvesToUnlock)}/${solvesToUnlock} to unlock the next tier` : ""].filter(Boolean).join(" · ");
+        if (puzzles.length < puzzlesPerCategory) {
+          state.textContent += ` · ${puzzles.length} of ${puzzlesPerCategory} verified`;
+        }
         summary.append(heading, tally, state);
         row.append(summary);
         for (const start of [0, 20]) {
@@ -341,7 +364,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   async function startPuzzle(category, level, { automatic = false, puzzleId } = {}) {
-    if (checkingSavedPuzzle || generating || transition || promotion) return;
+    if (checkingSavedPuzzle || generating || transition || promotion || checkingMove) return;
     const request = ++generation;
     nextChoice = undefined;
     generating = true;
@@ -434,6 +457,8 @@ export default function puzzles(content, { embedded = false } = {}) {
     finished = { puzzle: active.puzzle, hearts: active.hearts, position: step.position };
     outcome = "solved";
     message = `Solved. ${stars} ${stars === 1 ? "star" : "stars"} this attempt.`;
+    const technique = puzzleTechnique(active.puzzle);
+    if (technique) message += ` ${technique}`;
     if (nextWasLocked && !levelLock(entries, practice, level + 1, category)) {
       message += " Next tier unlocked.";
       nextChoice = { category, level, canAdvance: true };
@@ -469,13 +494,42 @@ export default function puzzles(content, { embedded = false } = {}) {
     render();
   }
 
-  function attempt(move) {
+  async function attempt(move) {
+    if (!canMove()) return;
     const active = playable();
-    if (!active) return;
-    let step = active.puzzle.steps[active.step];
+    const stepIndex = active.step;
+    let step = active.puzzle.steps[stepIndex];
     if (!isLegalPuzzleMove(step, move)) return;
     selected = null;
-    const accepted = puzzleChoice(step, move);
+    let accepted = puzzleChoice(step, move);
+    if (!accepted) {
+      const request = generation;
+      checkingMove = true;
+      message = "Checking this line…";
+      render();
+      let proof;
+      try {
+        puzzleTools ??= createPositionTools({ puzzleOnly: true });
+        proof = await puzzleTools.run("puzzleAlternative", {
+          category: active.puzzle.category, gain: active.puzzle.gain,
+          history: active.puzzle.origin.history,
+          prefix: active.puzzle.line.slice(0, stepIndex * 2),
+          remaining: active.puzzle.steps.length - stepIndex,
+          move
+        });
+      } catch {
+        puzzleTools?.close();
+        puzzleTools = undefined;
+      }
+      if (disposed || generation !== request || playable() !== active || active.step !== stepIndex) return;
+      checkingMove = false;
+      if (proof?.status !== "wrong" && proof?.status !== "verified") {
+        message = "Couldn’t verify that line. No heart lost.";
+        render();
+        return;
+      }
+      accepted = proof.branch;
+    }
     if (!accepted) {
       incorrectMove(active, move.from, "Incorrect move.");
       return;
@@ -526,7 +580,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       return false;
     }
     if (moves.some(move => move.promotion)) {
-      promotion = moves;
+      promotion = { moves, active: playable(), step: playable().step };
       showPromotionChoices(dialog, currentPosition(playable()).turn);
     } else attempt(moves[0]);
     return true;
@@ -543,14 +597,15 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   dialog.addEventListener("close", () => {
-    const move = promotion?.find(choice => choice.promotion === dialog.returnValue);
+    const pending = promotion;
     promotion = null;
-    if (move) attempt(move);
+    if (!pending || pending.active !== playable() || pending.step !== playable()?.step) return;
+    const move = pending.moves.find(choice => choice.promotion === dialog.returnValue);
+    if (move) void attempt(move);
   }, listeners);
   const drag = bindBoardDrag(slot, {
     begin(from) {
       if (!canMove()) return false;
-      selected = from;
       slot.querySelector(`[data-square="${from}"]`)?.classList.add("drag-source");
       return true;
     },
@@ -581,7 +636,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   }, listeners);
   skip.addEventListener("click", () => {
     const active = playable();
-    if (!active || transition || generating) return;
+    if (!active || transition || generating || checkingMove || promotion) return;
     pauseAttemptClock(false);
     finished = { puzzle: active.puzzle, hearts: active.hearts, position: currentPosition(active) };
     resolvePuzzle(practice, active, "skipped");
@@ -630,6 +685,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     disposed = true;
     generation++;
     controller.abort();
+    puzzleTools?.close();
     stopAnimation();
     drag.destroy();
     annotations.destroy();

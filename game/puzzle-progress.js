@@ -85,6 +85,21 @@ export function migrateLibraryProgress(entries, practice) {
   savePractice(practice);
 }
 
+export function preserveLadderUnlocks(legacy, practice) {
+  if (practice.ladder13Migrated) return;
+  practice.previouslyUnlocked ??= {};
+  for (const category of puzzleCategories) {
+    const tiers = legacy?.[category];
+    if (!tiers?.length) return;
+    let unlocked = 0;
+    while (unlocked < tiers.length - 1 &&
+      tiers[unlocked].filter(id => bestStars(practice.libraryProgress, id) > 0).length >= solvesToUnlock) unlocked++;
+    practice.previouslyUnlocked[category] = Math.max(practice.previouslyUnlocked[category] ?? 0, unlocked);
+  }
+  practice.ladder13Migrated = true;
+  savePractice(practice);
+}
+
 export function attemptStars({ hearts, hintsUsed = 0 }, outcome) {
   if (outcome !== "solved" || hearts <= 0 || hintsUsed >= 4) return 0;
   return Math.min(hearts, hintsUsed >= 2 ? 1 : hintsUsed === 1 ? 2 : 3);

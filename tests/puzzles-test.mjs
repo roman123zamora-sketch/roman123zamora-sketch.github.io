@@ -22,13 +22,14 @@ const puzzles = published;
 const alternateStep = puzzles.flatMap(puzzle => puzzle.steps).find(step => step.alternatives?.length);
 assert(alternateStep, "The revised library contains verified alternate solutions");
 assert.equal(puzzleChoice(alternateStep, alternateStep.alternatives[0].steps[0].move), alternateStep.alternatives[0]);
-assert(puzzles.length >= levels.length * puzzlesPerLevel);
+assert.equal(puzzles.length, 650);
+assert.equal(puzzles.length, levels.length * puzzlesPerLevel);
 assert.equal(new Set(puzzles.map(puzzle => puzzle.id)).size, puzzles.length);
 assert.equal(new Set(puzzles.map(puzzle => puzzle.fen.split(" ")[0])).size, puzzles.length);
 for (const level of levels.keys()) {
   const deck = levelEntries(puzzles, level);
   for (const category of puzzleCategories) {
-    assert(deck.filter(puzzle => puzzle.category === category).length >= puzzlesPerCategory);
+    assert.equal(deck.filter(puzzle => puzzle.category === category).length, puzzlesPerCategory);
   }
 }
 assert.deepEqual(Object.keys(index).sort(), ["checkmate", "material"]);

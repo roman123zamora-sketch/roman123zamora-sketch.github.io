@@ -40,10 +40,11 @@ const payloads = new Map();
 export function loadPublishedPuzzle(category, entry) {
   if (entry.origin) return Promise.resolve(entry);
   const path = category + "/" + entry.id;
-  const key = path + "@" + (entry.revision ?? 0);
+  const key = path + "@" + (entry.revision ?? 0) + ":" + (entry.difficulty ?? "");
   if (!payloads.has(key)) {
     const asset = new URL(path + ".json", assetRoot);
     if (entry.revision) asset.searchParams.set("revision", entry.revision);
+    if (Number.isFinite(entry.difficulty)) asset.searchParams.set("difficulty", entry.difficulty);
     const request = fetch(asset)
       .then(response => response.ok ? response.json() : undefined)
       .catch(() => undefined)
