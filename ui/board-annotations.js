@@ -44,9 +44,8 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
   };
 
   let cells = new Map();
-  let preview;
 
-  function drawRoute(route, area, group = document.createElementNS(NS, "g")) {
+  function drawRoute(route, area) {
     const first = cells.get(route[0]), last = cells.get(route.at(-1));
     if (!first || !last) return;
     const points = route.map(address => {
@@ -64,34 +63,21 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
     const direction = vector(points.at(-2), tip);
     const base = shifted(tip, direction, -.3 * edge / Math.max(Math.abs(direction.x), Math.abs(direction.y)));
     const start = shifted(points[0], vector(points[0], points[1]), .3 * edge);
-    if (!group.firstChild) {
-      group.append(document.createElementNS(NS, "polyline"), document.createElementNS(NS, "polygon"));
-    }
-    const [line, polygon] = group.children;
+    const group = document.createElementNS(NS, "g");
+    const line = document.createElementNS(NS, "polyline");
+    const polygon = document.createElementNS(NS, "polygon");
     const pointString = ({ x, y }) => `${x},${y}`;
     line.setAttribute("points", [start, ...points.slice(1, -1), base].map(pointString).join(" "));
     line.setAttribute("stroke-width", width);
     const normal = { x: -direction.y, y: direction.x };
     polygon.setAttribute("points", [tip, shifted(base, normal, width), shifted(base, normal, -width)].map(pointString).join(" "));
-    if (group.parentNode !== overlay) overlay.append(group);
-    return group;
+    group.append(line, polygon);
+    overlay.append(group);
   }
 
   function routeTo(to) {
     if (!gesture) return;
     return annotationRoute(gesture.from, to, address => cells.has(address), gesture.waypoints);
-  }
-
-  function renderPreview(area = host.getBoundingClientRect()) {
-    const route = routeTo(gesture?.to);
-    if (!route || !area.width || !area.height) {
-      preview?.remove();
-      return;
-    }
-    preview = drawRoute(route, area, preview);
-    if (preview) {
-      preview.classList.add("annotation-preview");
-    }
   }
 
   function render() {
@@ -102,15 +88,12 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
     cells = new Map([...slot.querySelectorAll(".square")].map(cell => [cellAddress(cell), cell]));
     for (const [address, cell] of cells) cell.classList.toggle("analysis-marked", marked.has(address));
     for (const route of arrows.values()) drawRoute(route, area);
-    if (gesture) renderPreview(area);
   }
 
   function cancelGesture() {
     const pointer = gesture?.id;
     gesture = undefined;
     if (pointer !== undefined && slot.hasPointerCapture(pointer)) slot.releasePointerCapture(pointer);
-    preview?.remove();
-    preview = undefined;
   }
 
   const clear = () => {
@@ -143,7 +126,6 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
     // within the same drag. Each endpoint still decides the shape from scratch.
     if (square === gesture.from) gesture.waypoints.length = 0;
     else if (square && !gesture.waypoints.includes(square)) gesture.waypoints.push(square);
-    renderPreview();
   }, options);
   window.addEventListener("pointerup", event => {
     if (gesture?.id !== event.pointerId || event.button !== 2) return;
