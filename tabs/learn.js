@@ -119,6 +119,7 @@ export default function learn(content) {
     const following = course[course.indexOf(lesson) + 1];
     const last = index === lesson.steps.length - 1;
     const start = step.practiceStart ?? 0;
+    const asksQuestion = Boolean(step.choices || step.square);
     const remember = (stepIndex, ply) => {
       active = lesson.id;
       steps[lesson.id] = { step: stepIndex, ply };
@@ -131,14 +132,16 @@ export default function learn(content) {
           <button type="button" data-course>← Course</button>
           <span class="help">${sections[lesson.section]} · Step ${index + 1} of ${lesson.steps.length}</span>
           <h1 tabindex="-1">${lesson.title}</h1>
-          <p class="learn-task"></p>
+          <p class="learn-description" id="learn-description" hidden></p>
+          ${asksQuestion ? "" : '<p class="learn-task"></p>'}
         </header>
         <section class="learn-position board-stage" aria-label="Lesson board">
           <p class="learn-turn"></p>
           <div class="board-slot" aria-busy="true"></div>
         </section>
         <section class="learn-practice panel" aria-label="Practice controls">
-          <div class="action-row learn-answers"></div>
+          ${asksQuestion ? '<p class="learn-task" id="learn-question"></p>' : ""}
+          <div class="action-row learn-answers"${step.choices ? ' role="group" aria-labelledby="learn-question"' : ""}></div>
           <p class="help" data-observation hidden></p>
           <p class="learn-feedback" role="status">Loading board…</p>
           <div class="action-row learn-next">
@@ -176,6 +179,10 @@ export default function learn(content) {
     let promotion = false;
     let marks = step.marks ?? [];
     task.textContent = step.instruction;
+    const description = $(".learn-description");
+    description.textContent = step.description ?? "";
+    description.hidden = !step.description;
+    if (step.choices && step.description) $(".learn-answers").setAttribute("aria-describedby", description.id);
 
     function report(text, outcome = "") {
       status.textContent = text;

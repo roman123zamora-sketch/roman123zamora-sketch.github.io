@@ -34,7 +34,7 @@ export const course = [
     line(position({ d4: "wR", d6: "wP" }), ["d4d5"], "The white pawn on d6 blocks the rook. Move the rook from d4 to d5.", "d5 is clear. The pawn on d6 stops the rook from moving farther up that column.", { marks: ["d6"], mistakes: { d7: "Your pawn on d6 blocks the rook’s path." } }),
     line(position({ d4: "wB", f6: "wP" }), ["d4e5"], "The pawn on f6 blocks the bishop. Move the bishop from d4 to e5.", "e5 is the last square before the pawn.", { marks: ["f6"], mistakes: { g7: "The pawn on f6 blocks the diagonal." } }),
     line(position({ d4: "wN", d5: "wP", e4: "wP", e5: "wP" }), ["d4f5"], "Move the knight from d4 to f5. Knights can jump over pieces.", "A knight can jump over pieces.", { marks: ["f5"] }),
-    ask(position({ d2: "wP", d3: "bP" }), "The black pawn occupies d3. Can the white pawn jump over it to d4?", "No", yesNo, "d3 is occupied. Both squares must be clear for a two-square move.", { marks: ["d2","d3"] })
+    ask(position({ d2: "wP", d3: "bP" }), "Can the white pawn jump over the black pawn to d4?", "No", yesNo, "d3 is occupied. Both squares must be clear for a two-square move.", { description: "The black pawn occupies d3.", marks: ["d2","d3"] })
   ] },
   { id: "captures", title: "Captures", section: 0, steps: [
     line(position({ d4: "wR", d7: "bN" }), ["d4d7"], "Move the rook from d4 to d7 to take the knight.", "The rook lands on the knight’s square and removes it."),
@@ -62,25 +62,25 @@ export const course = [
       { marks: ["d1","e2","f3","g4","h5"], mistakes: { f1: "Leaving the diagonal exposes your king." } })
   ] },
   { id: "mate", title: "Checkmate", section: 1, steps: [
-    ask(position({ a1: undefined, f6: "wK", g7: "wQ" }, "b"), "Black is in check and has no legal moves. What is the result?", "Checkmate", outcomes, "The queen checks and covers both escapes. The white king guards the queen."),
+    ask(position({ a1: undefined, f6: "wK", g7: "wQ" }, "b"), "What is the result?", "Checkmate", outcomes, "The queen checks and covers both escapes. The white king guards the queen.", { description: "Black is in check and has no legal moves." }),
     practice(mate, "a2", "Move the rook to a8 to give checkmate.", "The rook checks along row 8. No move, capture, or block can save the king.", "mate"),
-    ask(position({ a1: undefined, a8: "wR", f6: "wK" }, "b"), "The rook gives check, but h7 is safe. Is this checkmate?", "No", yesNo, "Black can escape to h7.", { reveal: ["h7"] })
+    ask(position({ a1: undefined, a8: "wR", f6: "wK" }, "b"), "Is this checkmate?", "No", yesNo, "Black can escape to h7.", { description: "The rook gives check, but h7 is safe.", reveal: ["h7"] })
   ] },
   { id: "draws", title: "Draws", section: 1, steps: [
-    ask(position({ a1: undefined, f7: "wQ", f6: "wK" }, "b"), "Black has no legal move. Is the king in check?", "No", yesNo, "The king is safe but cannot move. That’s stalemate, a draw."),
-    ask(position({}), "Only the two kings remain. Can either king give checkmate?", "No", yesNo, "Neither player can ever give checkmate with only kings. This is called a dead position."),
+    ask(position({ a1: undefined, f7: "wQ", f6: "wK" }, "b"), "Is the king in check?", "No", yesNo, "The king is safe but cannot move. That’s stalemate, a draw.", { description: "Black has no legal move." }),
+    ask(position({}), "Can either king give checkmate?", "No", yesNo, "Neither player can ever give checkmate with only kings. This is called a dead position.", { description: "Only the two kings remain." }),
     line(position({ b1: "wN", g8: "bN" }), ["b1c3","g8f6","c3b1","f6g8","b1c3","g8f6","c3b1","f6g8"],
       "Move Black’s knight from f6 back to g8 to repeat the starting position.", "The same position has come up three times, with the same side to move and the same moves available. A draw can be claimed. The game is drawn automatically when the same position comes up five times.", { practiceStart: 7, history: true }),
-    ask({ ...position({ a2: "wR" }), halfmove: 100 }, "Both sides made 50 moves without a pawn move or capture. Can White claim a draw?", "Yes", yesNo,
-      "A claim is allowed at 50 moves each. At 75 it’s automatic, unless the last move gives mate."),
-    ask(position({ a2: "wR" }), "Both players agree to a draw. Must they play on?", "No", yesNo, "Agreement ends a game under standard rules. Exalted Chess currently has no draw-offer button.")
+    ask({ ...position({ a2: "wR" }), halfmove: 100 }, "Can White claim a draw?", "Yes", yesNo,
+      "A claim is allowed at 50 moves each. At 75 it’s automatic, unless the last move gives mate.", { description: "Both sides made 50 moves without a pawn move or capture." }),
+    ask(position({ a2: "wR" }), "Must they play on?", "No", yesNo, "Agreement ends a game under standard rules. Exalted Chess currently has no draw-offer button.", { description: "Both players agree to a draw." })
   ] },
   { id: "castling", title: "Castling", section: 2, steps: [
     line(castle, ["e1g1"], "Move the king from e1 to g1 to castle kingside.", "The king goes to g1 and the rook crosses to f1."),
     line({ board: { e1: "wK", a1: "wR", h8: "bK" }, castling: { wQ: true } }, ["e1c1"], "Move the king from e1 to c1 to castle queenside.", "b1, c1 and d1 must be empty. The king crosses d1 and lands on c1."),
-    ask({ ...castle, board: { e1: "wK", h1: "wR", a8: "bK", f8: "bR" } }, "Black’s rook attacks f1. Can White castle through that square?", "No", yesNo, "The rook attacks f1. You can’t castle from, through, or into check.", { marks: ["e1", "f1", "f8"] }),
+    ask({ ...castle, board: { e1: "wK", h1: "wR", a8: "bK", f8: "bR" } }, "Can White castle through that square?", "No", yesNo, "The rook attacks f1. You can’t castle from, through, or into check.", { description: "Black’s rook attacks f1.", marks: ["e1", "f1", "f8"] }),
     ask({ ...castle, board: { ...castle.board, f1: "wB" } }, "Can White castle with the bishop in the way?", "No", yesNo, "Every square between the king and rook must be empty.", { marks: ["f1"] }),
-    ask({ ...castle, castling: {} }, "The rook moved and returned to h1. Can White castle?", "No", yesNo, "Moving the king or that rook permanently removes this castling right.")
+    ask({ ...castle, castling: {} }, "Can White castle?", "No", yesNo, "Moving the king or that rook permanently removes this castling right.", { description: "The rook moved and returned to h1." })
   ] },
   { id: "promotion", title: "Promotion", section: 2, steps: [
     { setup: { ...position({ a7: "wP", g7: "bP" }), promotion: move("a7","a8") }, from: "a7",
@@ -92,7 +92,7 @@ export const course = [
     line(position({ e5: "wP", d7: "bP" }, "b"), ["d7d5","e5d6"], "Black moves from d7 to d5. Move your pawn from e5 to d6 to take it en passant.",
       "Your pawn lands on d6 and Black’s pawn comes off d5. Use en passant on your very next move.", { practiceStart: 1, animateStart: true, marks: ["d6"], mistakes: { d5: "Land on d6, the square Black passed over." } }),
     ask({ ...position({ e5: "wP", d7: "bP" }, "b"), line: [move("d7","d5"),move("a1","a2"),move("h8","h7")] },
-      "White moved its king instead of taking en passant. Can White still take on d6?", "No", yesNo, "The chance expired when White played another move.", { practiceStart: 3, history: true, marks: ["d6"] })
+      "Can White still take on d6?", "No", yesNo, "The chance expired when White played another move.", { description: "White moved its king instead of taking en passant.", practiceStart: 3, history: true, marks: ["d6"] })
   ] },
   { id: "trades", title: "Piece value and trades", section: 3, steps: [
     line(position({ c4: "wR", c7: "bR", d7: "bR" }), ["c4c7","d7c7"], "Pawn 1 · Knight 3 · Bishop 3 · Rook 5 · Queen 9. The king can’t be traded. Take the rook on c7.", "Both sides lost a rook, worth about 5 points.", { material: true }),
