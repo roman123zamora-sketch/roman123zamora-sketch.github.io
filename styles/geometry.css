@@ -1,20 +1,9 @@
-/* Use the strongest silhouette for actions and landmarks. */
+/* Keep boards, panels and controls square-cornered. */
 :root {
   --radius: 0;
   --panel-radius: 0;
   --control-size: 44px;
-  --corner-cut: 6px;
-  --panel-cut: 10px;
   --control-face: none;
-}
-
-:where(.board-frame, .setup, .result-dialog) { --cut: var(--panel-cut); }
-:where(button.primary, .practice-cta, .bot-emblem, .tab-placeholder) { --cut: var(--corner-cut); }
-
-:where(.board-frame, .setup, .result-dialog, button.primary, .practice-cta, .bot-emblem, .tab-placeholder) {
-  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut),
-    100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%,
-    0 calc(100% - var(--cut)), 0 var(--cut));
 }
 
 button.primary { font-weight: 800; box-shadow: inset 0 -3px var(--active-border); }

@@ -313,6 +313,7 @@ button.square.premove-trail:focus-visible {
 .annotation-host { position: relative; }
 .board-annotations { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
 .board-annotations g { opacity: .71; color: #d49332; }
+.board-annotations g.annotation-preview { opacity: .84; }
 .board-annotations polyline { stroke: currentColor; stroke-linejoin: round; fill: none; }
 .board-annotations polygon { fill: currentColor; }
 .square.analysis-marked { background-image: linear-gradient(#b83048a6, #b83048a6) !important; }
