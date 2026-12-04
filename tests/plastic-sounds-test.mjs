@@ -3,7 +3,7 @@ import { moveBadges } from "../game/winning-odds.js";
 import { plasticSample, plasticSampleUrl } from "../game/plastic-sounds.js";
 
 const events = ["move", "capture", "castle", "promote", "capturePromote", "lift", "check", "wrong",
-  "hover", "button", "toggle-on", "toggle-off", "open", "close", "queue", "release", "clock",
+  "button", "toggle-on", "toggle-off", "open", "close", "queue", "release", "clock",
   "setup", "mate", "solved", "ending", "draw"];
 const grades = Object.keys(moveBadges).map(name => "grade-" + name.toLowerCase().replaceAll(" ", "-"));
 events.push(...grades);
@@ -34,7 +34,6 @@ for (const name of events) {
       peak(samples.slice((window - 1) * fifth, window * fifth)), name);
   }
 }
-assert(peak(plasticSample("hover").samples) < peak(plasticSample("button").samples));
 assert(peak(plasticSample("button").samples) < peak(move.samples) / 2);
 assert.equal(plasticSample("move", 4), move);
 assert(peak(plasticSample("clock").samples) < peak(move.samples) / 3);

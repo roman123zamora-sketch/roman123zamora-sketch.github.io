@@ -36,7 +36,7 @@ const listeners = new Set();
 const replays = new Map();
 let replayId = 0;
 const soundGroups = ["pieces", "interface", "feedback"];
-const interfaceCues = new Set(["hover", "button", "toggle-on", "toggle-off", "open", "close"]);
+const interfaceCues = new Set(["button", "toggle-on", "toggle-off", "open", "close"]);
 let audioSettings = { muted: false, volume: 85, pieces: true, interface: true, feedback: true };
 const storedAudio = readSetting(settings);
 if (storedAudio === "off") audioSettings.muted = true;

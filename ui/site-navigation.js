@@ -1,4 +1,4 @@
-import { action, connect, getAudioSettings, updateAudioSettings, unlockSound, playSound, session, subscribe } from "../game/session.js";
+import { action, connect, getAudioSettings, updateAudioSettings, unlockSound, session, subscribe } from "../game/session.js";
 import { showWelcome } from "./account-view.js";
 import rankings from "../tabs/rankings.js";
 import { changeAccount, returnToWelcome, restoreBotGame } from "../game/session.js";
@@ -115,25 +115,9 @@ document.addEventListener("pointerdown", event => {
 document.addEventListener("pointerup", event => {
   if (event.isTrusted && event.pointerType !== "mouse") unlockSound();
 }, { capture: true });
-let tabbing = false;
 document.addEventListener("keydown", event => {
-  if (event.isTrusted && event.key === "Tab") {
-    tabbing = true;
-    setTimeout(() => { tabbing = false; }, 0);
-  }
   if (event.isTrusted) unlockSound();
 }, { capture: true });
-document.addEventListener("pointerover", event => {
-  if (event.pointerType !== "mouse") return;
-  const control = event.target.closest(soundControl);
-  if (control && !control.contains(event.relatedTarget)) playSound("hover");
-});
-document.addEventListener("focusin", event => {
-  const control = event.target.closest(soundControl);
-  if (tabbing && event.isTrusted && control?.matches(":focus-visible") && !control.contains(event.relatedTarget)) {
-    playSound("hover");
-  }
-});
 document.addEventListener("click", event => {
   const control = event.target.closest(soundControl);
   if (!control || control === testSound) return;

@@ -628,13 +628,13 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     const list = content.querySelector(".players");
     const timed = Boolean(data?.clocks || lobby());
     const history = Object.values(data?.state.history ?? {});
-    const totals = Object.fromEntries(colors.map(side => [side, 0]));
-    for (const [side, type] of Object.values(data?.state.board ?? {})) {
-      if (type !== "K") totals[side] += captureValue[type];
-    }
-    const [leader, second] = colors.slice().sort((a, b) => totals[b] - totals[a]);
-    const lead = totals[leader] - totals[second];
     const value = move => captureValue[move.captured[1]] ?? 0;
+    const captures = Object.fromEntries(colors.map(side => [
+      side, history.filter(move => move.color === side && move.captured)
+    ]));
+    const totals = Object.fromEntries(colors.map(side => [
+      side, captures[side].reduce((sum, move) => sum + value(move), 0)
+    ]));
     list.closest(".match").toggleAttribute("data-seated", Boolean(data || lobby()));
     list.replaceChildren();
     for (const side of colors) {
@@ -652,10 +652,10 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       clock.dataset.side = side;
       item.classList.toggle("turn", data?.state.turn === side && !result());
       item.append(label, clock);
-      const captured = history.filter(move => move.color === side && move.captured)
-        .sort((first, second) => value(second) - value(first) ||
+      const captured = captures[side].sort((first, second) => value(second) - value(first) ||
           captureOrder.indexOf(first.captured[1]) - captureOrder.indexOf(second.captured[1]));
-      const leads = side === leader && lead > 0;
+      const lead = totals[side] - totals[side === "w" ? "b" : "w"];
+      const leads = lead > 0;
       if (data) {
         const pieces = document.createElement("span");
         pieces.className = "captures";
@@ -675,7 +675,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
           score.className = "capture-score";
           score.textContent = `+${lead}`;
           const unit = lead === 1 ? "point" : "points";
-          const description = `${lead} material ${unit} ahead`;
+          const description = `${lead} more material ${unit} captured`;
           score.title = description;
           descriptions.push(description);
           pieces.append(score);
