@@ -210,11 +210,11 @@ button.square.drag-enabled { touch-action: none; }
   padding: .16rem .06rem;
   border-radius: .25rem;
   text-align: center;
-  font-size: .69rem;
+  font-size: .625rem;
   line-height: 1.2;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 .eval-score[data-side="b"], .bot-eval[data-flipped] .eval-score[data-side="w"] {
   order: -1;
@@ -287,6 +287,20 @@ button.square.premove-trail:focus-visible {
 .square.checked { outline-width: 3px; }
 
 .eval-white { transition: block-size 140ms ease-out; }
+.eval-scale-start, .eval-scale-end {
+  position: absolute;
+  inset-inline: 0;
+  text-align: center;
+  font-size: .53rem;
+  line-height: 1.3;
+  color: #fff;
+  background: #303030;
+  pointer-events: none;
+}
+.eval-scale-start { inset-block-start: 0; }
+.eval-scale-end { inset-block-end: 0; }
+.white-on-top .eval-scale-start { inset-block: auto 0; }
+.white-on-top .eval-scale-end { inset-block: 0 auto; }
 
 .square > .classification-marker { pointer-events: none; }
 .square > .classification-marker[data-color="green"] { background: #286044; }
