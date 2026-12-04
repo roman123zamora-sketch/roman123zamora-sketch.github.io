@@ -12,12 +12,13 @@ import { board } from "../ui/chessboard.js";
 
 const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
+const starDisplay = (filled = 0) => "★".repeat(filled) + "☆".repeat(3 - filled);
 
 export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
     <div class="match board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
       <section class="board-area board-stage puzzle-play" aria-label="Puzzle board">
-        <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-best" role="img" hidden></span></div>
+        <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-best puzzle-stars" role="img" hidden></span></div>
         <p class="puzzle-objective" hidden></p>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
@@ -180,7 +181,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     turn.dataset.side = side ?? "";
     const stars = puzzle && bestStars(practice.libraryProgress, puzzle.id);
     best.hidden = !puzzle;
-    best.textContent = "★".repeat(stars ?? 0) + "☆".repeat(3 - (stars ?? 0));
+    best.textContent = starDisplay(stars);
     best.setAttribute("aria-label", stars === undefined ? "No saved score" : `Personal best: ${stars} of 3 stars`);
     resultActions.hidden = !nextChoice || generating;
     nextButton.hidden = !nextChoice?.canAdvance;
@@ -348,7 +349,8 @@ export default function puzzles(content, { embedded = false } = {}) {
             button.setAttribute("aria-label", `Puzzle ${number}, ${stars === undefined ? "unplayed" : `${stars} ${stars === 1 ? "star" : "stars"}`}`);
             const mark = document.createElement("span");
             mark.setAttribute("aria-hidden", "true");
-            mark.textContent = stars === undefined ? "·" : stars ? "★".repeat(stars) : "0★";
+            mark.className = "puzzle-stars";
+            mark.textContent = starDisplay(stars);
             button.append(document.createTextNode(number), mark);
             grid.append(button);
           }

@@ -9,7 +9,7 @@
 }
 @media (width > 62rem) { .puzzle-caption { inset-block-start: -1.5rem; } }
 .board-stage .puzzle-caption .puzzle-turn { position: static; }
-.puzzle-best { color: #edce83; white-space: nowrap; letter-spacing: .05em; }
+.puzzle-stars { color: #edce83; white-space: nowrap; letter-spacing: .05em; }
 .puzzle-picker { display: grid; gap: .65rem; min-inline-size: 0; }
 .puzzle-picker > button { justify-self: start; }
 .picker-notice:empty { display: none; }
@@ -95,7 +95,7 @@
   display: grid;
   place-content: center;
 }
-.puzzle-number-grid button span { color: #edce83; white-space: nowrap; font-size: .57rem; }
+.puzzle-number-grid .puzzle-stars { font-size: .62rem; }
 .puzzle-number-grid button:disabled span { color: var(--muted); }
 .puzzle-number-grid [aria-current] { border-color: var(--active-border); }
 .puzzle-heart-break {
