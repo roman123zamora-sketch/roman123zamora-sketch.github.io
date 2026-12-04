@@ -12,7 +12,9 @@ import { board } from "../ui/chessboard.js";
 
 const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
-const starDisplay = (filled = 0) => "★".repeat(filled) + "☆".repeat(3 - filled);
+const puzzleStar = filled =>
+  `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${filled}"><path d="M8 1.6l1.98 4.1 4.52.64-3.28 3.17.78 4.49L8 11.86 4 14l.78-4.49L1.5 6.34l4.52-.64z"/></svg>`;
+const starDisplay = (filled = 0) => Array.from({ length: 3 }, (_, index) => puzzleStar(index < filled)).join("");
 
 export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
@@ -181,7 +183,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     turn.dataset.side = side ?? "";
     const stars = puzzle && bestStars(practice.libraryProgress, puzzle.id);
     best.hidden = !puzzle;
-    best.textContent = starDisplay(stars);
+    best.innerHTML = starDisplay(stars);
     best.setAttribute("aria-label", stars === undefined ? "No saved score" : `Personal best: ${stars} of 3 stars`);
     resultActions.hidden = !nextChoice || generating;
     nextButton.hidden = !nextChoice?.canAdvance;
@@ -350,7 +352,7 @@ export default function puzzles(content, { embedded = false } = {}) {
             const mark = document.createElement("span");
             mark.setAttribute("aria-hidden", "true");
             mark.className = "puzzle-stars";
-            mark.textContent = starDisplay(stars);
+            mark.innerHTML = starDisplay(stars);
             button.append(document.createTextNode(number), mark);
             grid.append(button);
           }
