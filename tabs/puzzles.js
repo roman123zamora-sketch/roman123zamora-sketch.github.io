@@ -172,7 +172,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const objective = content.querySelector(".puzzle-objective");
     objective.hidden = !active;
     if (active) objective.textContent = puzzle.category === "checkmate"
-      ? `Find mate in ${puzzle.steps.length - active.step}.` : "Win material.";
+      ? "Find Mate" : "Win Material";
     const heartLabel = content.querySelector(".puzzle-hearts");
     heartLabel.style.visibility = puzzle ? "visible" : "hidden";
     heartLabel.setAttribute("aria-label", `${hearts} of 3 hearts remaining`);
