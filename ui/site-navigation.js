@@ -14,7 +14,10 @@ const pages = new Map([
   ["profile", content => profile(content, tabOrder.reset)],
   ["rankings", rankings],
   ["learn", learn],
-  ["practice", practice]
+  ["practice", practice],
+  ["tools", content => {
+    content.innerHTML = '<section class="panel page"><h1>Tools</h1><p>In progress</p></section>';
+  }]
 ]);
 const content = document.querySelector("#content");
 const links = document.querySelectorAll("nav a");

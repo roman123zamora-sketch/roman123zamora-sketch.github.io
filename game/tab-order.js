@@ -1,4 +1,4 @@
-export const defaultTabOrder = ["profile", "chess", "practice", "rankings", "learn"];
+export const defaultTabOrder = ["profile", "chess", "practice", "rankings", "learn", "tools"];
 
 export function normalizeTabOrder(order) {
   const saved = Array.isArray(order) ? order : [];
