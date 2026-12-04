@@ -16,22 +16,22 @@ const pin = { board: { e1: "wK", e2: "wR", e8: "bR", h8: "bK" } };
 const mate = position({ a2: "wR", f7: "bP", g7: "bP", h7: "bP" });
 const skewer = { board: { b1: "wK", a1: "wR", h6: "bR", f6: "bK" } };
 const skewerSteps = () => line(skewer, ["a1a6", "f6f7", "a6h6"], "Move the rook from a1 to a6 to give check.",
-  "Black moved the king off row 6. Your rook could then take on h6.", { followUp: "Take the rook on h6.", marks: ["a6","b6","c6","d6","e6","f6","g6","h6"] });
+  "Black moved the king off rank 6. Your rook could then take on h6.", { followUp: "Take the rook on h6.", marks: ["a6","b6","c6","d6","e6","f6","g6","h6"] });
 const castle = { board: { e1: "wK", h1: "wR", e8: "bK" }, castling: { wK: true } };
 const outcomes = ["Checkmate", "Stalemate", "Neither"];
 
 export const sections = ["Piece basics", "King safety and outcomes", "Special moves", "Trades and tactics"];
 export const course = [
   { id: "movement", title: "How pieces move", section: 0, legacy: ["2:0","2:1","2:2","2:3","2:4","2:5"], steps: [
-    practice(position({ d4: "wR" }), "d4", "A rook moves along a row or column. Choose a dot.", "That square is in the same row or column as the rook."),
+    practice(position({ d4: "wR" }), "d4", "A rook moves along a rank (across) or a file (up or down). Choose a dot.", "That square is in the same rank or file as the rook."),
     practice(position({ d4: "wB", h8: undefined, h7: "bK", h2: "bP" }), "d4", "A bishop moves diagonally. Choose a dot.", "The bishop stays on the same square color."),
-    practice(position({ d4: "wQ", h8: undefined, h7: "bK" }), "d4", "A queen moves straight or diagonally. Choose a dot.", "The queen can use rows, columns, and diagonals."),
+    practice(position({ d4: "wQ", h8: undefined, h7: "bK" }), "d4", "A queen moves straight or diagonally. Choose a dot.", "The queen can use ranks, files, and diagonals."),
     practice({ board: { d4: "wK", h8: "bK", a7: "bP" } }, "d4", "A king moves one square in any direction, to a safe square. Choose a dot.", "Your king moved one square."),
     practice(position({ d4: "wN", h2: "bP" }), "d4", "A knight moves two squares one way, then one sideways. Choose a dot.", "That’s the knight’s L-shaped move."),
-    practice(position({ d2: "wP" }), "d2", "White’s pawns move toward row 8. Move the pawn from d2 to d3 or d4.", "Both paths were clear, so either opening move works.", "move", { marks: ["d3", "d4"], mistakes: { e3: "A pawn moves straight into an empty square." } })
+    practice(position({ d2: "wP" }), "d2", "White’s pawns move toward rank 8. Move the pawn from d2 to d3 or d4.", "Both paths were clear, so either opening move works.", "move", { marks: ["d3", "d4"], mistakes: { e3: "A pawn moves straight into an empty square." } })
   ] },
   { id: "blocks", title: "Blocks", section: 0, steps: [
-    line(position({ d4: "wR", d6: "wP" }), ["d4d5"], "The white pawn on d6 blocks the rook. Move the rook from d4 to d5.", "d5 is clear. The pawn on d6 stops the rook from moving farther up that column.", { marks: ["d6"], mistakes: { d7: "Your pawn on d6 blocks the rook’s path." } }),
+    line(position({ d4: "wR", d6: "wP" }), ["d4d5"], "The white pawn on d6 blocks the rook. Move the rook from d4 to d5.", "d5 is clear. The pawn on d6 stops the rook from moving farther up that file.", { marks: ["d6"], mistakes: { d7: "Your pawn on d6 blocks the rook’s path." } }),
     line(position({ d4: "wB", f6: "wP" }), ["d4e5"], "The pawn on f6 blocks the bishop. Move the bishop from d4 to e5.", "e5 is the last square before the pawn.", { marks: ["f6"], mistakes: { g7: "The pawn on f6 blocks the diagonal." } }),
     line(position({ d4: "wN", d5: "wP", e4: "wP", e5: "wP" }), ["d4f5"], "Move the knight from d4 to f5. Knights can jump over pieces.", "A knight can jump over pieces.", { marks: ["f5"] }),
     ask(position({ d2: "wP", d3: "bP" }), "Can the white pawn jump over the black pawn to d4?", "No", yesNo, "d3 is occupied. Both squares must be clear for a two-square move.", { description: "The black pawn occupies d3.", marks: ["d2","d3"] })
@@ -48,22 +48,22 @@ export const course = [
     line(position({ d2: "wP", e3: "wN", e8: "bR" }, "b"), ["e8e3","d2e3"], "After Black’s rook takes on e3, move your pawn from d2 to e3 to take back.", "A protected piece can still be taken. The pawn can recapture.", { practiceStart: 1, animateStart: true })
   ] },
   { id: "safe", title: "Safe moves", section: 0, steps: [
-    practice(position({ d4: "wR", f8: "bR" }), "d4", "Move your rook to a safe square. Compare d5 and f4: Black’s rook attacks squares down the f-column.", "Black can’t take your rook on its new square.", "safe", { marks: ["d5","f4"] }),
+    practice(position({ d4: "wR", f8: "bR" }), "d4", "Move your rook to a safe square. Compare d5 and f4: Black’s rook attacks squares down the f-file.", "Black can’t take your rook on its new square.", "safe", { marks: ["d5","f4"] }),
     practice(position({ d4: "wN", d8: "bR" }), "d4", "Black’s rook attacks your knight. Move the knight to safety.", "The knight is out of danger.", "safe", { marks: ["d8","d4"] })
   ] },
   { id: "check", title: "Check and its effects", section: 1, steps: [
-    practice(check, "e1", "The rook on e8 gives check. Move your king out of that column to a safe square.", "The king has escaped the rook’s line.", "move", { marks: ["e8","e1"], mistakes: { f1: "The rook on f8 attacks f1.", a3: "A pawn move leaves the king in check." } }),
+    practice(check, "e1", "The rook on e8 gives check. Move your king out of that file to a safe square.", "The king has escaped the rook’s line.", "move", { marks: ["e8","e1"], mistakes: { f1: "The rook on f8 attacks f1.", a3: "A pawn move leaves the king in check." } }),
     line({ board: { e1: "wK", h8: "bK", e2: "bR", f3: "wB" } }, ["f3e2"], "Take the checking rook on e2 with your bishop on f3.", "Taking the attacker ends the check."),
     line({ board: { e1: "wK", h8: "bK", e8: "bR", b5: "wB" } }, ["b5e2"], "Move the bishop from b5 to e2 to block the check.", "The bishop on e2 blocks the check.", { marks: ["e8","e2"] }),
     practice({ board: { e1: "wK", h8: "bK", f3: "bN", b1: "wR" } }, "e1", "A knight’s check can’t be blocked. Move your king to safety.", "The king moved out of the knight’s reach.", "move", { marks: ["f3"], mistakes: { g1: "The knight also attacks g1." } }),
-    practice(pin, "e2", "The rook on e2 shields your king. Move it up or down the e-column to keep your king safe.", "The rook keeps its king safe by staying on the line or taking the attacker.", "move", { marks: ["e1","e2","e3","e4","e5","e6","e7","e8"], mistakes: { d2: "That would expose your king to check.", f2: "That would expose your king to check." } }),
+    practice(pin, "e2", "The rook on e2 shields your king. Move it up or down the e-file to keep your king safe.", "The rook keeps its king safe by staying on the line or taking the attacker.", "move", { marks: ["e1","e2","e3","e4","e5","e6","e7","e8"], mistakes: { d2: "That would expose your king to check.", f2: "That would expose your king to check." } }),
     line({ board: { d1: "wK", a2: "wP", e2: "wB", h5: "bB", h8: "bK" } }, ["e2h5"],
       "The bishop on e2 shields your king along a diagonal. Take Black’s bishop on h5.", "The bishop stays on the line and removes the threat.",
       { marks: ["d1","e2","f3","g4","h5"], mistakes: { f1: "Leaving the diagonal exposes your king." } })
   ] },
   { id: "mate", title: "Checkmate", section: 1, steps: [
     ask(position({ a1: undefined, f6: "wK", g7: "wQ" }, "b"), "What is the result?", "Checkmate", outcomes, "The queen checks and covers both escapes. The white king guards the queen.", { description: "Black is in check and has no legal moves." }),
-    practice(mate, "a2", "Move the rook to a8 to give checkmate.", "The rook checks along row 8. No move, capture, or block can save the king.", "mate"),
+    practice(mate, "a2", "Move the rook to a8 to give checkmate.", "The rook checks along rank 8. No move, capture, or block can save the king.", "mate"),
     ask(position({ a1: undefined, a8: "wR", f6: "wK" }, "b"), "Is this checkmate?", "No", yesNo, "Black can escape to h7.", { description: "The rook gives check, but h7 is safe.", reveal: ["h7"] })
   ] },
   { id: "draws", title: "Draws", section: 1, steps: [
