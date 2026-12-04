@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { levelEntries, levels,
-  puzzleCategories, puzzleChoice, puzzlesPerCategory, puzzlesPerLevel } from "../game/puzzle-library.js";
+  puzzleCategories, isLegalPuzzleMove, puzzleChoice, puzzlesPerCategory, puzzlesPerLevel } from "../game/puzzle-library.js";
 import { LuauState } from "../game/vendor/luau-web.js";
 
 const read = path => readFile(new URL("../game/" + path, import.meta.url), "utf8");
@@ -34,6 +34,12 @@ for (const level of levels.keys()) {
 assert.deepEqual(Object.keys(index).sort(), ["checkmate", "material"]);
 const step = puzzles[0].steps[0];
 assert.equal(puzzleChoice(step, step.move), step);
+assert(isLegalPuzzleMove(step, step.move));
+assert(!isLegalPuzzleMove(step, { ...step.move, to: step.move.from }));
+assert(!isLegalPuzzleMove(step, { ...step.move, promotion: "K" }));
+const promotionStep = { legal: [{ from: "e7", to: "e8", promotion: "Q" }] };
+assert(!isLegalPuzzleMove(promotionStep, { from: "e7", to: "e8" }));
+assert(isLegalPuzzleMove(promotionStep, promotionStep.legal[0]));
 assert.equal(puzzleChoice(step, { from: step.move.to, to: step.move.from }), undefined);
 const [mate, different] = puzzles.filter(puzzle => puzzle.category === "checkmate" && puzzle.line.length === 1);
 assert.notEqual(mate.id, different.id);

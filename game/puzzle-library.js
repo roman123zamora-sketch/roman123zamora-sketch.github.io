@@ -75,8 +75,14 @@ export async function openLibraryPuzzle(entry) {
   if (puzzle?.id === entry.id && puzzle.category === entry.category && puzzle.difficulty === entry.difficulty && puzzle.revision === entry.revision) return puzzle;
 }
 
+const samePuzzleMove = (answer, move) => answer.from === move.from && answer.to === move.to &&
+  (answer.promotion ?? null) === (move.promotion ?? null);
+
+export function isLegalPuzzleMove(step, move) {
+  return Object.values(step?.legal ?? {}).some(legal => samePuzzleMove(legal, move));
+}
+
 export function puzzleChoice(step, move) {
-  const matches = answer => answer.from === move.from && answer.to === move.to && answer.promotion === move.promotion;
-  if (matches(step.move)) return step;
-  return step.alternatives?.find(branch => matches(branch.steps[0].move));
+  if (samePuzzleMove(step.move, move)) return step;
+  return step.alternatives?.find(branch => samePuzzleMove(branch.steps[0].move, move));
 }

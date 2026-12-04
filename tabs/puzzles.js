@@ -1,6 +1,6 @@
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bestStars, highestUnlocked, levelEntries, levelLabel, levelLock, levelOf, levelProgress, levels, solvesToUnlock,
-  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo } from "../game/puzzle-library.js";
+  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove } from "../game/puzzle-library.js";
 import { loadPractice, migrateLibraryProgress, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -257,7 +257,7 @@ export default function puzzles(content, { embedded = false } = {}) {
           saved.puzzle = audited;
           saved.step = 0;
           saved.hint = 0;
-          message = "This puzzle’s solution was updated. Start again with your remaining hearts.";
+          message = "This puzzle was updated. Start again with your remaining hearts.";
           savePractice(practice);
         }
       }
@@ -473,6 +473,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const active = playable();
     if (!active) return;
     let step = active.puzzle.steps[active.step];
+    if (!isLegalPuzzleMove(step, move)) return;
     selected = null;
     const accepted = puzzleChoice(step, move);
     if (!accepted) {
@@ -520,8 +521,9 @@ export default function puzzles(content, { embedded = false } = {}) {
     const moves = legalFrom(from).filter(move => move.to === to);
     if (!moves.length) {
       selected = null;
-      incorrectMove(playable(), from, "That move is illegal.");
-      return true;
+      message = "That move is illegal. Try another square.";
+      render();
+      return false;
     }
     if (moves.some(move => move.promotion)) {
       promotion = moves;

@@ -24,6 +24,16 @@ and followed forcing replies past the apparent payoff. The released changes
 retain every puzzle slot ID and Elo label. Revised slots include a revision
 number so a resumed attempt switches to the corrected line.
 
+## Difficulty progression
+
+Run `python scripts/audit-puzzle-difficulty.py` with python-chess installed to
+check the tier medians. The audit weighs solver decisions, quiet moves,
+competing tactical moves, defensive replies, and verified lines that give up
+material before the payoff. These are curriculum scores and are independent of
+the displayed Elo bands. The rebalance reuses verified positions, preserves
+slot numbers and saved stars, and revises updated positions so an attempt can
+restart with the same hearts if its position changes.
+
 ## Curating an offline release
 
 1. Use standard-start game records from [PGN Mentor](https://www.pgnmentor.com/files.html).
