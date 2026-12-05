@@ -414,19 +414,12 @@ function Engine.customPosition(setup)
   if string.sub(piece,2)=="K" then
    local color=string.sub(piece,1,1)
    kings[color]+=1
-  elseif string.sub(piece,2)=="P" and string.match(square,"[18]$") then
-   return nil,"Move pawns off the first and eighth ranks."
   end
   board[square]=piece
  end
  if kings.w~=1 or kings.b~=1 then return nil,"Place exactly one king of each color." end
  local state={board=board,turn=setup.turn,castling={},halfmove=0,fullmove=1,history={},positions={}}
- if Engine.inCheck(state,setup.turn=="w" and "b" or "w") then
-  return nil,"The side waiting to move cannot be in check."
- end
  state.positions[Engine.positionKey(state)]=1
- local status=Engine.status(state)
- if status~="playing" and status~="check" then return nil,"Choose a starting position that is still playable." end
  return state
 end
 return Engine

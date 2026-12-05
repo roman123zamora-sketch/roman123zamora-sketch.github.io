@@ -311,3 +311,13 @@
 
 .guided-self-time { margin-block: 1rem .75rem; }
 .chess-workbench [data-begin] { inline-size: 100%; }
+.custom-invite .custom-features {
+  display: grid;
+  gap: .45rem;
+  min-inline-size: 0;
+  margin: 0;
+  padding: .65rem;
+  border: 1px solid var(--stroke);
+}
+.custom-invite .custom-features label { justify-content: flex-start; }
+.custom-features input { flex: none; }

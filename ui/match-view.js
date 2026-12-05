@@ -36,7 +36,8 @@ function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysi
 
 export function renderMatch(content, { title, guided = false, guidedChallenge = false, custom = false, idlePuzzles = false }) {
   const coached = guided || guidedChallenge;
-  const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline";
+  const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline" ||
+    (match?.setup && match.guidedChallenge?.features?.grades && !match.guidedChallenge.gradesHidden);
   const colors = ["w", "b"];
   const variant = "chess";
   let selected;
@@ -536,7 +537,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     gradeStatus.textContent = "";
     resultGrade.hidden = true;
     const data = match();
-    classifier.update(positions, Object.values(data?.state.history ?? {}), ply, data, {
+    classifier.update(positions, Object.values(data?.state.history ?? {}), !review && custom && !coaching(data) ? 0 : ply, data, {
       sound, prepared: review?.grades,
       onPending() {
         const output = review ? reviewAnalysis : gradeStatus;
@@ -950,7 +951,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     actions.innerHTML = result() ? `<button class="primary" data-action="rematch">Rematch</button>
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
       ${review ? "" : (custom ? '<button data-action="review">Review</button>' : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>')}` :
-      active() ? `${guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
+      active() ? `${data.guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
         <button data-action="reset"${resetting ? ' disabled aria-busy="true"' : ""}>${resetting ? "Resetting…" : "Reset game"}</button>` : ""}
         ${data.state.turn === data.side && data.state.claimReason ? '<button data-action="claim">Claim draw</button>' :
           data.state.turn === data.side && data.state.mayClaimWithMove ? `<button data-action="claimMove" aria-pressed="${claiming}">${claiming ? "Cancel draw claim" : "Claim with move"}</button>` : ""}
@@ -959,23 +960,30 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   }
 
   function challengeControls(data) {
-    const { request, remaining, hidden, notice } = data.guidedChallenge;
-    const labels = { undo: "take back the last move", reset: "restart the game", hide: "hide the evaluation bar" };
+    const { request, remaining, hidden, gradesHidden, notice, features } = data.guidedChallenge;
+    const controls = [
+      ["undo", "take back the last move", "Request takeback", "Accept takeback", !Object.values(data.state.history).length],
+      ["reset", "restart the game", "Request restart", "Restart game", !Object.values(data.state.history).length],
+      ["hide", "hide the evaluation bar", "Request to hide eval bar", "Hide eval bar", hidden],
+      ["hideGrades", "hide move classifications", "Request to hide move classifications", "Hide move classifications", gradesHidden]
+    ];
+    const eligible = controls.filter(([key]) => features ? features[key] &&
+      (key !== "hide" || features.eval) && (key !== "hideGrades" || features.grades) : key !== "hideGrades");
+    if (!eligible.length) return "";
     const pending = request?.from === data.side;
-    const requestText = request ? pending ? `Waiting for your opponent to respond to your request to ${labels[request.kind]}.`
-      : `Your opponent wants to ${labels[request.kind]}.` : notice ?? "";
+    const requested = controls.find(([key]) => key === request?.kind);
+    const requestText = requested ? pending ? `Waiting for your opponent to respond to your request to ${requested[1]}.`
+      : `Your opponent wants to ${requested[1]}.` : notice ?? "";
     const locked = request || remaining === 0;
-    const moved = Object.values(data.state.history).length;
     return `<div class="guided-request-panel">
       <p class="help">${remaining} of 3 requests left</p>
       <div class="action-row">
-        <button data-action="guidedRequest" data-request="undo"${locked || !moved ? " disabled" : ""}>Request takeback</button>
-        <button data-action="guidedRequest" data-request="reset"${locked || !moved ? " disabled" : ""}>Request restart</button>
-        <button data-action="guidedRequest" data-request="hide"${locked || hidden ? " disabled" : ""}>Request to hide eval bar</button>
+        ${eligible.map(([key, , text, , disabled]) =>
+          `<button data-action="guidedRequest" data-request="${key}"${locked || disabled ? " disabled" : ""}>${text}</button>`).join("")}
       </div>
       <p class="help" role="status">${requestText}</p>
-      ${request && !pending ? `<div class="action-row">
-        <button class="primary" data-action="guidedAccept">${({undo:"Accept takeback",reset:"Restart game",hide:"Hide eval bar"})[request.kind]}</button>
+      ${requested && !pending ? `<div class="action-row">
+        <button class="primary" data-action="guidedAccept">${requested[3]}</button>
         <button data-action="guidedDecline">Decline</button></div>` : ""}
     </div>`;
   }
@@ -1234,7 +1242,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
         clearPremoves();
       }
       if (data) historyFrames[moveCount] = boardFrame(data.state);
-      if (!review && wasBrowsing) classifyPosition([], 0);
+      if (!review && (wasBrowsing || custom && !coaching(data))) classifyPosition([], 0);
       if (!review && coaching(data) && moveCount !== lastMoveCount) {
         if (lastMove?.bookMove || lastMove?.gradeAnalysis || (!newMatch && moveCount > lastMoveCount && historyFrames[moveCount - 1]?.analysis)) {
           classifyPosition(historyFrames, moveCount, !newMatch && moveCount > lastMoveCount);

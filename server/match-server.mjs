@@ -196,11 +196,13 @@ function selectData(kind, data) {
         /^[a-h][1-8]$/.test(square) && typeof piece === "string" && /^[wb][PNBRQK]$/.test(piece));
       return {
         custom: true, code: randomUUID(),
+        features: Object.fromEntries(["eval", "grades", "undo", "reset", "hide", "hideGrades"]
+          .map(key => [key, input.features?.[key] === true])),
         hostSide: ["w", "b"].includes(input.hostSide) ? input.hostSide : undefined,
         setup: valid ? { board: Object.fromEntries(entries), turn: ["w", "b"].includes(input.setup?.turn) ? input.setup.turn : undefined } : undefined
       };
     }
-    case "guidedRequest": return { ...context, request: ["undo", "reset", "hide"].includes(input.request) ? input.request : undefined };
+    case "guidedRequest": return { ...context, request: ["undo", "reset", "hide", "hideGrades"].includes(input.request) ? input.request : undefined };
     case "guidedResponse": return { ...context, requestId: typeof input.requestId === "string" ? input.requestId.slice(0, 64) : undefined, accept: input.accept === true };
     case "joinInvite": return {
       code: typeof input.code === "string" && /^[a-f0-9-]{36}$/.test(input.code) ? input.code : ""

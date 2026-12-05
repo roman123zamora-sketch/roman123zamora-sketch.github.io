@@ -23,6 +23,11 @@ const trash = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="c
 const captureValues = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
 const sideName = side => side === "b" ? "Black" : "White";
 const defaultContext = { variant: "chess", side: "w" };
+const customFeatures = [
+  ["eval", "Evaluation bar"], ["grades", "Move classifications"],
+  ["undo", "Request to undo"], ["reset", "Request to reset the game"],
+  ["hide", "Request to hide the evaluation bar"], ["hideGrades", "Request to hide move classifications"]
+];
 let customDraft;
 
 export default function tools(content, { self = false, guided = false, control = "3 | 0" } = {}) {
@@ -61,6 +66,11 @@ export default function tools(content, { self = false, guided = false, control =
             <p class="help">Set up an untimed, unrated game. Castling is disabled in custom positions.</p>
             <label>First to move <select name="turn"><option value="w">White</option><option value="b">Black</option></select></label>
             <label>Play as <select name="hostSide"><option value="w">White</option><option value="b">Black</option></select></label>
+            <fieldset class="custom-features">
+              <legend>Match features</legend>
+              ${customFeatures.map(([key, label]) =>
+                `<label><input type="checkbox" name="${key}"> ${label}</label>`).join("")}
+            </fieldset>
             <button type="submit" class="primary">Create challenge link</button>
           </form>
           <button data-best hidden>Show best move</button>
@@ -410,6 +420,8 @@ export default function tools(content, { self = false, guided = false, control =
   const inviteForm = $("[data-custom]");
   inviteForm.elements.turn.value = customDraft?.turn ?? "w";
   inviteForm.elements.hostSide.value = customDraft?.hostSide ?? "w";
+  const readFeatures = () => Object.fromEntries(customFeatures.map(([key]) => [key, inviteForm.elements[key].checked]));
+  for (const [key] of customFeatures) inviteForm.elements[key].checked = customDraft?.features?.[key] ?? false;
   inviteForm.elements.turn.onchange = draw;
   inviteForm.onsubmit = event => {
     event.preventDefault();
@@ -419,6 +431,11 @@ export default function tools(content, { self = false, guided = false, control =
       status.textContent = "Leave your current match, challenge, or search before creating a link.";
       return;
     }
+    const pieces = Object.values(editor ?? {});
+    if (["wK", "bK"].some(king => pieces.filter(piece => piece === king).length !== 1)) {
+      status.textContent = "Place exactly one king of each color.";
+      return;
+    }
     if (!session.network) {
       status.textContent = "Connect to the match server to create a challenge link.";
       return;
@@ -426,7 +443,7 @@ export default function tools(content, { self = false, guided = false, control =
     creatingInvite = true;
     inviteForm.querySelector("button").disabled = true;
     status.textContent = "Creating challenge link…";
-    action("createCustomInvite", { hostSide: inviteForm.elements.hostSide.value,
+    action("createCustomInvite", { hostSide: inviteForm.elements.hostSide.value, features: readFeatures(),
       setup: { board: editor ?? {}, turn: inviteForm.elements.turn.value } });
   };
   const unsubscribe = subscribe((kind, data) => {
@@ -502,7 +519,7 @@ export default function tools(content, { self = false, guided = false, control =
   return () => {
     generation++;
     if (!self) customDraft = { board: mode === "custom" ? editor : layouts.custom,
-      turn: inviteForm.elements.turn.value, hostSide: inviteForm.elements.hostSide.value };
+      turn: inviteForm.elements.turn.value, hostSide: inviteForm.elements.hostSide.value, features: readFeatures() };
     events.abort();
     unsubscribe();
     clearInterval(interval);

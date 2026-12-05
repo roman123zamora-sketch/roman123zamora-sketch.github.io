@@ -60,8 +60,8 @@ export function createEvaluationBar(element) {
   return {
     update(match, review, onChange, history = null, { outcome, projected = false, orientation = match?.side } = {}) {
       const state = history ? history.state : review?.positions[review.ply] ?? match?.state;
-      const eligible = Boolean(match?.variant === "chess" && !match.guidedChallenge?.hidden &&
-        (review || hasLiveCoaching(match) || match.mode === "guidedOnline"));
+      const eligible = Boolean(match?.variant === "chess" && (!match.guidedChallenge?.hidden || (review && match.setup)) &&
+        (review || hasLiveCoaching(match) || match.mode === "guidedOnline" || match.setup && match.guidedChallenge?.features?.eval));
       element.hidden = !eligible;
       if (!eligible) {
         if (context !== undefined) calculator.close();
