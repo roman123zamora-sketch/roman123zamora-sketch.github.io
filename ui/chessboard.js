@@ -86,6 +86,7 @@ export function board(theme, sample = false, options = {}) {
       const legalTarget = targets.get(address);
       const isSelected = options.selected === address;
       const isMarked = options.marks?.has(address);
+      const apple = options.apples?.has(address);
       const isPlanned = options.preview?.destinations?.has(address);
       const isLast = last?.from === address || last?.to === address;
       const suggestion = options.bestMove?.from === address ? "from" : options.bestMove?.to === address ? "to" : "";
@@ -93,7 +94,7 @@ export function board(theme, sample = false, options = {}) {
       const dragging = options.dragSource === address;
       const wrong = options.wrong === address;
       const grade = piece && options.grade?.square === address ? options.grade.name : null;
-      const visual = [grade, art, theme.id, checked, steps?.join("·"), Boolean(legalTarget),
+      const visual = [apple, grade, art, theme.id, checked, steps?.join("·"), Boolean(legalTarget),
         Boolean(legalTarget?.capture), isSelected, isMarked, isPlanned, isLast, suggestion, draggable, dragging, wrong].join("|");
       if (reuse && squareVisuals.get(square) === visual) continue;
       squareVisuals.set(square, visual);
@@ -112,7 +113,7 @@ export function board(theme, sample = false, options = {}) {
       if (dragging) square.classList.add("drag-source");
       if (wrong) square.classList.add("puzzle-wrong");
       if (!sample) {
-        const description = piece ? `${piece.side} ${pieceName(piece.type)}` : "empty";
+        const description = piece ? `${piece.side} ${pieceName(piece.type)}` : apple ? "apple" : "empty";
         square.dataset.square = address;
         square.setAttribute("aria-label", `${address}, ${description}`);
         if (column === 0) square.dataset.rank = ranks[row];
@@ -127,6 +128,11 @@ export function board(theme, sample = false, options = {}) {
           image = createChessPiece(piece.type, piece.side, theme.id);
           square.append(image);
         }
+      }
+      if (apple) {
+        const icon = marker("lesson-apple");
+        icon.innerHTML = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><path d="M16 10c5-4 12-1 12 6 0 6-4 12-8 12-2 0-3-1-4-1s-2 1-4 1c-4 0-8-6-8-12 0-7 7-10 12-6Z" fill="#cf514b" stroke="#271e1b" stroke-width="2"/><path d="M16 10c-1-3 0-6 2-7" stroke="#271e1b" stroke-width="2" stroke-linecap="round"/><path d="M18 8c0-4 4-6 8-5-1 4-4 6-8 5Z" fill="#78a052" stroke="#271e1b" stroke-width="1.5"/></svg>';
+        square.append(icon);
       }
       if (grade && moveBadges[grade]) {
         const [symbol, color] = moveBadges[grade];

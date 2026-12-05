@@ -92,3 +92,20 @@
 .opening-explanation .learn-feedback { margin: 0; }
 .opening-choices { border-block-start: 1px solid var(--stroke); padding-block-start: .65rem; }
 .opening-choices p { margin: 0; }
+
+.movement-list { display: grid; gap: .45rem; }
+.movement-list .puzzle-menu > summary { display: flex; align-items: center; gap: .55rem; }
+.movement-list summary .chess-piece { inline-size: 1.65rem; block-size: 1.65rem; flex: none; }
+.movement-list .puzzle-levels button { text-align: start; }
+.movement-list button[aria-current="step"] { border-color: var(--active-border); background: var(--turn-surface); }
+.movement-complete::after { content: "✓" / ""; margin-inline-start: .5rem; color: var(--good-text); }
+.movement-exercise { margin-block-end: 1rem; }
+.movement-workspace [data-description], .movement-exercise [data-instruction] { line-height: 1.5; }
+.square .lesson-apple {
+  position: absolute;
+  inset: 18%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.square .lesson-apple svg { display: block; inline-size: 100%; block-size: 100%; }
