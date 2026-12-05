@@ -323,7 +323,7 @@ export default function practice(content) {
       <div><h2>Guided bot game</h2><p>Play untimed with move feedback, an evaluation bar, and optional retries.</p></div>
       <a class="practice-cta" href="#practice/guided"></a>
     </section>
-    <section class="inset practice-guided"><h2>Guided Play Yourself</h2><a href="#practice/self">Play Yourself</a></section>
+    <section class="inset practice-guided"><h2>Guided Play Yourself</h2><a class="practice-cta" href="#practice/self">Play Yourself</a></section>
     <section class="inset practice-guided practice-challenge">
       <div><h2>Guided Challenge</h2><p>Invite a friend to an untimed game with an evaluation bar and move grades.</p></div>
       <a class="practice-cta" href="#practice/challenge">${session.match?.mode === "guidedOnline" && !session.result ? "Return to challenge" : "Invite a friend"}</a>
@@ -332,7 +332,7 @@ export default function practice(content) {
       <div class="practice-notice" role="status"></div><div class="practice-list"></div></section></section>`;
   const list = content.querySelector(".practice-list");
   const notice = content.querySelector(".practice-notice");
-  const guidedLink = content.querySelector(".practice-cta");
+  const guidedLink = content.querySelector('.practice-cta[href="#practice/guided"]');
   const categories = new Map();
   const rows = new Map();
   let generation = 0;
