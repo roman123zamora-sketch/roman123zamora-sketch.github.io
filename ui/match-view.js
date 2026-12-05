@@ -34,7 +34,7 @@ function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysi
   return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey, san };
 }
 
-export function renderMatch(content, { title, guided = false, guidedChallenge = false, idlePuzzles = false }) {
+export function renderMatch(content, { title, guided = false, guidedChallenge = false, custom = false, idlePuzzles = false }) {
   const coached = guided || guidedChallenge;
   const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline";
   const colors = ["w", "b"];
@@ -89,9 +89,11 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
         <h1>${title}</h1>
         ${coached ? '<p><a href="#practice">Back to Practice</a></p>' : ""}
         <div class="match-controls"></div>
-        <div class="divider"></div>
-        <h2>Your ratings</h2>
-        <dl class="ratings"></dl>
+        <div${custom ? " hidden" : ""}>
+          <div class="divider"></div>
+          <h2>Your ratings</h2>
+          <dl class="ratings"></dl>
+        </div>
         <p class="match-notice help" aria-live="polite"></p>
       </aside>
       ${idlePuzzles ? '<div class="idle-puzzle-host" hidden></div>' : ""}
@@ -147,9 +149,9 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       <div class="action-row">
         <button type="button" data-action="practiceMistake" hidden>Practice a mistake</button>
         <button type="button" class="primary" data-action="rematch">Rematch</button>
-        <button type="button" data-action="newOpponent">New game</button>
+        ${custom ? '<a class="practice-cta" href="#tools">Back to Tools</a>' : '<button type="button" data-action="newOpponent">New game</button>'}
         <button type="button" data-action="review">Review</button>
-        <button type="button" data-action="backPuzzles">Back to puzzles</button>
+        ${custom ? "" : '<button type="button" data-action="backPuzzles">Back to puzzles</button>'}
       </div>
     </dialog>
     <dialog class="promotion-dialog" aria-labelledby="match-promotion-title">
@@ -219,10 +221,10 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     output.hidden = false;
     output.textContent = "Move grade unavailable.";
   });
-  const match = () => session.match?.variant === variant &&
+  const match = () => session.match?.variant === variant && Boolean(session.match.setup) === custom &&
     (session.match.mode === "guidedOnline") === guidedChallenge &&
     hasLiveCoaching(session.match) === guided ? session.match : null;
-  const lobby = () => !guided && session.invite?.variant === variant && Boolean(session.invite.guided) === guidedChallenge ? session.invite : null;
+  const lobby = () => !guided && session.invite?.variant === variant && Boolean(session.invite.setup) === custom && Boolean(session.invite.guided) === guidedChallenge ? session.invite : null;
   const result = () => match()?.matchId === session.result?.matchId ? session.result : null;
   const currentTargets = () => {
     if (!targetsReady()) return [];
@@ -487,7 +489,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     const canDrag = !review && boardAcceptsInput();
     const nextFrame = board(getTheme(), false, {
       frame: slot.firstElementChild,
-      state: review?.positions[review.ply] ?? historical ?? data?.state, side: boardSide(data?.side),
+      state: review?.positions[review.ply] ?? historical ?? data?.state ?? lobby()?.setup, side: boardSide(data?.side ?? lobby()?.hostSide),
       selected: browsing ? undefined : selected, targets: !browsing && selected && data.state.turn === data.side ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
       grade: !submitted && (!preview.destinations || browsing ||
@@ -559,7 +561,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     drawHistory();
     try {
       const positions = Object.values(recorded ?? await worker.run("review", {
-        variant, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
+        variant, setup: data.setup, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
       }));
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
       const grades = await prepareReviewGrades(worker, positions, history, data, loader.progress);
@@ -699,7 +701,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       const side = clock.dataset.side;
       const seconds = (result()?.clocks ?? data?.clocks)?.[side] ?? lobby()?.baseSeconds;
       if (seconds == null) {
-        clock.textContent = data?.ratings?.[side] ?? "";
+        clock.textContent = custom ? "" : data?.ratings?.[side] ?? "";
       } else {
         const elapsed = side === data?.state.turn && !result()
           ? Math.max(0, serverNow() - data.turnStarted) : 0;
@@ -734,7 +736,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       notationTools?.close();
       const worker = notationTools = createPositionTools();
       notationCache = { key };
-      worker.run("review", { variant, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })) })
+      worker.run("review", { variant, setup: data.setup, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })) })
         .then(positions => {
           if (notationTools !== worker) return;
           notationCache = { key, positions: Object.values(positions) };
@@ -807,7 +809,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
         drawHistory();
         try {
           const frames = Object.values(await worker.run("review", {
-            variant,
+            variant, setup: data.setup,
             moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })),
           }));
           if (historyTools !== worker) return;
@@ -841,7 +843,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     const data = match();
     const waiting = lobby();
     const otherMatch = (session.match && !data && !session.result) || (session.invite && !waiting);
-    quickPlay.hidden = !!(guidedChallenge || setup || otherMatch || active() || result() || session.invite || creatingInvite || queued || session.queue);
+    quickPlay.hidden = !!(custom || guidedChallenge || setup || otherMatch || active() || result() || session.invite || creatingInvite || queued || session.queue);
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
@@ -900,17 +902,18 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
           <button type="button" data-action="copyInvite">Copy link</button>
         </div>
         <p class="help invite-feedback" role="status">Share this link to invite ${waiting.needed - 1 === 1 ? "a friend" : "three friends"}.
-          ${guidedChallenge ? "The game starts when both players join." : "Clocks start when everyone joins."}</p>
+          ${guidedChallenge || custom ? "The game starts when both players join." : "Clocks start when everyone joins."}</p>
         <button type="button" data-action="leaveInvite"${leavingInvite ? " disabled" : ""}>${waiting.host ? "Close challenge" : "Leave challenge"}</button>`;
       const url = new URL(location.href);
       url.searchParams.set("invite", waiting.code);
-      url.hash = guidedChallenge ? "practice/challenge" : "chess";
+      url.hash = custom ? "tools/custom" : guidedChallenge ? "practice/challenge" : "chess";
       controls.querySelector(".invite-link input").value = url.href;
       content.querySelector(".match-actions").replaceChildren();
       drawRatings();
       return;
     }
-    controls.innerHTML = guidedChallenge ? (otherMatch
+    controls.innerHTML = custom ? '<p class="help">Untimed · Unrated</p><a class="practice-cta" href="#tools">Back to Tools</a>' +
+      (active() ? '<button type="button" data-action="leave">Leave match</button>' : '') : guidedChallenge ? (otherMatch
       ? '<p class="help">Finish your current match or challenge first.</p>'
       : active() ? '<button type="button" data-action="leave">Leave match</button>'
       : `<p class="help">Play an untimed, unranked game with a friend. Each player gets three requests per match.</p>
@@ -952,11 +955,11 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     }
     const actions = content.querySelector(".match-actions");
     const bot = /bot/i.test(data?.mode ?? "");
-    const abort = !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
+    const abort = !custom && !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
     const onlineFinished = data?.mode === "online";
     actions.innerHTML = result() ? `<button class="primary" data-action="rematch">Rematch</button>
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
-      ${review ? "" : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>'}` :
+      ${review ? "" : (custom ? '<button data-action="review">Review</button>' : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>')}` :
       active() ? `${guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
         <button data-action="reset"${resetting ? ' disabled aria-busy="true"' : ""}>${resetting ? "Resetting…" : "Reset game"}</button>` : ""}
         ${data.state.turn === data.side && data.state.claimReason ? '<button data-action="claim">Claim draw</button>' :

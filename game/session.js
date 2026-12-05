@@ -459,7 +459,7 @@ export function action(first, second) {
   if (browserRecord) second = { id: second.id.slice(localHistoryPrefix.length) };
   const useWorker = browserRecord || !session.network || (localGame &&
     ["bot","reset","undo","legal","move","claimDraw","resign","rematch","leave"].includes(first));
-  if (!useWorker && localGame && ["queue","createInvite","joinInvite"].includes(first) && session.result) {
+  if (!useWorker && localGame && ["queue","createInvite","createCustomInvite","joinInvite"].includes(first) && session.result) {
     localGame = false;
     clearMatch();
   }

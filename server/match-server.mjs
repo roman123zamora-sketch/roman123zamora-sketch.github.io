@@ -19,7 +19,7 @@ const publicOrigins = new Set((process.env.EXALTED_SITE_ORIGIN ?? "").split(",")
 const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|puzzles\/(?:index|archive|(?:checkmate|material)\/[0-9]+)\.json)|styles\/[a-z0-9-]+\.css|(?:ui|tabs)\/[a-z0-9-]+\.js|game\/(?:[a-z0-9-]+\.(?:js|luau)|(?:rules|engine)\/[a-z0-9-]+\.luau|vendor\/(?:luau-web\.js|lib\/[a-z0-9-]+\.js)))$/;
 const actions = new Set([
   "profile", "avatar", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "queue", "challenge",
-  "challengeRespond", "createInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
+  "challengeRespond", "createInvite", "createCustomInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
   "rematch", "rematchRespond", "rematchCancel", "timePresence", "guidedRequest", "guidedResponse"
 ]);
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8" };
@@ -115,7 +115,7 @@ async function dispatch(op, id, first, second) {
     } else {
       if (event.kind === "state") {
         const { mode, variant, baseSeconds, increment } = event.data;
-        user.activeControl = mode === "online" ? { variant, control: `${baseSeconds / 60} | ${increment}` } : undefined;
+        user.activeControl = mode === "online" && Number.isFinite(baseSeconds) ? { variant, control: `${baseSeconds / 60} | ${increment}` } : undefined;
       } else if (event.kind === "result") user.activeControl = undefined;
       user.events.push({ id: ++user.cursor, kind: event.kind, data: event.data });
       if (user.events.length > 500) user.events.shift();
@@ -189,6 +189,17 @@ function selectData(kind, data) {
     case "deleteHistoryMatch": case "equipBoard": return { id: typeof input.id === "string" ? input.id.slice(0, 48) : undefined };
     case "queue": return { ...timer, newOpponent: input.newOpponent === true };
     case "createInvite": return { ...timer, guided: input.guided === true, code: randomUUID() };
+    case "createCustomInvite": {
+      const board = input.setup?.board;
+      const entries = board && typeof board === "object" && !Array.isArray(board) ? Object.entries(board) : [];
+      const valid = entries.length <= 64 && entries.every(([square, piece]) =>
+        /^[a-h][1-8]$/.test(square) && typeof piece === "string" && /^[wb][PNBRQK]$/.test(piece));
+      return {
+        custom: true, code: randomUUID(),
+        hostSide: ["w", "b"].includes(input.hostSide) ? input.hostSide : undefined,
+        setup: valid ? { board: Object.fromEntries(entries), turn: ["w", "b"].includes(input.setup?.turn) ? input.setup.turn : undefined } : undefined
+      };
+    }
     case "guidedRequest": return { ...context, request: ["undo", "reset", "hide"].includes(input.request) ? input.request : undefined };
     case "guidedResponse": return { ...context, requestId: typeof input.requestId === "string" ? input.requestId.slice(0, 64) : undefined, accept: input.accept === true };
     case "joinInvite": return {
@@ -474,7 +485,7 @@ async function serve(request, response) {
           const control = `${selected.baseSeconds / 60} | ${selected.increment ?? 0}`;
           if (timeChoices.has(control)) user.timePresence = { variant: "chess", control };
         }
-        await dispatch("action", user.id, kind, selected);
+        await dispatch("action", user.id, kind === "createCustomInvite" ? "createInvite" : kind, selected);
         if (kind === "leave") {
           user.activeControl = undefined;
           user.events.push({ id: ++user.cursor, kind: "left" });

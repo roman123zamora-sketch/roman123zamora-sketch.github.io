@@ -1,7 +1,7 @@
 import { createPositionTools } from "../game/position-tools.js";
 import { parsePgn } from "../game/game-notation.js";
 import { bindBoardDrag } from "../game/board-drag.js";
-import { playHistoryStepSound, playManualStepSound, session } from "../game/session.js";
+import { action, playHistoryStepSound, playManualStepSound, session, subscribe } from "../game/session.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -11,24 +11,30 @@ import { createEvaluationBar } from "../ui/evaluation-bar.js";
 import { createMoveClassification, describeGrade } from "../ui/move-classification.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
+import { renderMatch } from "../ui/match-view.js";
 import { createBestMoveControl } from "../ui/review-best-move.js";
 
 const modes = [["analysis", "Analysis", "M3 19h18M5 16v-5m7 5V5m7 11V8"],
   ["editor", "Board Editor", "M3 3h18v18H3zM9 3v18m6-18v18M3 9h18m-18 6h18"],
-  ["import", "Import Game", "M5 13v7h14v-7M12 3v12m-4-4 4 4 4-4"]];
+  ["import", "Import Game", "M5 13v7h14v-7M12 3v12m-4-4 4 4 4-4"],
+  ["custom", "Custom Game", "M3 5h18v14H3zm4 7h6m-3-3v6m6-3h1"]];
 const trash = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7"/></svg>';
 const captureValues = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
 const sideName = side => side === "b" ? "Black" : "White";
 const defaultContext = { variant: "chess", side: "w" };
+let customDraft;
 
 export default function tools(content, { self = false, guided = false, control = "3 | 0" } = {}) {
+  if (!self && location.hash === "#tools/custom") {
+    return renderMatch(content, { title: "Custom Game", custom: true });
+  }
   let mode = self ? "self" : "analysis";
   const title = self ? (guided ? "Guided Play Yourself" : "Play Yourself") : "Tools";
   content.innerHTML = `
     <div class="board-layout match chess-workbench">
       <aside class="panel setup"><h1>${title}</h1>
         ${self ? '<button type="button" data-leave>← Back</button>' :
-      `<div class="time-category-grid">${modes.map(([key, name, path]) => `
+      `<div class="time-category-grid tools-mode-grid">${modes.map(([key, name, path]) => `
         <button type="button" class="time-card" data-tool="${key}" aria-pressed="false"><strong>${name}</strong>
         <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${path}"/></svg></button>`).join("")}</div>`}
         ${guided ? '<label><input type="checkbox" data-eval checked> Show evaluation bar</label><label><input type="checkbox" data-badges checked> Show move classifications</label>' : ""}
@@ -50,6 +56,12 @@ export default function tools(content, { self = false, guided = false, control =
             <button data-step="-1" aria-label="Previous move">←</button><button data-step="1" aria-label="Next move">→</button>
           </div>
           <div class="action-row" data-editor hidden><button data-start>↻ Starting Position</button><button data-clear>${trash} Clear Board</button></div>
+          <form class="custom-invite" data-custom hidden>
+            <p class="help">Set up an untimed, unrated game. Castling is disabled in custom positions.</p>
+            <label>First to move <select name="turn"><option value="w">White</option><option value="b">Black</option></select></label>
+            <label>Play as <select name="hostSide"><option value="w">White</option><option value="b">Black</option></select></label>
+            <button type="submit" class="primary">Create challenge link</button>
+          </form>
           <button data-best hidden>Show best move</button>
           <p class="help" data-best-status role="status"></p>
           <p class="help" data-status role="status"></p>
@@ -77,7 +89,9 @@ export default function tools(content, { self = false, guided = false, control =
   const clock = { w: minutes * 60000, b: minutes * 60000 };
   let clockStart, clockSide, flagged;
   let initial, editor, selected, promotion, grade, dragPiece, paletteSelection;
-  let importedPlayers = {}, importedResult;
+  let importedResult;
+  const layouts = { custom: customDraft?.board };
+  let creatingInvite = false;
   const playerName = session.account?.username || session.profile?.name || "Guest";
   let frames = [], ply = 0, busy = false, generation = 0;
   const separate = {};
@@ -93,7 +107,8 @@ export default function tools(content, { self = false, guided = false, control =
     label.className = "match-player";
     const name = document.createElement("span");
     name.dataset.name = "";
-    label.append(playerAvatar(currentAvatar()), name);
+    if (self) label.append(playerAvatar(currentAvatar()));
+    label.append(name);
     const output = document.createElement("output");
     output.className = "clock";
     output.dataset.side = side;
@@ -123,7 +138,7 @@ export default function tools(content, { self = false, guided = false, control =
   }
 
   const request = input => worker.run("courseLesson", { opening: true, workbench: true, ...input });
-  const editing = () => mode === "editor";
+  const editing = () => mode === "editor" || mode === "custom";
   const playable = () => ["analysis", "self"].includes(mode) && !busy && !flagged &&
     ply === frames.length - 1 && Boolean(Object.values(frames[ply]?.legal ?? {}).length);
   const moves = () => frames.slice(1).map((frame, index) => ({
@@ -134,7 +149,7 @@ export default function tools(content, { self = false, guided = false, control =
   const badges = () => (mode === "analysis" || mode === "import" || guided) && $("[data-badges]")?.checked !== false;
 
   function draw() {
-    const state = editing() ? { board: editor ?? {}, turn: "w" } : frames[ply]?.state;
+    const state = editing() ? { board: editor ?? {}, turn: mode === "custom" ? $("[name=turn]").value : "w" } : frames[ply]?.state;
     if (state && !editing() && ply) state.lastMove = frames[ply].move;
     const orientation = boardSide(self ? (state?.turn ?? "w") : "w");
     const targets = playable() && selected ? Object.values(frames[ply].legal).filter(move => move.from === selected) : [];
@@ -155,7 +170,7 @@ export default function tools(content, { self = false, guided = false, control =
     const points = side => captured[side].reduce((total, piece) => total + (captureValues[piece[1]] ?? 0), 0);
     for (const side of ["w", "b"]) {
       const row = $(`[data-player="${side}"]`);
-      const name = (mode === "import" ? importedPlayers[side] || sideName(side) : playerName + " · " + sideName(side));
+      const name = self ? playerName + " · " + sideName(side) : sideName(side);
       if (row.querySelector("[data-name]").textContent !== name) row.querySelector("[data-name]").textContent = name;
       row.classList.toggle("turn", state?.turn === side && !flagged && !editing());
       const strip = row.querySelector(".captures");
@@ -341,16 +356,18 @@ export default function tools(content, { self = false, guided = false, control =
   function switchMode(next) {
     generation++;
     if (dialog.open) dialog.close();
-    if (!self && mode !== "editor") separate[mode] = { frames, ply };
+    if (editing()) layouts[mode] = editor;
+    else if (!self) separate[mode] = { frames, ply };
     mode = next;
     ({ frames = next === "import" || !initial ? [] : [initial], ply = 0 } = self ? {} : separate[next] ?? {});
-    if (editing() && initial) editor ??= { ...initial.state.board };
+    if (editing()) editor = layouts[mode] ?? (initial ? { ...initial.state.board } : undefined);
     busy = false;
     selected = paletteSelection = undefined;
     status.textContent = "";
     for (const button of content.querySelectorAll("[data-tool]")) button.setAttribute("aria-pressed", String(button.dataset.tool === mode));
     for (const palette of content.querySelectorAll("[data-palette]")) palette.hidden = !editing();
     $("[data-editor]").hidden = !editing();
+    $("[data-custom]").hidden = mode !== "custom";
     $("[data-history]").hidden = editing();
     $("[data-import]").hidden = mode !== "import";
     if (self) {
@@ -371,11 +388,10 @@ export default function tools(content, { self = false, guided = false, control =
     busy = true;
     status.textContent = "Reading game…";
     try {
-      const { setup, line: notation, players, result: importedOutcome } = parsePgn(event.target.querySelector("textarea").value);
+      const { setup, line: notation, result: importedOutcome } = parsePgn(event.target.querySelector("textarea").value);
       const result = await request({ ...setup, line: notation });
       if (current !== generation) return;
       frames = Object.values(result.frames);
-      importedPlayers = players;
       importedResult = importedOutcome;
       ply = 0;
       status.textContent = "";
@@ -387,7 +403,39 @@ export default function tools(content, { self = false, guided = false, control =
       if (current === generation) { busy = false; draw(); }
     }
   };
-  for (const button of content.querySelectorAll("[data-tool]")) button.onclick = () => switchMode(button.dataset.tool);
+  const inviteForm = $("[data-custom]");
+  inviteForm.elements.turn.value = customDraft?.turn ?? "w";
+  inviteForm.elements.hostSide.value = customDraft?.hostSide ?? "w";
+  inviteForm.elements.turn.onchange = draw;
+  inviteForm.onsubmit = event => {
+    event.preventDefault();
+    if (creatingInvite) return;
+    if (session.invite?.setup || session.match?.setup && !session.result) { location.hash = "#tools/custom"; return; }
+    if (session.invite || (session.match && !session.result) || session.queue) {
+      status.textContent = "Leave your current match, challenge, or search before creating a link.";
+      return;
+    }
+    if (!session.network) {
+      status.textContent = "Connect to the match server to create a challenge link.";
+      return;
+    }
+    creatingInvite = true;
+    inviteForm.querySelector("button").disabled = true;
+    status.textContent = "Creating challenge link…";
+    action("createCustomInvite", { hostSide: inviteForm.elements.hostSide.value,
+      setup: { board: editor ?? {}, turn: inviteForm.elements.turn.value } });
+  };
+  const unsubscribe = subscribe((kind, data) => {
+    if (!creatingInvite || !["error", "reject", "inviteRoom"].includes(kind)) return;
+    creatingInvite = false;
+    inviteForm.querySelector("button").disabled = false;
+    if (kind !== "inviteRoom") status.textContent = data?.reason ?? (typeof data === "string" ? data : "Could not create the challenge.");
+  });
+  for (const button of content.querySelectorAll("[data-tool]")) button.onclick = () => {
+    if (button.dataset.tool === "custom" && (session.invite?.setup || session.match?.setup && !session.result)) {
+      location.hash = "#tools/custom";
+    } else switchMode(button.dataset.tool);
+  };
   if (self) {
     $("[data-reset]").onclick = () => switchMode("self");
     $("[data-leave]").onclick = () => { location.hash = guided ? "#practice" : "#chess"; };
@@ -409,7 +457,10 @@ export default function tools(content, { self = false, guided = false, control =
 
   return () => {
     generation++;
+    if (!self) customDraft = { board: mode === "custom" ? editor : layouts.custom,
+      turn: inviteForm.elements.turn.value, hostSide: inviteForm.elements.hostSide.value };
     events.abort();
+    unsubscribe();
     clearInterval(interval);
     clearDrag();
     drag.destroy();

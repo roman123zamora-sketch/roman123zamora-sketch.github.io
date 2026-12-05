@@ -115,7 +115,7 @@ export function reviewGame(match, result, retry = false, reviewId) {
   if (lastPlayerMove < 0 && !saved) return;
   const game = {
     level: match.level, side: match.side, ratings: match.ratings,
-    mode: match.mode, botMode: match.botMode, matchRef: match.matchId,
+    setup: match.setup, mode: match.mode, botMode: match.botMode, matchRef: match.matchId,
     startedAt: match.startedAt, players: match.players,
     moves: moves.map(move => ({ f: move.from, t: move.to, p: move.promotion, c: move.color, captured: move.captured }))
   };
@@ -151,7 +151,7 @@ export function reviewGame(match, result, retry = false, reviewId) {
         return;
       }
       tools = createPositionTools();
-      const frames = Object.values(await tools.run("review", { variant: "chess", moves: game.moves }));
+      const frames = Object.values(await tools.run("review", { variant: "chess", setup: game.setup, moves: game.moves }));
       const context = { side: game.side };
       for (let ply = job.cursor; ply < moves.length && current(); ply++) {
         const move = moves[ply];
@@ -238,7 +238,7 @@ export function reviewSavedGame(record, playerName) {
   if (existing) return existing[0];
   const other = record.side === "w" ? "b" : "w";
   return reviewGame({
-    matchId: record.id, startedAt: record.startedAt ?? record.ts, mode: record.mode, variant: record.v,
+    matchId: record.id, startedAt: record.startedAt ?? record.ts, mode: record.mode, setup: record.setup, variant: record.v,
     side: record.side, level: record.botRating, players: { [record.side]: playerName, [other]: record.opp },
     state: { history: moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c })) }
   }, { result: record.result }, false, "saved:" + record.id);
@@ -256,7 +256,7 @@ export function resumeReview(id) {
   const { game } = entry;
   reviewGame({
     mode: game.mode ?? "bot", matchId: game.matchRef, startedAt: game.startedAt, players: game.players, variant: "chess", side: game.side, level: game.level, ratings: game.ratings,
-    botMode: game.botMode, state: { history: game.moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c, captured: move.captured })) }
+    setup: game.setup, botMode: game.botMode, state: { history: game.moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c, captured: move.captured })) }
   }, { result: "review" }, true, id);
 }
 

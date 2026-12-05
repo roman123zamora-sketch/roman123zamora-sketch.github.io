@@ -400,4 +400,33 @@ function Engine.public(state)
   status=status,drawReason=reason,claimReason=claim,
   mayClaimWithMove=active and not claim and Engine.mayClaimWithMove(state),halfmove=state.halfmove,fullmove=state.fullmove}
 end
+function Engine.customPosition(setup)
+ if type(setup)~="table" or type(setup.board)~="table" or (setup.turn~="w" and setup.turn~="b") then
+  return nil,"Choose which color moves first and place both kings."
+ end
+ local kings={w=0,b=0}
+ local board={}
+ for square,piece in pairs(setup.board) do
+  if type(square)~="string" or not string.match(square,"^[a-h][1-8]$") or
+      type(piece)~="string" or not string.match(piece,"^[wb][PNBRQK]$") then
+   return nil,"The board contains an invalid square or piece."
+  end
+  if string.sub(piece,2)=="K" then
+   local color=string.sub(piece,1,1)
+   kings[color]+=1
+  elseif string.sub(piece,2)=="P" and string.match(square,"[18]$") then
+   return nil,"Move pawns off the first and eighth ranks."
+  end
+  board[square]=piece
+ end
+ if kings.w~=1 or kings.b~=1 then return nil,"Place exactly one king of each color." end
+ local state={board=board,turn=setup.turn,castling={},halfmove=0,fullmove=1,history={},positions={}}
+ if Engine.inCheck(state,setup.turn=="w" and "b" or "w") then
+  return nil,"The side waiting to move cannot be in check."
+ end
+ state.positions[Engine.positionKey(state)]=1
+ local status=Engine.status(state)
+ if status~="playing" and status~="check" then return nil,"Choose a starting position that is still playable." end
+ return state
+end
 return Engine

@@ -44,7 +44,7 @@ function navigate() {
   if (location.hash === "#puzzles") history.replaceState(history.state, "", "#chess/puzzles");
   if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
   const hash = location.hash.slice(1);
-  const page = (["rankings", "practice"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
+  const page = (["rankings", "practice", "tools"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
   for (const link of links) {
     if (link.hash === "#" + page) {
       link.setAttribute("aria-current", "page");
@@ -143,11 +143,15 @@ subscribe((kind, match) => {
   if (kind === "result") reviewGame(session.match, match);
   const viewingRetry = /^#practice\/(?:game|saved)%3A/i.test(location.hash);
   if (kind === "inviteRoom") {
-    const page = match.guided ? "#practice/challenge" : "#chess";
+    const page = match.setup ? "#tools/custom" : match.guided ? "#practice/challenge" : "#chess";
     if (!viewingRetry && (location.hash || "#chess") !== page) location.hash = page;
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
+  if (match.setup) {
+    if (location.hash !== "#tools/custom") location.hash = "#tools/custom";
+    return;
+  }
   if (match.mode === "guidedOnline") {
     if (!viewingRetry && location.hash !== "#practice/challenge") location.hash = "#practice/challenge";
     return;
