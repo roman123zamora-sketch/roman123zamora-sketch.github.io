@@ -124,7 +124,7 @@ return function(op, time, id, first, second)
   if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice,first.live,first.refine) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
-    local after=engine.apply(state,move)
+    local after=(op=="workbenchMove" and engine.applyRecorded or engine.apply)(state,move)
     if op=="workbenchMove" then
      local view=engine.public(after)
      local entry=after.history[#after.history]
@@ -241,7 +241,7 @@ return function(op, time, id, first, second)
     end
    end
    if not chosen then error("Invalid course move: "..(type(intent)=="string" and intent or intent.from.."-"..intent.to)) end
-   state=engine.apply(state,chosen)
+   state=engine.applyRecorded(state,chosen)
    local frame=describe(chosen)
    if first.opening then
     frame.san=state.history[#state.history].san
@@ -254,7 +254,7 @@ return function(op, time, id, first, second)
    local original=state
    for _,move in ipairs(frames[#frames].legal) do
     if move.from==first.promotion.from and move.to==first.promotion.to and move.promotion then
-     state=engine.apply(original,move)
+     state=engine.applyRecorded(original,move)
      promotions[move.promotion]=describe(move)
     end
    end
@@ -264,7 +264,7 @@ return function(op, time, id, first, second)
    local original=state
    for _,move in ipairs(frames[#frames].legal) do
     if move.from==first.explore.from and not move.promotion then
-     state=engine.apply(original,move)
+     state=engine.applyRecorded(original,move)
      local result=describe(move)
      local reply
      if first.explore.goal=="safe" then
@@ -328,7 +328,7 @@ return function(op, time, id, first, second)
    for _,move in ipairs(engine.legalMoves(state,entry.f,entry.c or state.turn)) do
     if move.to==entry.t then
      if move.promotion then move.promotion=entry.p or "Q" end
-     state=engine.apply(state,move)
+     state=engine.applyRecorded(state,move)
      table.insert(positions,snapshot())
      found=true
      break

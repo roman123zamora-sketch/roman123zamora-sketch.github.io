@@ -316,12 +316,6 @@ function Engine.apply(state,move,recordHistory)
  local nextState,entry=applyPosition(state,move,recordHistory~=false)
  if not nextState then return nil end
  if recordHistory~=false then
-  local suffix=""
-  if Engine.inCheck(nextState,nextState.turn) then
-   suffix=Engine.hasLegal(nextState) and "+" or "#"
-  end
-  entry.san=Engine.sanStem(state,move)..suffix
-  entry.number=state.fullmove
   nextState.history=table.clone(state.history)
   table.insert(nextState.history,entry)
  end
@@ -330,6 +324,20 @@ function Engine.apply(state,move,recordHistory)
  if recordHistory==false then nextState.proofKey=key end
  nextState.positions[key]=(nextState.positions[key] or 0)+1
  return nextState
+end
+
+-- Only moves presented to players need notation. Engine search uses apply/searchApply.
+function Engine.applyRecorded(state,move)
+ local after=Engine.apply(state,move)
+ if not after then return nil end
+ local suffix=""
+ if Engine.inCheck(after,after.turn) then
+  suffix=Engine.hasLegal(after) and "+" or "#"
+ end
+ local entry=after.history[#after.history]
+ entry.san=Engine.sanStem(state,move)..suffix
+ entry.number=state.fullmove
+ return after
 end
 
 function Engine.insufficientMaterial(state)

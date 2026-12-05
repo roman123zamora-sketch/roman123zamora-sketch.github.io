@@ -344,7 +344,7 @@ local function runChessBot(m,generation)
  end
  snapshot(m)
  local before=m.state
- m.state=Chess.apply(before,move)
+ m.state=Chess.applyRecorded(before,move)
  if m.botMode=="guided" then
   markBookMove(before,move,m.state.history[#m.state.history])
  end
@@ -410,7 +410,7 @@ local function requestMove(p,data)
  if m.mode=="bot" then table.insert(m.humanTurns,#m.snapshots+1) end
  local capturedTarget=m.state.board[to]~=nil or chosen.special=="enpassant"
  local before=m.state
- snapshot(m); m.botGeneration+=1; m.state=engine.apply(m.state,chosen)
+ snapshot(m); m.botGeneration+=1; m.state=engine.applyRecorded(m.state,chosen)
  if m.botMode=="guided" or m.mode=="guidedOnline" then
   markBookMove(before,chosen,m.state.history[#m.state.history])
  end
@@ -534,7 +534,7 @@ Action.OnServerEvent:Connect(function(p,kind,data)
    if not move then return end
    table.insert(restored.snapshots,state)
    if state.turn==(data.side=="b" and "b" or "w") then table.insert(restored.humanTurns,#restored.snapshots) end
-   restored.state=Chess.apply(state,move)
+   restored.state=Chess.applyRecorded(state,move)
   end
   local status=Chess.status(restored.state)
   if status~="playing" and status~="check" then return end
