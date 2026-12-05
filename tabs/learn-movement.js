@@ -25,10 +25,7 @@ export function openMovement(panel, progress, save, home) {
           <h2 data-exercise></h2>
           <p data-instruction></p>
           <p class="learn-feedback" role="status"></p>
-          <div class="action-row">
-            <button type="button" data-reset>Try again</button>
-            <button type="button" class="primary" data-next hidden>Next exercise</button>
-          </div>
+
         </div>
         <div class="movement-list"></div>
       </section>
@@ -42,37 +39,38 @@ export function openMovement(panel, progress, save, home) {
   const $ = selector => panel.querySelector(selector);
   const slot = $(".board-slot");
   const status = $(".learn-feedback");
-  const next = $("[data-next]");
   const dialog = $("dialog");
   const boardSide = addBoardFlip(slot, draw);
-  const groups = [];
   const buttons = [];
   const completed = new Set(progress.completed ?? []);
   let piece = 0, index = 0, square, type, color, apples, used, selected, promotion;
   let exercise;
   let destroyed = false;
 
-  for (const [pieceIndex, lesson] of movementLessons.entries()) {
-    const group = document.createElement("details");
-    group.className = "puzzle-menu";
-    const summary = document.createElement("summary");
-    summary.append(createChessPiece(lesson.type, "white"), document.createTextNode(lesson.name));
-    const grid = document.createElement("div");
-    grid.className = "puzzle-levels";
-    buttons[pieceIndex] = lesson.exercises.map(({ title }, exerciseIndex) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.textContent = `${exerciseIndex + 1}. ${title}`;
-      button.onclick = () => start(pieceIndex, exerciseIndex);
-      grid.append(button);
-      return button;
-    });
-    group.append(summary, grid);
-    $(".movement-list").append(group);
-    groups.push(group);
+  let advanceTimer;
+  const id = (p, i) => movementLessons[p].type + "-" + (i + 1);
+  const nextUnfinished = p => movementLessons[p].exercises.findIndex((_, i) => !completed.has(id(p, i)));
+
+  for (const [p, lesson] of movementLessons.entries()) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "movement-piece";
+    const label = document.createElement("span");
+    label.textContent = lesson.name;
+    const count = document.createElement("span");
+    count.className = "movement-count";
+    button.append(createChessPiece(lesson.type, "white"), label, count);
+    button.onclick = () => start(p, Math.max(0, nextUnfinished(p)));
+    $(".movement-list").append(button);
+    buttons.push(button);
   }
 
-  const id = (p, i) => movementLessons[p].type + "-" + (i + 1);
+  function following(p, i) {
+    if (i + 1 < movementLessons[p].exercises.length) return [p, i + 1];
+    if (p + 1 < movementLessons.length) return [p + 1, Math.max(0, nextUnfinished(p + 1))];
+    return undefined;
+  }
+
   const withinLimit = () => exercise.limit === undefined || used < exercise.limit;
   const playable = () => apples.length > 0 && withinLimit() && !promotion;
   const targets = () => movementTargets(square, type, color, apples, used === 0 ? exercise.passing : undefined);
@@ -90,10 +88,10 @@ export function openMovement(panel, progress, save, home) {
     const remaining = `${apples.length} ${apples.length === 1 ? "apple" : "apples"} to collect`;
     const turns = exercise.limit === undefined ? "" : ` · ${Math.max(0, exercise.limit - used)} moves left`;
     $("[data-remaining]").textContent = apples.length ? remaining + turns : "All apples collected";
-    next.hidden = apples.length > 0 || (piece === movementLessons.length - 1 && index === movementLessons[piece].exercises.length - 1);
   }
 
   function start(p, i, restore = false) {
+    clearTimeout(advanceTimer);
     drag.cancel();
     promotion = undefined;
     if (dialog.open) dialog.close();
@@ -110,11 +108,10 @@ export function openMovement(panel, progress, save, home) {
     selected = false;
     $("[data-piece-name]").textContent = lesson.name;
     $("[data-description]").textContent = lesson.description;
-    $("[data-exercise]").textContent = exercise.title;
+    $("[data-exercise]").textContent = `Exercise ${index + 1} of ${lesson.exercises.length}`;
     $("[data-instruction]").textContent = exercise.instruction;
-    status.textContent = !apples.length ? "Exercise complete!" : withinLimit() ? "" : "Out of moves. Try the exercise again.";
+    status.textContent = !apples.length ? "Exercise complete!" : withinLimit() ? "" : "Out of moves. Select this piece to restart.";
     status.dataset.outcome = !apples.length ? "correct" : withinLimit() ? "" : "wrong";
-    groups[piece].open = true;
     updateProgress();
     draw();
   }
@@ -124,13 +121,15 @@ export function openMovement(panel, progress, save, home) {
     progress.exercise = index;
     progress.completed = [...completed];
     progress.board = { square, type, apples, used };
-    for (const [p, row] of buttons.entries()) for (const [i, button] of row.entries()) {
-      const current = p === piece && i === index;
-      if (current) button.setAttribute("aria-current", "step");
+    for (const [p, button] of buttons.entries()) {
+      const lesson = movementLessons[p];
+      const total = lesson.exercises.length;
+      const done = lesson.exercises.filter((_, i) => completed.has(id(p, i))).length;
+      if (p === piece) button.setAttribute("aria-current", "step");
       else button.removeAttribute("aria-current");
-      const done = completed.has(id(p, i));
-      button.classList.toggle("movement-complete", done);
-      button.setAttribute("aria-label", button.textContent + (done ? ", complete" : ""));
+      button.classList.toggle("movement-complete", done === total);
+      button.querySelector(".movement-count").textContent = `${done}/${total}`;
+      button.setAttribute("aria-label", `${lesson.name}, ${done} of ${total} complete`);
     }
     save();
   }
@@ -147,8 +146,14 @@ export function openMovement(panel, progress, save, home) {
       status.textContent = "Exercise complete!";
       status.dataset.outcome = "correct";
       playSound("solved");
+      const next = following(piece, index);
+      if (next) advanceTimer = setTimeout(() => {
+        const restoreFocus = document.activeElement === buttons[piece];
+        start(...next);
+        if (restoreFocus) buttons[piece].focus({ preventScroll: true });
+      }, 600);
     } else if (!withinLimit()) {
-      status.textContent = "Out of moves. Try the exercise again.";
+      status.textContent = "Out of moves. Select this piece to restart.";
       status.dataset.outcome = "wrong";
       playSound("wrong");
     } else {
@@ -159,7 +164,7 @@ export function openMovement(panel, progress, save, home) {
     updateProgress();
     draw();
     if (before) {
-      ($(`button[data-square="${square}"]`) ?? (next.hidden ? $("[data-reset]") : next)).focus({ preventScroll: true });
+      ($(`button[data-square="${square}"]`) ?? buttons[piece]).focus({ preventScroll: true });
     }
   }
 
@@ -202,19 +207,17 @@ export function openMovement(panel, progress, save, home) {
     }
   };
   $("[data-course]").onclick = home;
-  $("[data-reset]").onclick = () => start(piece, index);
-  next.onclick = () => {
-    if (index + 1 < movementLessons[piece].exercises.length) start(piece, index + 1);
-    else start(piece + 1, 0);
-    buttons[piece][index].focus();
-  };
   const restoredPiece = movementLessons[progress.piece] ? progress.piece : 0;
   const restoredExercise = movementLessons[restoredPiece].exercises[progress.exercise] ? progress.exercise : 0;
-  start(restoredPiece, restoredExercise, restoredPiece === progress.piece && restoredExercise === progress.exercise);
+  const resume = restoredPiece === progress.piece && restoredExercise === progress.exercise;
+  const next = resume && progress.board?.apples?.length === 0 && following(restoredPiece, restoredExercise);
+  if (next) start(...next);
+  else start(restoredPiece, restoredExercise, resume);
   $("h1").focus();
 
   return () => {
     destroyed = true;
+    clearTimeout(advanceTimer);
     drag.destroy();
     if (dialog.open) dialog.close();
   };
