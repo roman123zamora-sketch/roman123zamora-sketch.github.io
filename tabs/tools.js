@@ -1,3 +1,4 @@
+import { toolIcon } from "../ui/tool-art.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { parsePgn } from "../game/game-notation.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -14,10 +15,8 @@ import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
 import { renderMatch } from "../ui/match-view.js";
 import { createBestMoveControl } from "../ui/review-best-move.js";
 
-const modes = [["analysis", "Analysis", "M3 19h18M5 16v-5m7 5V5m7 11V8"],
-  ["editor", "Board Editor", "M3 3h18v18H3zM9 3v18m6-18v18M3 9h18m-18 6h18"],
-  ["import", "Import Game", "M5 13v7h14v-7M12 3v12m-4-4 4 4 4-4"],
-  ["custom", "Custom Game", "M3 5h18v14H3zm4 7h6m-3-3v6m6-3h1"]];
+const modes = [["analysis", "Analysis"], ["editor", "Board Editor"],
+  ["import", "Import Game"], ["custom", "Custom Game"]];
 const trash = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7"/></svg>';
 const captureValues = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
 const sideName = side => side === "b" ? "Black" : "White";
@@ -34,9 +33,9 @@ export default function tools(content, { self = false, guided = false, control =
     <div class="board-layout match chess-workbench">
       <aside class="panel setup"><h1>${title}</h1>
         ${self ? '<button type="button" data-leave>← Back</button>' :
-      `<div class="time-category-grid tools-mode-grid">${modes.map(([key, name, path]) => `
+      `<div class="time-category-grid tools-mode-grid">${modes.map(([key, name]) => `
         <button type="button" class="time-card" data-tool="${key}" aria-pressed="false"><strong>${name}</strong>
-        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><path d="${path}"/></svg></button>`).join("")}</div>`}
+        ${toolIcon(key)}</button>`).join("")}</div>`}
         ${guided ? '<label><input type="checkbox" data-eval checked> Show evaluation bar</label><label><input type="checkbox" data-badges checked> Show move classifications</label>' : ""}
       </aside>
       <section class="board-stage" aria-label="Chessboard workspace">

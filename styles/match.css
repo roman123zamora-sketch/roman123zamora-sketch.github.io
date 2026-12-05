@@ -294,7 +294,6 @@
 
 .online-actions:has([data-action="selfPlay"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .online-actions [data-action] { padding-inline: .25rem; }
-.chess-workbench .time-card svg { inline-size: 45%; max-inline-size: 2rem; }
 .chess-workbench .time-card strong { overflow-wrap: anywhere; line-height: 1.15; }
 .chess-workbench .setup label { display: block; margin-block-start: .7rem; }
 .chess-workbench textarea { box-sizing: border-box; inline-size: 100%; resize: vertical; }
