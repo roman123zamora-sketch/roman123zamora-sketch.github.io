@@ -308,3 +308,6 @@
 .tools-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .custom-invite:not([hidden]) { display: grid; gap: .65rem; margin-block-start: .85rem; }
 .custom-invite label { display: flex; justify-content: space-between; align-items: center; gap: .65rem; }
+
+.guided-self-time { margin-block: 1rem .75rem; }
+.chess-workbench [data-begin] { inline-size: 100%; }

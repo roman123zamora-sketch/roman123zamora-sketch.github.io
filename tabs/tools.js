@@ -1,3 +1,5 @@
+import { timeGroups } from "../game/time-controls.js";
+import { timeControlPicker } from "../ui/time-control-picker.js";
 import { toolIcon } from "../ui/tool-art.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { parsePgn } from "../game/game-notation.js";
@@ -36,7 +38,7 @@ export default function tools(content, { self = false, guided = false, control =
       `<div class="time-category-grid tools-mode-grid">${modes.map(([key, name]) => `
         <button type="button" class="time-card" data-tool="${key}" aria-pressed="false"><strong>${name}</strong>
         ${toolIcon(key)}</button>`).join("")}</div>`}
-        ${guided ? '<label><input type="checkbox" data-eval checked> Show evaluation bar</label><label><input type="checkbox" data-badges checked> Show move classifications</label>' : ""}
+        ${guided ? '<div class="guided-self-time" data-time-picker></div><button class="primary" type="button" data-begin disabled>Begin Match</button><label><input type="checkbox" data-eval checked> Show evaluation bar</label><label><input type="checkbox" data-badges checked> Show move classifications</label>' : ""}
       </aside>
       <section class="board-stage" aria-label="Chessboard workspace">
         <div class="editor-toolbar" data-palette="b" hidden></div>
@@ -84,7 +86,10 @@ export default function tools(content, { self = false, guided = false, control =
   const annotations = bindBoardAnnotations(slot);
   const evaluation = createEvaluationBar($(".bot-eval"));
   const bestMove = createBestMoveControl($("[data-best]"), $("[data-best-status]"), draw);
-  const [minutes, increment] = control.split("|").map(Number);
+  let [minutes, increment] = control.split("|").map(Number);
+  let selectedControl = control;
+  let selectedGroup = timeGroups.find(([, options]) => options.includes(control))?.[0];
+  let started = !guided;
   const clock = { w: minutes * 60000, b: minutes * 60000 };
   let clockStart, clockSide, flagged;
   let initial, editor, selected, promotion, grade, dragPiece, paletteSelection;
@@ -138,7 +143,7 @@ export default function tools(content, { self = false, guided = false, control =
 
   const request = input => worker.run("courseLesson", { opening: true, workbench: true, ...input });
   const editing = () => mode === "editor" || mode === "custom";
-  const playable = () => ["analysis", "self"].includes(mode) && !busy && !flagged &&
+  const playable = () => ["analysis", "self"].includes(mode) && started && !busy && !flagged &&
     ply === frames.length - 1 && Boolean(Object.values(frames[ply]?.legal ?? {}).length);
   const moves = () => frames.slice(1).map((frame, index) => ({
     ...frame.move, captured: frame.move.captured ?? frames[index].state.board[frame.move.to] ??
@@ -372,7 +377,7 @@ export default function tools(content, { self = false, guided = false, control =
     if (self) {
       clock.w = clock.b = minutes * 60000;
       flagged = undefined;
-      clockSide = initial ? "w" : undefined;
+      clockSide = started && initial ? "w" : undefined;
       clockStart = performance.now();
     }
     classify(false);
@@ -436,10 +441,49 @@ export default function tools(content, { self = false, guided = false, control =
     } else switchMode(button.dataset.tool);
   };
   if (self) {
-    $("[data-reset]").onclick = () => switchMode("self");
+    $("[data-reset]").hidden = guided;
+    $("[data-reset]").onclick = () => {
+      if (guided) started = false;
+      switchMode("self");
+      if (guided) { drawTimePicker(); $("[data-begin]").focus(); }
+    };
     $("[data-leave]").onclick = () => { location.hash = guided ? "#practice" : "#chess"; };
   }
+  function drawTimePicker(focus) {
+    const picker = $("[data-time-picker]");
+    picker.innerHTML = timeControlPicker(selectedGroup, selectedControl, { locked: started });
+    const begin = $("[data-begin]");
+    begin.hidden = started;
+    begin.disabled = !initial;
+    $("[data-reset]").hidden = !started;
+    if (focus) picker.querySelector(focus)?.focus();
+  }
+
   if (guided) {
+    $("[data-time-picker]").onclick = event => {
+      const button = event.target.closest("button");
+      if (!button || started) return;
+      const { timeGroup, time } = button.dataset;
+      if (timeGroup) {
+        selectedGroup = selectedGroup === timeGroup ? undefined : timeGroup;
+        const choices = timeGroups.find(([name]) => name === selectedGroup)?.[1];
+        if (choices && !choices.includes(selectedControl)) selectedControl = choices[0];
+      } else if (time) selectedControl = time;
+      [minutes, increment] = selectedControl.split("|").map(Number);
+      clock.w = clock.b = minutes * 60000;
+      updateClock();
+      drawTimePicker(timeGroup ? `[data-time-group="${timeGroup}"]` : `[data-time="${time}"]`);
+    };
+    $("[data-begin]").onclick = () => {
+      if (!initial || started) return;
+      started = true;
+      clockSide = "w";
+      clockStart = performance.now();
+      drawTimePicker();
+      draw();
+      slot.querySelector('button[data-square="e2"]')?.focus({ preventScroll: true });
+    };
+    drawTimePicker();
     $("[data-eval]").onchange = draw;
     $("[data-badges]").onchange = () => { classify(false); draw(); };
   }
@@ -448,7 +492,8 @@ export default function tools(content, { self = false, guided = false, control =
   request({}).then(result => {
     if (events.signal.aborted) return;
     initial = Object.values(result.frames)[0];
-    if (self) { clockSide = "w"; clockStart = performance.now(); }
+    if (self && started) { clockSide = "w"; clockStart = performance.now(); }
+    if (guided) drawTimePicker();
     if (editing()) editor ??= { ...initial.state.board };
     else if (mode !== "import" && !frames.length) frames = [initial];
     draw();

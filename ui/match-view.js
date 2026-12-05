@@ -4,7 +4,7 @@ import { currentAvatar, playerAvatar } from "./player-avatar.js";
 import { startingElo } from "../game/match-season.js";
 import puzzles from "../tabs/puzzles.js";
 import { timeGroups } from "../game/time-controls.js";
-import { personIcon, timeIcon } from "./time-control-art.js";
+import { timeControlPicker } from "./time-control-picker.js";
 import { bindBoardAnnotations } from "./board-annotations.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
 import { onPracticeChange, practiceCategory, practiceData, resumeReview, reviewGame, reviewPending, skills } from "../game/practice.js";
@@ -871,17 +871,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       : preferences.control;
     const activeTimeGroup = active() ? timeGroups.find(([, options]) => options.includes(displayedControl))?.[0] : timeGroup;
     const counts = session.timePresence?.[variant] ?? {};
-    const online = (count, key) => `<span class="time-population" title="${count ?? 0} online" aria-label="${count ?? 0} online" data-presence="${key}">${personIcon}<span>${count ?? 0}</span></span>`;
-    const timeControls = botMode ? "" : `
-      <h2>Time control</h2>
-      <div class="time-category-grid">${timeGroups.map(([name, options]) =>
-        `<button type="button" class="time-card" data-time-group="${name}" aria-pressed="${name === activeTimeGroup}"${timeLocked ? " disabled" : ""}>
-          <strong>${name}</strong>${timeIcon(name)}${online(options.reduce((total, time) => total + (counts[time] ?? 0), 0), name)}
-        </button>`).join("")}</div>
-      ${activeTimeGroup ? `<div class="time-options action-row" aria-label="${activeTimeGroup} time controls">
-        ${timeGroups.find(([name]) => name === activeTimeGroup)[1].map(time =>
-          `<button type="button" aria-pressed="${time === displayedControl}" data-time="${time}"${timeLocked ? " disabled" : ""}>
-            ${time.endsWith(" | 0") ? time.split(" ")[0] + " min" : time}${online(counts[time], time)}</button>`).join("")}</div>` : ""}`;
+    const timeControls = botMode ? "" : timeControlPicker(activeTimeGroup, displayedControl, { locked: timeLocked, counts });
     function swapPuzzle() {
       if (!idlePuzzles) return;
       const host = content.querySelector(".idle-puzzle-host");
