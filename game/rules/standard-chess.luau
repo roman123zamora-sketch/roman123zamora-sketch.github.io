@@ -281,10 +281,47 @@ function Engine.searchApply(state,move)
  return nextState
 end
 
+function Engine.sanStem(state,move,legal)
+   local kind=string.sub(state.board[move.from],2,2)
+   if move.special=="castleK" then return "O-O" end
+   if move.special=="castleQ" then return "O-O-O" end
+   local capture=state.board[move.to]~=nil or move.special=="enpassant"
+   local head=kind=="P" and (capture and string.sub(move.from,1,1) or "") or kind
+   if kind~="P" then
+    local ambiguous,sameFile,sameRank=false,false,false
+    local candidates=legal
+    if not candidates then
+     candidates={}
+     for from,piece in pairs(state.board) do
+      if from~=move.from and piece==state.board[move.from] then
+       for _,other in ipairs(Engine.legalMoves(state,from,state.turn)) do
+        if other.to==move.to then table.insert(candidates,other) end
+       end
+      end
+     end
+    end
+    for _,other in ipairs(candidates) do
+     if other.from~=move.from and other.to==move.to and state.board[other.from]==state.board[move.from] then
+      ambiguous=true
+      if string.sub(other.from,1,1)==string.sub(move.from,1,1) then sameFile=true end
+      if string.sub(other.from,2)==string.sub(move.from,2) then sameRank=true end
+     end
+    end
+    if ambiguous then head=head..(not sameFile and string.sub(move.from,1,1) or not sameRank and string.sub(move.from,2) or move.from) end
+   end
+   return head..(capture and "x" or "")..move.to..(move.promotion and "="..move.promotion or "")
+  end
+
 function Engine.apply(state,move,recordHistory)
  local nextState,entry=applyPosition(state,move,recordHistory~=false)
  if not nextState then return nil end
  if recordHistory~=false then
+  local suffix=""
+  if Engine.inCheck(nextState,nextState.turn) then
+   suffix=Engine.hasLegal(nextState) and "+" or "#"
+  end
+  entry.san=Engine.sanStem(state,move)..suffix
+  entry.number=state.fullmove
   nextState.history=table.clone(state.history)
   table.insert(nextState.history,entry)
  end

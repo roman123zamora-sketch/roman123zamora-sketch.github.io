@@ -1,3 +1,4 @@
+import { addBoardFlip, bindHistoryWheel } from "./board-controls.js";
 import { bots, botById } from "../game/bot-roster.js";
 import { currentAvatar, playerAvatar } from "./player-avatar.js";
 import { startingElo } from "../game/match-season.js";
@@ -29,8 +30,8 @@ const captureOrder = "KQRBNP";
 
 const preferences = { control: "3 | 0", botId: "amara", side: "w" };
 
-function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey }) {
-  return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey };
+function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey, san }) {
+  return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey, san };
 }
 
 export function renderMatch(content, { title, guided = false, guidedChallenge = false, idlePuzzles = false }) {
@@ -75,6 +76,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   let historyTools;
   let historyNavigationSound = false;
   let historyFrames = [];
+  let notationTools;
+  let notationCache;
   let warnedClock;
   if (session.match?.variant === variant) {
     historyFrames[Object.values(session.match.state.history).length] = boardFrame(session.match.state);
@@ -161,6 +164,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     </dialog>`;
   const controls = content.querySelector(".match-controls");
   const slot = content.querySelector(".board-slot");
+  const boardSide = addBoardFlip(slot, drawBoard);
   const evaluation = createEvaluationBar(content.querySelector(".bot-eval"));
   const status = content.querySelector(".board-status");
   const quickPlay = content.querySelector(".quick-play");
@@ -477,12 +481,13 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       ? data.state : undefined, variant);
     evaluation.update(data, review, null, historyPly === null ? null : { state: historical }, {
       outcome: !browsing || review?.ply === review?.positions.length - 1 ? result()?.result : undefined,
+      orientation: boardSide(data?.side),
       projected: Boolean(!browsing && preview.board && preview.board !== data?.state.board)
     });
     const canDrag = !review && boardAcceptsInput();
     const nextFrame = board(getTheme(), false, {
       frame: slot.firstElementChild,
-      state: review?.positions[review.ply] ?? historical ?? data?.state, side: data?.side,
+      state: review?.positions[review.ply] ?? historical ?? data?.state, side: boardSide(data?.side),
       selected: browsing ? undefined : selected, targets: !browsing && selected && data.state.turn === data.side ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
       grade: !submitted && (!preview.destinations || browsing ||
@@ -723,7 +728,25 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     historyControls.querySelector("output").textContent = review ? `Move ${ply} of ${latest}`
       : historyPly !== null ? (historyFrames[ply] ? `Viewing history · ${ply}/${latest}` : "Loading history…")
       : result() ? "Final position" : "";
-    drawMoveList(content.querySelector(".move-list"), history, ply, goToHistory);
+    const frames = review?.positions ?? historyFrames;
+    const key = history.some(move => !move.san) && history.map(move => move.from + move.to + (move.promotion ?? "")).join(" ");
+    if (key && notationCache?.key !== key) {
+      notationTools?.close();
+      const worker = notationTools = createPositionTools();
+      notationCache = { key };
+      worker.run("review", { variant, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion })) })
+        .then(positions => {
+          if (notationTools !== worker) return;
+          notationCache = { key, positions: Object.values(positions) };
+          drawHistory();
+        }).catch(() => {}).finally(() => {
+          if (notationTools === worker) notationTools = undefined;
+          worker.close();
+        });
+    }
+    drawMoveList(content.querySelector(".move-list"), history.map((move, index) => ({
+      ...move, san: move.san ?? frames[index + 1]?.san ?? (key === notationCache?.key ? notationCache.positions?.[index + 1]?.san : undefined)
+    })), ply, goToHistory);
   }
 
   function returnToLive() {
@@ -731,6 +754,12 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     historyTools?.close();
     historyTools = undefined;
   }
+
+  bindHistoryWheel(slot, direction => {
+    const latest = review ? review.positions.length - 1 : Object.values(match()?.state.history ?? {}).length;
+    const ply = review?.ply ?? historyPly ?? latest;
+    return !reviewTools && (direction < 0 ? ply > 0 : ply < latest);
+  }, stepHistory);
 
   function stepHistory(direction) {
     const ply = review?.ply ?? historyPly ?? Object.values(match()?.state.history ?? {}).length;
@@ -898,6 +927,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
             <div class="online-actions">
               <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : "Play online"}</button>
               <button type="button" data-action="createInvite"${creatingInvite ? ' disabled aria-busy="true"' : ""}>Challenge</button>
+              <button type="button" data-action="selfPlay"${timeLocked ? " disabled" : ""}>Play Yourself</button>
             </div>
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
           ${setup || guided ? selector : ""}
@@ -992,6 +1022,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       return;
     }
     switch (button.dataset.action) {
+      case "selfPlay": location.hash = "#chess/self?" + new URLSearchParams({ time: preferences.control }); break;
       case "backPuzzles":
         resultDialog.close();
         if (!idlePuzzles) { location.hash = "#chess/puzzles"; break; }
@@ -1333,6 +1364,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   drawResult();
   if (coached && lastMoveCount && match()) void goToHistory(lastMoveCount, { sound: false });
   return () => {
+    notationTools?.close();
+    notationTools = undefined;
     unsubscribePractice();
     classifier.close();
     resultDialog.close();

@@ -1,3 +1,4 @@
+import { normalizeRecordedMoves } from "./game-notation.js";
 import { accountStorageKey, readSetting, requestPractice, session, writeSetting } from "./session.js";
 import { createPositionTools } from "./position-tools.js";
 import { analyzeReviewMove, assessMove, reviewOdds, reviewVersion, sameMove } from "./move-review.js";
@@ -225,7 +226,8 @@ export function reviewGame(match, result, retry = false, reviewId) {
 
 export function reviewSavedGame(record, playerName) {
   if (record.v !== "chess" || !record.moves || record.result === "aborted") return;
-  const moves = Object.values(record.moves);
+  let moves;
+  try { moves = normalizeRecordedMoves(record.moves); } catch { return; }
   const existing = Object.entries(practiceData().reviews ?? {}).find(([, review]) =>
     review.game?.side === record.side && (record.startedAt != null
       ? review.game.startedAt === record.startedAt

@@ -1,3 +1,4 @@
+import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
@@ -75,6 +76,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   const practice = loadPractice();
   const slot = content.querySelector(".puzzle-board-slot");
   const annotations = bindBoardAnnotations(slot);
+  const boardSide = addBoardFlip(slot, render);
   const dialog = content.querySelector("dialog");
   const status = content.querySelector(".puzzle-message");
   const skip = content.querySelector("[data-skip]");
@@ -152,7 +154,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const nextFrame = board(theme, false, {
       frame: slot.firstElementChild,
       state: position ?? { board: {} },
-      side: puzzle?.side,
+      side: boardSide(puzzle?.side),
       selected,
       targets: selected && active ? legalFrom(selected) : [],
       select: draggable ? select : undefined,

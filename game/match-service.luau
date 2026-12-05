@@ -140,7 +140,7 @@ local function recordHistory(m,p,side,result,reason)
  if #(m.state.history or {})==0 then return end
  local prof=getProfile(p)
  local moves={}
- for _,mv in ipairs(m.state.history) do table.insert(moves,{c=mv.color,f=mv.from,t=mv.to,p=mv.promotion}) end
+ for _,mv in ipairs(m.state.history) do table.insert(moves,{c=mv.color,f=mv.from,t=mv.to,p=mv.promotion,san=mv.san,number=mv.number}) end
  local opp={}
  if m.mode=="bot" then opp={m.botName}
  else for _,o in ipairs(m.players) do if o~=p then table.insert(opp,o.DisplayName or o.Name) end end end

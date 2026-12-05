@@ -1,3 +1,5 @@
+import renderTools from "./tools.js";
+import { addBoardFlip } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { playSound, session, subscribe } from "../game/session.js";
@@ -77,6 +79,7 @@ function exerciseBoard(content, exercise, source) {
   const messages = content.querySelector(".practice-feedback");
   const actions = content.querySelector(".action-row");
   const slot = content.querySelector(".board-slot");
+  const boardSide = addBoardFlip(slot, draw);
   const dialog = content.querySelector("dialog");
   const tools = createPositionTools();
   let state = exercise.state;
@@ -126,7 +129,7 @@ function exerciseBoard(content, exercise, source) {
     solutionButton.disabled = busy || (finished && !tryAgain);
     slot.setAttribute("aria-busy", String(busy));
     const frame = board(getTheme(), false, {
-      frame: slot.firstElementChild, state, side: exercise.state.turn, selected,
+      frame: slot.firstElementChild, state, side: boardSide(exercise.state.turn), selected,
       targets: selected ? legal.filter(move => move.from === selected)
         .map(move => ({ ...move, capture: Boolean(state.board[move.to]) || move.special === "enpassant" })) : [],
       select: canMove ? select : undefined,
@@ -291,6 +294,7 @@ function exerciseBoard(content, exercise, source) {
 
 export default function practice(content) {
   const [, id, source] = location.hash.slice(1).split("/");
+  if (id === "self") return renderTools(content, { self: true, guided: true });
   if (id === "challenge") return renderMatch(content, { title: "Guided Challenge", guidedChallenge: true });
   if (id === "guided") return renderMatch(content, { title: "Guided Practice", guided: true });
   const synced = syncPractice({ pull: true });
@@ -319,6 +323,7 @@ export default function practice(content) {
       <div><h2>Guided bot game</h2><p>Play untimed with move feedback, an evaluation bar, and optional retries.</p></div>
       <a class="practice-cta" href="#practice/guided"></a>
     </section>
+    <section class="inset practice-guided"><h2>Guided Play Yourself</h2><a href="#practice/self">Play Yourself</a></section>
     <section class="inset practice-guided practice-challenge">
       <div><h2>Guided Challenge</h2><p>Invite a friend to an untimed game with an evaluation bar and move grades.</p></div>
       <a class="practice-cta" href="#practice/challenge">${session.match?.mode === "guidedOnline" && !session.result ? "Return to challenge" : "Invite a friend"}</a>

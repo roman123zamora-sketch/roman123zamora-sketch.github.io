@@ -1,3 +1,5 @@
+import { drawMoveList } from "../ui/move-history.js";
+import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { playPositionMove, playSound } from "../game/session.js";
@@ -23,7 +25,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn"></p><div class="board-slot" aria-busy="true"></div>
         <details class="opening-notation" hidden><summary>Move notation</summary>
-          <p class="help opening-moves" aria-label="Opening move history"></p>
+          <ol class="inset move-list opening-moves" aria-label="Opening move history"></ol>
         </details>
       </section>
       <section class="learn-practice panel" aria-label="Opening controls">
@@ -50,6 +52,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     </div></form></dialog>`;
   const $ = selector => panel.querySelector(selector);
   const slot = $(".board-slot");
+  const boardSide = addBoardFlip(slot, render);
   const feedback = $(".learn-feedback");
   const modeControl = $("[data-side]");
   const promotion = $("dialog");
@@ -62,6 +65,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   let side = progress[lesson.id]?.side ?? "both";
   let trail = [];
   let floor = 0;
+  let viewedPly;
   let exploring = null;
   const current = () => frames?.at(-1);
   const ply = () => trail.length;
@@ -90,16 +94,25 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     }
   }
 
+  function viewPly(target) {
+    viewedPly = target >= ply() ? undefined : Math.max(0, target);
+    selected = undefined;
+    render();
+  }
+  bindHistoryWheel(slot, direction => !busy && !promotion.open && (direction < 0
+    ? (viewedPly ?? ply()) > 0 : viewedPly !== undefined),
+    direction => viewPly((viewedPly ?? ply()) + direction));
+
   function render() {
     $("h1").textContent = tree ? selectedLine().title : lesson.title;
     modeControl.value = side;
     for (const selector of ["[data-back]", "[data-replay]", "[data-hint]"]) $(selector).disabled = busy;
     if (!current()) return;
-    const frame = current();
+    const frame = viewedPly === undefined ? current() : frames[viewedPly];
     const edge = lineEdge();
     const reply = !busy && !pending && exploring === null && edge && side !== "both" && side !== frame.state.turn;
     const humanTurn = side === "both" || side === frame.state.turn;
-    const interactive = !busy && !pending && !promotion.open &&
+    const interactive = viewedPly === undefined && !busy && !pending && !promotion.open &&
       (exploring !== null || (humanTurn && root()?.edges.size));
     const legal = Object.values(frame.legal);
     const targets = interactive && selected ? legal.filter(move => move.from === selected) : [];
@@ -111,7 +124,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     const fromTo = hint && edge ? [edge.move.from, edge.move.to] : [];
     const marks = new Set(fromTo);
     const frameNode = board(getTheme(), false, {
-      frame: slot.firstElementChild, state: frame.state, side: side === "b" ? "b" : "w",
+      frame: slot.firstElementChild, state: frame.state, side: boardSide(side === "b" ? "b" : "w"),
       selected, targets, marks, select: interactive ? select : undefined,
       canDrag: interactive ? square => frame.state.board[square]?.[0] === frame.state.turn : undefined
     });
@@ -127,14 +140,16 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     const status = frame.state.status;
     $(".learn-turn").textContent = `${recognition()} · ${["checkmate", "stalemate", "draw"].includes(status)
       ? ({ checkmate: "Checkmate", stalemate: "Stalemate", draw: "Draw" })[status] : colors[frame.state.turn] + " to move"}`;
-    $(".learn-task").textContent = pending ? "You can play that move, but it is outside this lesson." :
+    $(".learn-task").textContent = viewedPly !== undefined ? "Viewing move history. Scroll forward to return to the lesson." : pending ? "You can play that move, but it is outside this lesson." :
       exploring !== null ? "Try any legal move from here." :
       edge ? reply ? `${colors[frame.state.turn]} will move the ${edge.piece} to ${edge.move.to}.` : edge.instruction :
       root()?.edges.size ? "Choose another move to keep going." : "You finished this line.";
     feedback.textContent = notice || (past ? past.reason : "Play the move to see why it helps.");
     $(".opening-explanation h2").hidden = Boolean(notice) || !past;
     $(".opening-notation").hidden = frames.length < 2;
-    $(".opening-moves").textContent = frames.slice(1).map((entry, index) => `${index % 2 === 0 ? Math.floor(index / 2) + 1 + ". " : ""}${entry.san}`).join(" ");
+    drawMoveList($(".opening-moves"), frames.slice(1).map((entry, index) => ({
+      ...entry.move, san: entry.san, color: frames[index].state.turn, number: frames[index].state.fullmove
+    })), viewedPly ?? ply(), viewPly);
     $(".opening-comparison").textContent = root()?.comparison ?? "";
     $(".opening-choices").hidden = !root()?.comparison;
     const cueNote = $(".opening-cue-note");
@@ -144,9 +159,9 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       plans.length ? `Squares to watch later: ${plans.join(", ")}.` : ""
     ].filter(Boolean).join(" ") : "";
     cueNote.hidden = !cueNote.textContent;
-    $("[data-reply]").hidden = !reply;
+    $("[data-reply]").hidden = !reply || viewedPly !== undefined;
     $("[data-reply]").textContent = `Play ${colors[frame.state.turn]}’s reply`;
-    $("[data-back]").disabled = busy || (ply() === floor && !pending);
+    $("[data-back]").disabled = busy || (viewedPly !== undefined ? viewedPly === 0 : ply() === floor && !pending);
     $("[data-hint]").disabled = busy || !(edge || past || endpointPlan);
     $("[data-hint]").setAttribute("aria-pressed", String(Boolean(hint)));
     $("[data-return]").hidden = !pending && exploring === null;
@@ -175,6 +190,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   }
 
   function append(frame, move, edge) {
+    viewedPly = undefined;
     const focus = document.activeElement;
     const replyButton = $("[data-reply]");
     if (edge && exploring === null) active = branchChoice(edge).id;
@@ -221,7 +237,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   }
 
   function drop(from, to) {
-    if (busy || pending || from === to) return false;
+    if (viewedPly !== undefined || busy || pending || from === to) return false;
     const moves = Object.values(current()?.legal ?? {}).filter(move => move.from === from && move.to === to);
     if (!moves.length) {
       notice = "That piece can’t move there. Try the move shown above.";
@@ -246,6 +262,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
 
   function reset(index) {
     const line = selectedLine();
+    viewedPly = undefined;
     floor = index;
     trail = line.edges.slice(0, index).map(edge => edge.move);
     frames = line.frames.slice(0, index + 1);
@@ -278,6 +295,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     render();
   };
   $("[data-back]").onclick = () => {
+    if (viewedPly !== undefined) return viewPly(viewedPly - 1);
     if (pending) pending = undefined;
     else if (ply() > floor) {
       trail = trail.slice(0, -1);

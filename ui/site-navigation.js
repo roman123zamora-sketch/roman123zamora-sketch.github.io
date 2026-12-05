@@ -1,3 +1,4 @@
+import tools from "../tabs/tools.js";
 import { action, connect, getAudioSettings, updateAudioSettings, unlockSound, session, subscribe } from "../game/session.js";
 import { showWelcome } from "./account-view.js";
 import rankings from "../tabs/rankings.js";
@@ -15,9 +16,7 @@ const pages = new Map([
   ["rankings", rankings],
   ["learn", learn],
   ["practice", practice],
-  ["tools", content => {
-    content.innerHTML = '<section class="panel page"><h1>Tools</h1><p>In progress</p></section>';
-  }]
+  ["tools", tools]
 ]);
 const content = document.querySelector("#content");
 const links = document.querySelectorAll("nav a");
@@ -45,7 +44,7 @@ function navigate() {
   if (location.hash === "#puzzles") history.replaceState(history.state, "", "#chess/puzzles");
   if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
   const hash = location.hash.slice(1);
-  const page = ["rankings", "practice"].includes(hash.split("/")[0]) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
+  const page = (["rankings", "practice"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
   for (const link of links) {
     if (link.hash === "#" + page) {
       link.setAttribute("aria-current", "page");

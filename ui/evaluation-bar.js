@@ -58,7 +58,7 @@ export function createEvaluationBar(element) {
   }
 
   return {
-    update(match, review, onChange, history = null, { outcome, projected = false } = {}) {
+    update(match, review, onChange, history = null, { outcome, projected = false, orientation = match?.side } = {}) {
       const state = history ? history.state : review?.positions[review.ply] ?? match?.state;
       const eligible = Boolean(match?.variant === "chess" && !match.guidedChallenge?.hidden &&
         (review || hasLiveCoaching(match) || match.mode === "guidedOnline"));
@@ -72,8 +72,8 @@ export function createEvaluationBar(element) {
       oddsContext = { rating: match.ratings?.w ?? 1500, opponent: match.ratings?.b ?? 1500,
         pace: match.baseSeconds < 180 ? "bullet" : match.baseSeconds < 600 ? "blitz" : match.baseSeconds ? "rapid" : "classical" };
       // Orientation is presentation state and can change without a new analysis.
-      element.toggleAttribute("data-flipped", match.side === "b");
-      meter.classList.toggle("white-on-top", match.side === "b");
+      element.toggleAttribute("data-flipped", orientation === "b");
+      meter.classList.toggle("white-on-top", orientation === "b");
       const nextContext = match.matchId ?? match;
       if (nextContext !== context) {
         white.style.blockSize = "50%";

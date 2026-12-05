@@ -102,7 +102,7 @@ return function(op, time, id, first, second)
  if op == "catalog" then return boardCatalog end
  if op == "puzzle" then return modules.PuzzleSearch.generate(modules.ChessEngine,modules.BotEngine,first) end
  if op == "analysis" or op == "analysisDeep" then return modules.BotEngine.analyze(modules.ChessEngine,first,op=="analysisDeep") end
- if op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" then
+ if op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" or op=="workbenchMove" then
   local engine=modules.ChessEngine
   local state=first.state
   local analysis=state.analysis
@@ -125,6 +125,15 @@ return function(op, time, id, first, second)
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
     local after=engine.apply(state,move)
+    if op=="workbenchMove" then
+     local view=engine.public(after)
+     local entry=after.history[#after.history]
+     view.history=nil
+     view.openingKey=engine.positionKey(after)
+     view.analysis={castling=after.castling,ep=after.ep,positions=after.positions}
+     return {state=view,move=entry,san=entry.san,
+      legal=(view.status=="playing" or view.status=="check") and engine.allLegal(after) or {}}
+    end
     local report
     if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,first.skill=="review",first.skill=="tactics",first.practice) end
     local replyState,followState
@@ -196,25 +205,6 @@ return function(op, time, id, first, second)
     error("The side waiting to move is in check in this lesson position.")
    end
   end
-  local function notation(move,legal)
-   local kind=string.sub(state.board[move.from],2,2)
-   if move.special=="castleK" then return "O-O" end
-   if move.special=="castleQ" then return "O-O-O" end
-   local capture=state.board[move.to]~=nil or move.special=="enpassant"
-   local head=kind=="P" and (capture and string.sub(move.from,1,1) or "") or kind
-   if kind~="P" then
-    local ambiguous,sameFile,sameRank=false,false,false
-    for _,other in ipairs(legal) do
-     if other.from~=move.from and other.to==move.to and state.board[other.from]==state.board[move.from] then
-      ambiguous=true
-      if string.sub(other.from,1,1)==string.sub(move.from,1,1) then sameFile=true end
-      if string.sub(other.from,2)==string.sub(move.from,2) then sameRank=true end
-     end
-    end
-    if ambiguous then head=head..(not sameFile and string.sub(move.from,1,1) or not sameRank and string.sub(move.from,2) or move.from) end
-   end
-   return head..(capture and "x" or "")..move.to..(move.promotion and "="..move.promotion or "")
-  end
   local function describe(move)
    local view=engine.public(state)
    local legal=engine.allLegal(state)
@@ -226,6 +216,11 @@ return function(op, time, id, first, second)
    local checked={}
    if engine.inCheck(state,state.turn) then table.insert(checked,state.turn) end
    local frame={state=view,legal=legal,attacks=attacks,checked=checked,move=move}
+   if first.workbench then
+    view.openingKey=engine.positionKey(state)
+    view.analysis={castling=state.castling,ep=state.ep,positions=state.positions}
+    view.history=nil
+   end
    if first.opening then
     frame.key=engine.positionKey(state)
     if move then attacks[move.to]=engine.attacksFrom(state,move.to) end
@@ -234,15 +229,14 @@ return function(op, time, id, first, second)
   end
   local frames={describe()}
   for _,intent in ipairs(first.line or {}) do
-   local chosen,san
+   local chosen
    local legal=frames[#frames].legal
    for _,move in ipairs(legal) do
     if type(intent)=="string" then
-     local token=notation(move,legal)
-     if token==string.gsub(intent,"[+#]$","") then chosen=move; san=token; break end
+     local token=engine.sanStem(state,move,legal)
+     if token==string.gsub(intent,"[+#]$","") then chosen=move; break end
     elseif move.from==intent.from and move.to==intent.to and move.promotion==intent.promotion then
      chosen=move
-     if first.opening then san=notation(move,legal) end
      break
     end
    end
@@ -250,9 +244,8 @@ return function(op, time, id, first, second)
    state=engine.apply(state,chosen)
    local frame=describe(chosen)
    if first.opening then
-    local status=frame.state.status
-    frame.san=san..(status=="checkmate" and "#" or engine.inCheck(state,state.turn) and "+" or "")
-    if type(intent)=="string" and frame.san~=intent then error("Expected "..intent.." but the engine found "..frame.san) end
+    frame.san=state.history[#state.history].san
+    if type(intent)=="string" and frame.san~=intent and not (first.workbench and string.gsub(frame.san,"[+#]$","")==intent) then error("Expected "..intent.." but the engine found "..frame.san) end
    end
    table.insert(frames,frame)
   end
@@ -311,11 +304,18 @@ return function(op, time, id, first, second)
   local engine=modules.ChessEngine
   if variant~="chess" then error("Unsupported chess variant.") end
   local state=engine.initial()
+  local setup=reviewing and first.setup
+  if setup and setup.board then
+   state={board=setup.board,turn=setup.turn or "w",castling=setup.castling or {},ep=setup.ep,
+    halfmove=setup.halfmove or 0,fullmove=setup.fullmove or 1,history={},positions={}}
+   state.positions[engine.positionKey(state)]=1
+  end
   local function snapshot()
    if not reviewing then return state.board end
    local view=engine.public(state)
    local last=state.history and state.history[#state.history]
    view.lastCapture=last and last.captured
+   view.san=last and last.san
    view.history=nil
     view.openingKey=engine.positionKey(state)
     view.analysis={castling=state.castling,ep=state.ep,positions=state.positions}

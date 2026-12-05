@@ -113,6 +113,7 @@ export function board(theme, sample = false, options = {}) {
       if (wrong) square.classList.add("puzzle-wrong");
       if (!sample) {
         const description = piece ? `${piece.side} ${pieceName(piece.type)}` : "empty";
+        square.dataset.square = address;
         square.setAttribute("aria-label", `${address}, ${description}`);
         if (column === 0) square.dataset.rank = ranks[row];
         if (row === size - 1) square.dataset.file = files[column];
@@ -190,7 +191,6 @@ export function board(theme, sample = false, options = {}) {
       }
       if (options.select) {
         square.type = "button";
-        square.dataset.square = address;
         square.setAttribute("aria-pressed", String(options.selected === address));
         if (!reuse) {
           square.addEventListener("click", () => boardOptions.get(element).select(address));

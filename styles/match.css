@@ -276,3 +276,25 @@
 .bot-description { margin-block: 12px; padding: 8px 0; border-block: 1px solid var(--stroke); }
 .bot-description p { margin-block-start: 8px; font-size: .85rem; color: var(--muted); }
 .match-info .player-avatar { inline-size: clamp(1.7rem, 4vw, 2.4rem); }
+
+.move-list:has(.move-number-row) { list-style: none; padding-inline: .35rem; }
+.move-number-row { display: grid; grid-template-columns: 2.4rem repeat(2, minmax(0, 1fr)); align-items: center; }
+.move-number-row > span { padding-inline-start: .3rem; color: var(--muted); }
+.move-number-row .move-history-entry { padding-inline: .25rem; white-space: nowrap; }
+.board-flip-controls { display: flex; justify-content: flex-end; inline-size: 100%; margin-block-start: .4rem; }
+.board-flip { min-block-size: 44px; }
+.board-flip span { font-size: 1.1em; }
+
+.online-actions:has([data-action="selfPlay"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.online-actions [data-action] { padding-inline: .25rem; }
+.chess-workbench .time-card svg { inline-size: 45%; max-inline-size: 2rem; }
+.chess-workbench .time-card strong { overflow-wrap: anywhere; line-height: 1.15; }
+.chess-workbench .setup label { display: block; margin-block-start: .7rem; }
+.chess-workbench textarea { box-sizing: border-box; inline-size: 100%; resize: vertical; }
+.chess-workbench [data-import] { margin-block-end: .75rem; }
+.chess-workbench [data-import] button { margin-block-start: .4rem; }
+.editor-toolbar:not([hidden]) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); inline-size: 100%; }
+.editor-toolbar button { touch-action: none; min-inline-size: 0; aspect-ratio: 1; padding: 0; display: grid; place-items: center; }
+.editor-toolbar .chess-piece { inline-size: 94%; block-size: 94%; }
+.editor-toolbar [data-trash] { grid-column: 8; }
+.editor-toolbar svg, [data-clear] svg { inline-size: 1.15em; block-size: 1.15em; vertical-align: middle; }

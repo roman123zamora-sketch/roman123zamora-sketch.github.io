@@ -1,43 +1,54 @@
 const colors = { w: "White", b: "Black" };
+const signatures = new WeakMap();
 
 export function drawMoveList(list, history, ply, selectPly) {
-  const previous = list.querySelector('[aria-current="step"]');
-  if (history.length === 0) {
-    if (list.firstElementChild?.classList.contains("empty-moves")) return;
-    const row = document.createElement("li");
-    row.className = "empty-moves";
-    row.textContent = "No moves yet.";
-    list.replaceChildren(row);
-    return;
-  }
-  if (list.firstElementChild?.classList.contains("empty-moves")) list.replaceChildren();
-  while (list.children.length > history.length) list.lastElementChild.remove();
-
+  const rows = [];
+  let number = history[0]?.number ?? 1;
   for (const [index, move] of history.entries()) {
-    const step = index + 1;
-    let button = list.children[index]?.firstElementChild;
-    if (!button) {
-      const row = document.createElement("li");
-      button = document.createElement("button");
-      button.type = "button";
-      button.className = "move-history-entry";
-      button.addEventListener("click", () => selectPly(step));
-      row.append(button);
-      list.append(row);
+    const color = move.c ?? move.color ?? (index % 2 ? "b" : "w");
+    number = move.number ?? number;
+    if (color === "w" || !rows.length || rows.at(-1).number !== number) rows.push({ number });
+    rows.at(-1)[color] = { move, step: index + 1 };
+    if (color === "b") number++;
+  }
+  const signature = JSON.stringify(rows);
+  if (signatures.get(list) !== signature) {
+    signatures.set(list, signature);
+    const elements = rows.map(row => {
+      const item = document.createElement("li");
+      item.className = "move-number-row";
+      const label = document.createElement("span");
+      label.textContent = row.number + (row.w ? "." : "...");
+      item.append(label);
+      for (const color of ["w", "b"]) {
+        if (!row[color]) continue;
+        const { move, step } = row[color];
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "move-history-entry";
+        button.dataset.ply = step;
+        button.textContent = move.san || ((move.f ?? move.from) + "–" + (move.t ?? move.to) +
+          ((move.p ?? move.promotion) ? "=" + (move.p ?? move.promotion) : ""));
+        button.setAttribute("aria-label", colors[color] + " " + button.textContent);
+        button.addEventListener("click", () => selectPly(step));
+        item.append(button);
+      }
+      return item;
+    });
+    if (!elements.length) {
+      const empty = document.createElement("li");
+      empty.className = "empty-moves";
+      empty.textContent = "No moves yet.";
+      elements.push(empty);
     }
-    const { c = move.color, f = move.from, t = move.to, p = move.promotion } = move;
-    const castling = move.special?.startsWith("castle");
-    const label = `${colors[c]}  ${f}${move.captured ? "×" : "–"}${t}${p ? "=" + p : ""}${castling ? " · Castling" : ""}`;
-    if (button.textContent !== label) button.textContent = label;
-    if (step === ply) button.setAttribute("aria-current", "step");
-    else button.removeAttribute("aria-current");
+    list.replaceChildren(...elements);
   }
-  const current = list.querySelector('[aria-current="step"]');
+  const previous = list.querySelector('[aria-current="step"]');
+  const current = list.querySelector(`[data-ply="${ply}"]`);
   if (current === previous) return;
-  if (!current) {
-    list.scrollTop = 0;
-    return;
-  }
+  previous?.removeAttribute("aria-current");
+  if (!current) { list.scrollTop = 0; return; }
+  current.setAttribute("aria-current", "step");
   const row = current.parentElement;
   if (row.offsetTop < list.scrollTop) list.scrollTop = row.offsetTop;
   else if (row.offsetTop + row.offsetHeight > list.scrollTop + list.clientHeight) {

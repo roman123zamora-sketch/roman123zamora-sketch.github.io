@@ -1,3 +1,4 @@
+import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { accountStorageKey, playPositionMove, playSound, readSetting, writeSetting } from "../game/session.js";
@@ -162,6 +163,7 @@ export default function learn(content) {
 
     const $ = selector => panel.querySelector(selector);
     const slot = $(".board-slot");
+    const boardSide = addBoardFlip(slot, render);
     const status = $(".learn-feedback");
     const task = $(".learn-task");
     const dialog = $("dialog");
@@ -173,6 +175,13 @@ export default function learn(content) {
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let frames, promotions, alternatives, frame, selected, timer;
     let ply = start;
+    let viewedPly;
+    bindHistoryWheel(slot, direction => Boolean(step.history && frames && !playing && !promotion &&
+      (direction < 0 ? (viewedPly ?? ply) > 0 : viewedPly !== undefined)), direction => {
+      const next = (viewedPly ?? ply) + direction;
+      viewedPly = next >= ply ? undefined : next;
+      render();
+    });
     let hints = 0;
     let playing = false;
     let solved = false;
@@ -190,19 +199,19 @@ export default function learn(content) {
     }
 
     function render() {
-      const canAct = frame && !playing && !solved && !promotion;
+      const canAct = frame && viewedPly === undefined && !playing && !solved && !promotion;
       const canSelect = canAct && (!step.choices || step.from);
       hint.disabled = !canAct;
       reset.disabled = !frames;
       next.hidden = !solved;
       for (const button of $(".learn-answers").children) button.disabled = !canAct;
       if (!frame) return;
-      const state = frame.state;
+      const state = viewedPly === undefined ? frame.state : frames[viewedPly].state;
       const guided = step.setup.promotion ?? frames?.[ply + 1]?.move;
       const targets = canSelect && selected && !step.square
         ? moveList(frame).filter(move => move.from === selected && (!guided || move.to === guided.to)) : [];
       const result = board(getTheme(), false, {
-        frame: slot.firstElementChild, state, selected, targets, marks: new Set(marks),
+        frame: slot.firstElementChild, state, side: boardSide(), selected, targets, marks: new Set(marks),
         select: canSelect ? select : undefined,
         canDrag: canSelect && !step.square ? square => state.board[square]?.[0] === state.turn : undefined
       });
@@ -210,12 +219,13 @@ export default function learn(content) {
       const outcome = solved && (outcomes[state.status] ?? (state.status === "draw" ? "Draw" : ""));
       $(".learn-turn").textContent = outcome || `${state.turn === "w" ? "White" : "Black"} to move`;
       const entry = $("[data-observation]");
+      if (viewedPly !== undefined) $(".learn-turn").textContent += " · Viewing move history";
       const moves = Object.values(state.history ?? {});
       if (step.material) {
         const score = { w: 0, b: 0 };
         for (const move of moves) if (move.captured) score[move.color] += values[move.captured[1]] ?? 0;
         entry.textContent = `Points taken · White ${score.w} · Black ${score.b}`;
-      } else if (step.history) entry.textContent = moves.map(move => `${move.from}–${move.to}`).join(" · ");
+      } else if (step.history) entry.textContent = moves.map(move => `${move.number}${move.color === "w" ? "." : "..."} ${move.san}`).join(" · ");
       else if (state.halfmove === 100) entry.textContent = "50 of 50 moves each without a capture or pawn move";
       else entry.textContent = "";
       entry.hidden = !entry.textContent;

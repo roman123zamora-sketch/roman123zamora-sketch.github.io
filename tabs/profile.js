@@ -1,3 +1,5 @@
+import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
+import { normalizeRecordedMoves } from "../game/game-notation.js";
 import { reviewSavedGame } from "../game/practice.js";
 import { libraryEntries, puzzleElo } from "../game/puzzle-library.js";
 import { loadPractice } from "../game/puzzle-progress.js";
@@ -109,7 +111,9 @@ export default function profile(content, resetTabOrder, shared) {
     let canceled = false;
     loader.open(() => { canceled = true; worker.close(); });
     try {
-      const positions = Object.values(await worker.run("review", { variant: "chess", moves: Object.values(record.moves) }));
+      const savedMoves = normalizeRecordedMoves(record.moves);
+      const positions = Object.values(await worker.run("review", { variant: "chess", moves: savedMoves, setup: record.setup }));
+      record = { ...record, moves: savedMoves };
       if (positions.length !== Object.values(record.moves).length + 1 || positions.some(position => !position?.board)) {
         throw new Error("Replay is incomplete.");
       }
@@ -118,7 +122,25 @@ export default function profile(content, resetTabOrder, shared) {
       const grades = await prepareReviewGrades(worker, positions, intents, match, loader.progress);
       if (!disposed && !canceled) showReplay(record, positions, grades, match);
     } catch {
-      if (!disposed && !canceled) panel.querySelector(".history-notice").textContent = "Replay unavailable. Try again.";
+      if (!disposed && !canceled) {
+        const notice = panel.querySelector(".history-notice");
+        notice.textContent = "This saved game could not be replayed. Its recorded moves are shown below.";
+        if (notice.nextElementSibling?.classList.contains("legacy-moves")) notice.nextElementSibling.remove();
+        const list = document.createElement("ol");
+        list.className = "inset move-list legacy-moves";
+        list.setAttribute("aria-label", "Recorded moves");
+        try {
+          drawMoveList(list, normalizeRecordedMoves(record.moves), 0, () => {});
+          for (const button of list.querySelectorAll("button")) button.disabled = true;
+        } catch {
+          const row = document.createElement("li");
+          const raw = typeof record.moves === "string" ? record.moves : Object.values(record.moves ?? {})
+            .map(move => typeof move === "string" ? move : move?.san ?? [move?.f ?? move?.from, move?.t ?? move?.to].filter(Boolean).join("–")).join(" ");
+          row.textContent = raw || "No readable moves.";
+          list.append(row);
+        }
+        notice.after(list);
+      }
     } finally {
       loader.close();
       worker.close();
@@ -179,6 +201,9 @@ export default function profile(content, resetTabOrder, shared) {
     closeReplay = () => { evaluation.close(); bestMove.close(); classifier.close(); annotations.destroy(); };
     const output = panel.querySelector(".replay-actions output");
     const holder = panel.querySelector(".board-slot");
+    const boardSide = addBoardFlip(holder, draw);
+    bindHistoryWheel(holder, direction => direction < 0 ? ply > 0 : ply < positions.length - 1,
+      direction => goToPly(ply + direction));
     const buttons = [...panel.querySelectorAll("[data-step]")];
     const turn = panel.querySelector(".replay-turn");
     const moves = Object.values(record.moves).map((move, index) => {
@@ -187,7 +212,7 @@ export default function profile(content, resetTabOrder, shared) {
       const changesFile = move.f[0] !== move.t[0];
       const castled = piece === "K" && (Math.abs(move.f.charCodeAt(0) - move.t.charCodeAt(0)) === 2 ||
         Math.abs(Number(move.f.slice(1)) - Number(move.t.slice(1))) === 2);
-      return { ...move, captured: Boolean(before[move.t]) || (piece === "P" && changesFile),
+      return { ...move, san: positions[index + 1].san, number: positions[index].fullmove, captured: Boolean(before[move.t]) || (piece === "P" && changesFile),
         special: castled ? "castle" : undefined };
     });
     const list = panel.querySelector(".move-list");
@@ -197,11 +222,11 @@ export default function profile(content, resetTabOrder, shared) {
       turn.hidden = !names[side];
       turn.dataset.side = side ?? "";
       turn.textContent = names[side] ? `${names[side]} to move` : "";
-      evaluation.update(match, { positions, ply }, undefined, null, { outcome: ply === positions.length - 1 ? record.result : undefined });
+      evaluation.update(match, { positions, ply }, undefined, null, { orientation: boardSide(record.side), outcome: ply === positions.length - 1 ? record.result : undefined });
       bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best);
       const frame = board(getTheme(), false, {
         frame: holder.firstElementChild,
-        state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: record.side, bestMove: bestMove.move, grade
+        state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: boardSide(record.side), bestMove: bestMove.move, grade
       });
       if (frame !== holder.firstElementChild) holder.replaceChildren(frame);
       output.textContent = `Move ${ply} of ${positions.length - 1}`;
