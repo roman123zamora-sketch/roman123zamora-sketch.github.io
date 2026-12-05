@@ -320,12 +320,15 @@ export default function practice(content) {
   }
   content.innerHTML = `<section class="panel practice-home"><h1>Practice</h1>
     <section class="inset practice-guided">
-      <div><h2>Guided bot game</h2><p>Play untimed with move feedback, an evaluation bar, and optional retries.</p></div>
+      <div><h2>Guided bot game</h2><p>Play an untimed game against a bot with an evaluation bar and move grades.</p></div>
       <a class="practice-cta" href="#practice/guided"></a>
     </section>
-    <section class="inset practice-guided"><h2>Guided Play Yourself</h2><a class="practice-cta" href="#practice/self">Play Yourself</a></section>
+    <section class="inset practice-guided">
+      <div><h2>Guided Play Yourself</h2><p>Play both sides in a timed game that flips the board after each move. Toggle the evaluation bar and move grades anytime.</p></div>
+      <a class="practice-cta" href="#practice/self">Play Yourself</a>
+    </section>
     <section class="inset practice-guided practice-challenge">
-      <div><h2>Guided Challenge</h2><p>Invite a friend to an untimed game with an evaluation bar and move grades.</p></div>
+      <div><h2>Guided Challenge</h2><p>Invite a friend to an untimed game with move grades and a shared evaluation bar.</p></div>
       <a class="practice-cta" href="#practice/challenge">${session.match?.mode === "guidedOnline" && !session.result ? "Return to challenge" : "Invite a friend"}</a>
     </section>
     <section class="practice-retries" aria-labelledby="retry-heading"><h2 id="retry-heading">Retry a mistake</h2>

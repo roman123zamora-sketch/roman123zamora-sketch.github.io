@@ -13,7 +13,7 @@ import { createEvaluationBar } from "../ui/evaluation-bar.js";
 import { createBestMoveControl } from "../ui/review-best-move.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
-import { action, playManualStepSound, session, subscribe } from "../game/session.js";
+import { action, playHistoryStepSound, playManualStepSound, session, subscribe } from "../game/session.js";
 
 export default function profile(content, resetTabOrder, shared) {
   let disposed = false;
@@ -203,7 +203,10 @@ export default function profile(content, resetTabOrder, shared) {
     const holder = panel.querySelector(".board-slot");
     const boardSide = addBoardFlip(holder, draw);
     bindHistoryWheel(holder, direction => direction < 0 ? ply > 0 : ply < positions.length - 1,
-      direction => goToPly(ply + direction));
+      direction => {
+        playHistoryStepSound(moves[ply + (direction > 0 ? 0 : -1)]);
+        goToPly(ply + direction, false);
+      });
     const buttons = [...panel.querySelectorAll("[data-step]")];
     const turn = panel.querySelector(".replay-turn");
     const moves = Object.values(record.moves).map((move, index) => {
@@ -235,14 +238,14 @@ export default function profile(content, resetTabOrder, shared) {
       buttons[1].disabled = ply === positions.length - 1;
     }
     const intents = moves.map((move, index) => ({ from: move.f, to: move.t, promotion: move.p, color: move.c ?? positions[index]?.turn }));
-    function goToPly(next) {
+    function goToPly(next, sound = true) {
       const target = Math.max(0, Math.min(positions.length - 1, next));
-      if (target !== ply && target === 0) playManualStepSound(moves[target - 1], target < ply);
+      if (sound && target !== ply && target === 0) playManualStepSound(moves[target - 1], target < ply);
       ply = target;
       grade = undefined;
       classification.textContent = "";
       classifier.update(positions, intents, target, match, {
-        sound: true,
+        sound,
         prepared: grades
       });
       draw();

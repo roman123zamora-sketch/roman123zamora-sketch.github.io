@@ -646,6 +646,10 @@ export function playManualStepSound(move, backwards) {
   playSound(backwards ? "lift" : placementCue(move ?? {}));
 }
 
+export function playHistoryStepSound(move) {
+  if (move) playSound(placementCue(move));
+}
+
 export function playPositionMove(move, before, after, completion) {
   if (!move) return;
   playSound(moveCue({ ...move, captured: before?.board?.[move.to] }, after, completion));

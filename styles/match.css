@@ -233,7 +233,14 @@
 
 .practice-home { max-inline-size: 52rem; margin-inline: auto; }
 .practice-guided { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .75rem 1.25rem; }
+.practice-guided + .practice-guided { margin-block-start: .75rem; }
+.practice-guided > div { flex: 1 1 23rem; min-inline-size: 0; }
+.practice-guided h2 { margin: 0; }
 .practice-guided p { margin-block: .3rem 0; }
+.practice-guided .practice-cta { min-inline-size: 11rem; text-align: center; }
+@media (max-width: 36rem) {
+  .practice-guided .practice-cta { inline-size: 100%; }
+}
 .practice-cta { display: inline-grid; place-items: center; min-block-size: 2.75rem; padding-inline: 1rem; border: 1px solid var(--active-border); border-radius: .5rem; font-weight: 650; text-decoration: none; }
 .practice-cta:hover { background: var(--glow); }
 .practice-retries { margin-block-start: 1.5rem; }

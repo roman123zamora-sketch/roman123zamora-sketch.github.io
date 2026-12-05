@@ -1,7 +1,7 @@
 import { createPositionTools } from "../game/position-tools.js";
 import { parsePgn } from "../game/game-notation.js";
 import { bindBoardDrag } from "../game/board-drag.js";
-import { playManualStepSound, session } from "../game/session.js";
+import { playHistoryStepSound, playManualStepSound, session } from "../game/session.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -183,15 +183,15 @@ export default function tools(content, { self = false, guided = false, control =
     else classifier.update([], [], 0, defaultContext);
   }
 
-  function goto(next) {
+  function goto(next, sound = true) {
     if (busy || editing()) return;
     const target = Math.max(0, Math.min(frames.length - 1, next));
     if (target === ply) return;
     const previous = ply;
     ply = target;
     selected = undefined;
-    if (!badges() || !target) playManualStepSound(moves()[target - 1], target < previous);
-    classify(true);
+    if (sound && (!badges() || !target)) playManualStepSound(moves()[target - 1], target < previous);
+    classify(sound);
     draw();
   }
 
@@ -266,7 +266,10 @@ export default function tools(content, { self = false, guided = false, control =
     drop, end() {}
   });
   bindHistoryWheel(slot, direction => !editing() && !busy && (direction < 0 ? ply > 0 : ply < frames.length - 1),
-    direction => goto(ply + direction));
+    direction => {
+      playHistoryStepSound(moves()[ply + (direction > 0 ? 0 : -1)]);
+      goto(ply + direction, false);
+    });
   for (const button of content.querySelectorAll("[data-step]")) button.onclick = () => goto(ply + Number(button.dataset.step));
 
   function clearDrag() { dragPiece?.ghost?.remove(); dragPiece = undefined; }

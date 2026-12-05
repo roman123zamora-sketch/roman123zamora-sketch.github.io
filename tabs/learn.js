@@ -1,7 +1,7 @@
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
-import { accountStorageKey, playPositionMove, playSound, readSetting, writeSetting } from "../game/session.js";
+import { accountStorageKey, playHistoryStepSound, playPositionMove, playSound, readSetting, writeSetting } from "../game/session.js";
 import { getTheme } from "../ui/board-themes.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
@@ -178,7 +178,10 @@ export default function learn(content) {
     let viewedPly;
     bindHistoryWheel(slot, direction => Boolean(step.history && frames && !playing && !promotion &&
       (direction < 0 ? (viewedPly ?? ply) > 0 : viewedPly !== undefined)), direction => {
-      const next = (viewedPly ?? ply) + direction;
+      const current = viewedPly ?? ply;
+      const next = current + direction;
+      const traversed = frames[Math.max(current, next)]?.state.history;
+      playHistoryStepSound(Object.values(traversed ?? {}).at(-1));
       viewedPly = next >= ply ? undefined : next;
       render();
     });

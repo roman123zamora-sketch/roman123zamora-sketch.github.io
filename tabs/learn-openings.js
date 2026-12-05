@@ -2,7 +2,7 @@ import { drawMoveList } from "../ui/move-history.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { createPositionTools } from "../game/position-tools.js";
-import { playPositionMove, playSound } from "../game/session.js";
+import { playHistoryStepSound, playPositionMove, playSound } from "../game/session.js";
 import { getTheme } from "../ui/board-themes.js";
 import { board } from "../ui/chessboard.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
@@ -101,7 +101,14 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   }
   bindHistoryWheel(slot, direction => !busy && !promotion.open && (direction < 0
     ? (viewedPly ?? ply()) > 0 : viewedPly !== undefined),
-    direction => viewPly((viewedPly ?? ply()) + direction));
+    direction => {
+      const current = viewedPly ?? ply();
+      const next = current + direction;
+      const index = Math.max(current, next);
+      const move = trail[index - 1];
+      if (move) playHistoryStepSound({ ...move, captured: frames[index - 1]?.state.board[move.to] });
+      viewPly(next);
+    });
 
   function render() {
     $("h1").textContent = tree ? selectedLine().title : lesson.title;

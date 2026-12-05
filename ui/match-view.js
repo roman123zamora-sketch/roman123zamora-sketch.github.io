@@ -18,7 +18,7 @@ import { board } from "./chessboard.js";
 import { getTheme } from "./board-themes.js";
 import { createChessPiece, pieceName, showPromotionChoices } from "./chess-pieces.js";
 import { premoveIntent, projectPremoves } from "../game/premove-preview.js";
-import { action, playManualStepSound, playSound, serverNow, session, subscribe, unlockSound } from "../game/session.js";
+import { action, playHistoryStepSound, playManualStepSound, playSound, serverNow, session, subscribe, unlockSound } from "../game/session.js";
 
 const displayedResults = new WeakSet();
 
@@ -759,11 +759,12 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     const latest = review ? review.positions.length - 1 : Object.values(match()?.state.history ?? {}).length;
     const ply = review?.ply ?? historyPly ?? latest;
     return !reviewTools && (direction < 0 ? ply > 0 : ply < latest);
-  }, stepHistory);
+  }, direction => stepHistory(direction, true));
 
-  function stepHistory(direction) {
+  function stepHistory(direction, wheel = false) {
     const ply = review?.ply ?? historyPly ?? Object.values(match()?.state.history ?? {}).length;
-    return goToHistory(ply + direction);
+    if (wheel) playHistoryStepSound(Object.values(match()?.state.history ?? {})[ply + (direction > 0 ? 0 : -1)]);
+    return goToHistory(ply + direction, { sound: !wheel });
   }
 
   async function goToHistory(ply, { sound = true } = {}) {
