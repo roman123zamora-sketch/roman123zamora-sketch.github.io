@@ -102,7 +102,7 @@ return function(op, time, id, first, second)
  if op == "catalog" then return boardCatalog end
  if op == "puzzle" then return modules.PuzzleSearch.generate(modules.ChessEngine,modules.BotEngine,first) end
  if op == "analysis" or op == "analysisDeep" then return modules.BotEngine.analyze(modules.ChessEngine,first,op=="analysisDeep") end
- if op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" or op=="workbenchMove" then
+ if op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" or op=="workbenchMove" or op=="basicLessonMove" then
   local engine=modules.ChessEngine
   local state=first.state
   local analysis=state.analysis
@@ -124,15 +124,73 @@ return function(op, time, id, first, second)
   if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice,first.live,first.refine) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then
-    local after=(op=="workbenchMove" and engine.applyRecorded or engine.apply)(state,move)
-    if op=="workbenchMove" then
-     local view=engine.public(after)
+    local lesson=op=="basicLessonMove"
+    local after=(op=="workbenchMove" or lesson) and engine.applyRecorded(state,move) or engine.apply(state,move)
+    if op=="workbenchMove" or lesson then
+     local function frame(position)
+      local view=engine.public(position)
+      view.history=nil
+      view.openingKey=engine.positionKey(position)
+      view.analysis={castling=position.castling,ep=position.ep,positions=position.positions}
+      return {state=view,legal=(view.status=="playing" or view.status=="check") and engine.allLegal(position) or {}}
+     end
      local entry=after.history[#after.history]
-     view.history=nil
-     view.openingKey=engine.positionKey(after)
-     view.analysis={castling=after.castling,ep=after.ep,positions=after.positions}
-     return {state=view,move=entry,san=entry.san,
-      legal=(view.status=="playing" or view.status=="check") and engine.allLegal(after) or {}}
+     local result=frame(after)
+     result.move=entry
+     result.san=entry.san
+     if not lesson then return result end
+     local values={P=1,N=3,B=3,R=5,Q=9}
+     local function value(piece) return piece and values[string.sub(piece,2,2)] or 0 end
+     local reply,replyLoss
+     if first.combat or first.trade or first.safeCapture then
+      for _,candidate in ipairs(result.legal) do
+       local victim=after.board[candidate.to]
+       if victim and (first.combat or candidate.to==move.to) then
+        local replied=engine.applyRecorded(after,candidate)
+        local recapture=false
+        for _,answer in ipairs(engine.allLegal(replied)) do
+         if answer.to==candidate.to then recapture=true; break end
+        end
+        local loss=value(victim)-(recapture and value(after.board[candidate.from]) or 0)
+        if loss>0 and (not replyLoss or loss>replyLoss) then reply,replyLoss=replied,loss end
+       end
+      end
+     end
+     if first.defend then
+      local from=first.defender or move.to
+      if after.board[from] and string.sub(after.board[from],1,1)==state.turn and after.board[first.defend]
+          and string.sub(after.board[first.defend],1,1)==state.turn then
+       result.defended=table.find(engine.attacksFrom(after,from),first.defend)~=nil
+       if result.defended then
+        for _,capture in ipairs(result.legal) do
+         if capture.to==first.defend then
+          local replied=engine.searchApply(after,capture)
+          local canTakeBack=false
+          for _,response in ipairs(engine.legalMoves(replied,from,replied.turn)) do
+           if response.to==first.defend then canTakeBack=true; break end
+          end
+          if not canTakeBack then result.defended=false; break end
+         end
+        end
+       end
+      end
+     end
+     if first.mate then
+      local line=modules.PuzzleSearch.lessonMateReply(engine,after,first.mate-1)
+      result.forcesMate=line~=nil
+      if line and line[1] then reply=engine.applyRecorded(after,line[1]) end
+     end
+     result.gain=value(entry.captured)-(replyLoss or 0)
+     if reply then result.reply=frame(reply); result.reply.move=reply.history[#reply.history] end
+     if first.idle and not reply and result.state.status=="playing" then
+      local waiting=table.clone(after)
+      waiting.turn=state.turn
+      waiting.ep=nil
+      waiting.positions={}
+      waiting.positions[engine.positionKey(waiting)]=1
+      result.continue=frame(waiting)
+     end
+     return result
     end
     local report
     if first.skill~="mate" and not first.demonstrate then report=modules.BotEngine.reviewMove(engine,state,move,true,first.skill=="review",first.skill=="tactics",first.practice) end

@@ -14,7 +14,7 @@ for (const lesson of movementLessons) {
       const key = [square, type, apples.join(","), Number(used > 0), promoted].join("|");
       if (seen.has(key)) continue;
       seen.add(key);
-      for (const move of movementTargets(square, type, exercise.color, apples, used === 0 ? exercise.passing : undefined)) {
+      for (const move of movementTargets(square, type, exercise.color, apples)) {
         const remaining = apples.filter(apple => apple !== move.capture);
         for (const newType of move.promotion ? promotionTypes : [type]) {
           queue.push({ square: move.to, type: newType, apples: remaining, used: used + 1,
@@ -31,5 +31,4 @@ for (const lesson of movementLessons) {
 assert.ok(!movementTargets("a1", "R", "w", ["a3"]).some(move => move.to === "a4"));
 assert.ok(!movementTargets("e2", "P", "w", ["e3"]).some(move => move.to === "e4"));
 assert.ok(!movementTargets("e2", "P", "w", []).some(move => move.to === "f3"));
-assert.ok(movementTargets("e5", "P", "w", ["d5"], "d6").some(move => move.to === "d6" && move.capture === "d5"));
 console.log("Every apple exercise is solvable, including both promotion routes with all four pieces.");

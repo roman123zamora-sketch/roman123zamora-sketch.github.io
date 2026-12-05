@@ -119,3 +119,22 @@
   pointer-events: none;
 }
 .square .lesson-apple svg { display: block; inline-size: 100%; block-size: 100%; }
+
+.learn-basics-sections { padding: .25rem .55rem .5rem; }
+.learn-basics-sections .learn-section + .learn-section { margin-block-start: .55rem; }
+.learn-basics-sections ul { margin: 0; padding: 0; list-style: none; }
+.learn-basics-sections .learn-summary { margin-block: .7rem .3rem; }
+.movement-workspace .learn-practice { min-inline-size: 0; }
+.movement-workspace .movement-list { grid-template-columns: minmax(0, 1fr); }
+.movement-workspace .movement-list > button { inline-size: 100%; box-sizing: border-box; }
+.basics-lesson-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .55rem;
+  min-block-size: 44px;
+  padding-inline: .65rem;
+  text-align: start;
+}
+.basics-lesson-row[aria-current="step"] { border-color: var(--active-border); background: var(--turn-surface); }
+.movement-exercise .action-row { justify-content: center; }

@@ -43,12 +43,12 @@ export function openMovement(panel, progress, save, home) {
   const boardSide = addBoardFlip(slot, draw);
   const buttons = [];
   const completed = new Set(progress.completed ?? []);
-  let piece = 0, index = 0, square, type, color, apples, used, selected, promotion;
+  let piece = 0, index = 0, square, type, color, apples, selected, promotion;
   let exercise;
   let destroyed = false;
 
   let advanceTimer;
-  const id = (p, i) => movementLessons[p].type + "-" + (i + 1);
+  const id = (p, i) => movementLessons[p].type + "-" + (movementLessons[p].type === "P" ? [1, 4, 6, 7][i] : i + 1);
   const nextUnfinished = p => movementLessons[p].exercises.findIndex((_, i) => !completed.has(id(p, i)));
 
   for (const [p, lesson] of movementLessons.entries()) {
@@ -71,9 +71,8 @@ export function openMovement(panel, progress, save, home) {
     return undefined;
   }
 
-  const withinLimit = () => exercise.limit === undefined || used < exercise.limit;
-  const playable = () => apples.length > 0 && withinLimit() && !promotion;
-  const targets = () => movementTargets(square, type, color, apples, used === 0 ? exercise.passing : undefined);
+  const playable = () => apples.length > 0 && !promotion;
+  const targets = () => movementTargets(square, type, color, apples);
 
   function draw() {
     const interactive = playable();
@@ -86,8 +85,7 @@ export function openMovement(panel, progress, save, home) {
     });
     if (frame !== slot.firstElementChild) slot.replaceChildren(frame);
     const remaining = `${apples.length} ${apples.length === 1 ? "apple" : "apples"} to collect`;
-    const turns = exercise.limit === undefined ? "" : ` · ${Math.max(0, exercise.limit - used)} moves left`;
-    $("[data-remaining]").textContent = apples.length ? remaining + turns : "All apples collected";
+    $("[data-remaining]").textContent = apples.length ? remaining : "All apples collected";
   }
 
   function start(p, i, restore = false) {
@@ -104,14 +102,13 @@ export function openMovement(panel, progress, save, home) {
     square = saved?.square ?? exercise.start;
     type = saved?.type ?? lesson.type;
     apples = saved?.apples ?? [...exercise.apples];
-    used = saved?.used ?? 0;
     selected = false;
     $("[data-piece-name]").textContent = lesson.name;
     $("[data-description]").textContent = lesson.description;
     $("[data-exercise]").textContent = `Exercise ${index + 1} of ${lesson.exercises.length}`;
     $("[data-instruction]").textContent = exercise.instruction;
-    status.textContent = !apples.length ? "Exercise complete!" : withinLimit() ? "" : "Out of moves. Select this piece to restart.";
-    status.dataset.outcome = !apples.length ? "correct" : withinLimit() ? "" : "wrong";
+    status.textContent = !apples.length ? "Exercise complete!" : "";
+    status.dataset.outcome = !apples.length ? "correct" : "";
     updateProgress();
     draw();
   }
@@ -120,7 +117,7 @@ export function openMovement(panel, progress, save, home) {
     progress.piece = piece;
     progress.exercise = index;
     progress.completed = [...completed];
-    progress.board = { square, type, apples, used };
+    progress.board = { square, type, apples };
     for (const [p, button] of buttons.entries()) {
       const lesson = movementLessons[p];
       const total = lesson.exercises.length;
@@ -139,7 +136,6 @@ export function openMovement(panel, progress, save, home) {
     square = move.to;
     if (promoted) type = promoted;
     if (move.capture) apples = apples.filter(apple => apple !== move.capture);
-    used++;
     selected = false;
     if (!apples.length) {
       completed.add(id(piece, index));
@@ -152,10 +148,6 @@ export function openMovement(panel, progress, save, home) {
         start(...next);
         if (restoreFocus) buttons[piece].focus({ preventScroll: true });
       }, 600);
-    } else if (!withinLimit()) {
-      status.textContent = "Out of moves. Select this piece to restart.";
-      status.dataset.outcome = "wrong";
-      playSound("wrong");
     } else {
       status.textContent = move.capture ? "Apple collected." : "";
       status.dataset.outcome = "";
@@ -207,6 +199,12 @@ export function openMovement(panel, progress, save, home) {
     }
   };
   $("[data-course]").onclick = home;
+  if (progress.version !== 2 && movementLessons[progress.piece]?.type === "P") {
+    const translated = [0, 0, 0, 1, 1, 2, 3][progress.exercise] ?? 0;
+    if (![0, 3, 5, 6].includes(progress.exercise)) delete progress.board;
+    progress.exercise = translated;
+  }
+  progress.version = 2;
   const restoredPiece = movementLessons[progress.piece] ? progress.piece : 0;
   const restoredExercise = movementLessons[restoredPiece].exercises[progress.exercise] ? progress.exercise : 0;
   const resume = restoredPiece === progress.piece && restoredExercise === progress.exercise;

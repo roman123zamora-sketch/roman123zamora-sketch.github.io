@@ -1,3 +1,5 @@
+import { basicLevels } from "./basic-lessons.js";
+import { openBasics } from "./learn-basics.js";
 import { accountStorageKey, readSetting, writeSetting } from "../game/session.js";
 import { movementLessons } from "../game/piece-movement.js";
 import { openingFamilies, openingLines } from "./opening-lines.js";
@@ -14,12 +16,14 @@ export default function learn(content) {
   const openings = saved.openings ?? {};
   const expanded = saved.expanded ?? {};
   const movement = saved.movement ?? {};
+  const basics = saved.basics ?? {};
+  if (movement.completed) movement.completed = movement.completed.filter(id => !["P-2", "P-3", "P-5"].includes(id));
   let closeExercise;
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(accountStorageKey(progressKey), JSON.stringify({ ...saved, openings, expanded, movement }));
+  const save = () => writeSetting(accountStorageKey(progressKey), JSON.stringify({ ...saved, openings, expanded, movement, basics }));
 
   function home(focus = false) {
     closeExercise?.();
@@ -27,6 +31,9 @@ export default function learn(content) {
     panel.classList.remove("learn-in-lesson");
     panel.innerHTML = `
       <h1 tabindex="-1">Learn</h1>
+      <details class="learn-section learn-basics" data-section="basics" ${expanded.basics !== false ? "open" : ""}>
+        <summary><h2>Basics</h2></summary>
+        <div class="learn-basics-sections">
       <details class="learn-section" data-section="movement" ${expanded.movement !== false ? "open" : ""}>
         <summary><h2>Piece Movement</h2></summary>
         <div class="learn-summary">
@@ -35,10 +42,17 @@ export default function learn(content) {
           <button type="button" class="primary" data-movement>${movement.board ? "Continue exercises" : "Start exercises"}</button>
         </div>
       </details>
-      ${["Fundamentals", "Intermediate", "Advanced"].map(section =>
-        `<details class="learn-section" data-section="${section.toLowerCase()}" ${expanded[section.toLowerCase()] ? "open" : ""}>
-          <summary><h2>${section}</h2></summary>
+      ${basicLevels.map(level => `
+        <details class="learn-section" data-section="${level.id}" ${expanded[level.id] ? "open" : ""}>
+          <summary><h2>${level.title}</h2></summary>
+          <ul>${level.lessons.map(lesson => `
+            <li><button type="button" class="learn-row" data-basic="${lesson.id}">
+              <strong>${lesson.title}</strong><span>${basics[lesson.id]?.length ?? 0}/${lesson.exercises.length}</span>
+              <span aria-hidden="true">→</span>
+            </button></li>`).join("")}</ul>
         </details>`).join("")}
+        </div>
+      </details>
       <details class="learn-section learn-openings" data-section="openings" ${expanded.openings ? "open" : ""}>
         <summary><h2>Openings</h2></summary>
         <p class="help opening-group-note">Grouped by the side that usually chooses the opening. You can practice either side.</p>
@@ -72,6 +86,17 @@ export default function learn(content) {
           home();
           panel.querySelector(`[data-opening="${lesson.id}"]`)?.focus();
         }, button.dataset.start);
+      };
+    }
+    for (const button of panel.querySelectorAll("[data-basic]")) {
+      button.onclick = () => {
+        const id = button.dataset.basic;
+        const level = basicLevels.find(level => level.lessons.some(lesson => lesson.id === id));
+        const lesson = level.lessons.find(lesson => lesson.id === id);
+        closeExercise = openBasics(panel, level, lesson, basics, save, () => {
+          home();
+          panel.querySelector(`[data-basic="${id}"]`)?.focus();
+        });
       };
     }
     panel.querySelector("[data-movement]").onclick = () => {
