@@ -303,7 +303,15 @@
 .editor-toolbar button { touch-action: none; min-inline-size: 0; aspect-ratio: 1; padding: 0; display: grid; place-items: center; }
 .editor-toolbar .chess-piece { inline-size: 94%; block-size: 94%; }
 .editor-toolbar [data-trash] { grid-column: 8; }
-.editor-toolbar svg, [data-clear] svg { inline-size: 1.15em; block-size: 1.15em; vertical-align: middle; }
+.editor-toolbar [data-trash] .time-art {
+  inline-size: 80%;
+  max-inline-size: 2.65rem;
+}
+.chess-workbench [data-clear] .time-art {
+  inline-size: 1.3em;
+  block-size: 1.3em;
+  vertical-align: middle;
+}
 
 .tools-mode-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .custom-invite:not([hidden]) { display: grid; gap: .65rem; margin-block-start: .85rem; }

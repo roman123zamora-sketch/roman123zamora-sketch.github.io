@@ -19,7 +19,7 @@ import { createBestMoveControl } from "../ui/review-best-move.js";
 
 const modes = [["analysis", "Analysis"], ["editor", "Board Editor"],
   ["import", "Import Game"], ["custom", "Custom Game"]];
-const trash = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7"/></svg>';
+const trash = toolIcon("trash");
 const captureValues = { P: 1, N: 3, B: 3, R: 5, Q: 9 };
 const sideName = side => side === "b" ? "Black" : "White";
 const defaultContext = { variant: "chess", side: "w" };
