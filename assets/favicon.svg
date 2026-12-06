@@ -8,12 +8,12 @@
       Q28.1 15.8 29 15.8H32Q32.9 15.8 32.9 14.9V12.2Q32.9 11.5 33.6 11.5H38.3
       Q39 11.5 39 12.2V19.5Q39 20.5 38.2 21L35 23L36.3 39.4H38.2
       Q39.5 39.4 39.9 40.4L41.4 44Q42 45.5 40.5 45.5Z" fill="#f6f2e6" stroke-width="1.3"/>
-    <path d="M12.7 20.5H37.3M15.2 23.7H34.8" fill="none" stroke-width="1.05"/>
+    <path d="M14.6 20.5H35.4" fill="none" stroke-width="1.05"/>
     <g>
       <path d="M11.9 39.45H38.1L40.1 42.5H9.9Z"
-        fill="#e0d8c7" stroke="none"/>
-      <path d="M11.9 39.45H38.1M9.9 42.5H40.1"
-        fill="none" stroke="#37362f" stroke-width="1.05"/>
+        fill="#eae4d6" stroke="none"/>
+      <path d="M11.9 39.45H38.1"
+        fill="none" stroke="#aaa393" stroke-width=".82"/>
     </g>
   </g>
 </svg>
