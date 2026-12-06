@@ -20,154 +20,97 @@ function surfaceLight(id, colors, x1, y1, x2, y2) {
   </linearGradient>`;
 }
 
-// Drawn on a square grid with the same baseline for both playing sides.
-const markerShapes = {
+// The profiles run from the left shoulder to the right shoulder. Each base
+// closes its profile with the same chamfer angles on a common baseline.
+const pieces = {
   p: {
-    outline: `M14 45.5Q12.2 45.5 12.8 43.9L14.2 40.5Q14.7 39.4 16 39.4H17.3
-      L20.8 33.7Q21.6 32.4 21.7 30.2
-      A7.1 7.1 0 1 1 28.3 30.2Q28.4 32.4 29.2 33.7
-      L32.7 39.4H34Q35.3 39.4 35.8 40.5L37.2 43.9Q37.8 45.5 36 45.5Z`
+    profile: "M16.9 38.7L20.65 32.3L21.25 29.55L18.75 27.65L17.5 24.5V21.6L19.2 18.65L22.1 16.95H27.9L30.8 18.65L32.5 21.6V24.5L31.25 27.65L28.75 29.55L29.35 32.3L33.1 38.7",
+    width: 12.2,
+    face: "M18.7 21.95L20.1 19.55L22.5 18.15H26.7L28.5 20.05L27.6 24.9L24.5 27.75L20 26.9L18.7 24.25Z",
+    side: "M29.6 18.9L32 22V24.5L30.7 27.25L28.3 29.4L28.75 32.6L32 38.7H27.3L25.4 32L25.2 28.2L28.6 24.75Z"
   },
   r: {
-    outline: `M9.5 45.5Q8 45.5 8.6 44L10.1 40.4Q10.5 39.4 11.8 39.4H13.7
-      L15 23L11.8 21Q11 20.5 11 19.5V12.2Q11 11.5 11.7 11.5H16.4
-      Q17.1 11.5 17.1 12.2V14.9Q17.1 15.8 18 15.8H21Q21.9 15.8 21.9 14.9
-      V12.2Q21.9 11.5 22.6 11.5H27.4Q28.1 11.5 28.1 12.2V14.9
-      Q28.1 15.8 29 15.8H32Q32.9 15.8 32.9 14.9V12.2Q32.9 11.5 33.6 11.5H38.3
-      Q39 11.5 39 12.2V19.5Q39 20.5 38.2 21L35 23L36.3 39.4H38.2
-      Q39.5 39.4 39.9 40.4L41.4 44Q42 45.5 40.5 45.5Z`,
-    detail: "M14.6 20.5H35.4"
+    profile: "M13.15 38.7L14.7 23.2L10.8 21L9.85 19.85V11.9L10.55 11.2H16.6L17.3 11.9V15.4H21.2V11.9L21.9 11.2H28.1L28.8 11.9V15.4H32.7V11.9L33.4 11.2H39.45L40.15 11.9V19.85L39.2 21L35.3 23.2L36.85 38.7",
+    width: 16.5,
+    face: "M11 12.55H15.95V15.52L18.45 17.15H12.55L11 18.5ZM16.1 24L20.4 24.7L19.6 38.7H14.4Z",
+    side: "M35.3 12H39.4V19.65L38.7 20.4L34.55 22.7L36.1 38.7H30.6L30.15 24.25L34.75 20.35Z",
+    collar: "M13.35 20.8H36.65"
   },
   n: {
-    outline: `M10.5 45.5Q9 45.5 9.5 44L10.4 40.9
-      C13.1 37 21.2 32.3 23.1 25.3C20.9 26.9 18.8 27.2 16.7 27.4
-      L14.4 29.6Q13.5 30.3 12.4 29.5L8.9 26.1Q8 25.2 9 24.1
-      L17 16C18.6 14.3 20.6 13 23.5 12.3L24.6 7.8Q24.9 6.7 25.7 7.7
-      L29.7 12.3C37.8 16.2 41.5 23 41.1 30.8C40.9 34.4 39.8 37.2 38.2 39.3
-      Q39.4 39.9 39.8 41.1L40.6 44Q41 45.5 39.4 45.5Z`,
-    detail: "M18.3 39.7C23.2 36.8 26.6 33.7 28 29.5",
-    darkDetail: ""
+    profile: "M10.6 38.7L15.55 34.25Q20.65 30.35 22.25 25.3L17.85 26.4L14.2 29.6L11.3 29.1L7.7 25.45L8.05 23.75L16.55 15.3L22.2 12.35L23.95 7.25L25.15 6.85L28.15 11.4L30.4 10.2L32.3 13.45Q39.55 17.65 41.1 24.55Q43.2 31.65 38.6 38.7",
+    width: 16.6,
+    face: "M9.35 24L17.45 16.1L23.5 13L24.7 9.05L27.55 13.05L30.15 11.85L31.2 14.15L27.25 15.35L25 19.8L19.1 23.65L15.9 24.4L13.25 27.75L11.85 27.4L9.25 24.9Z",
+    side: "M31.9 14.05Q38.65 18.15 40.35 25.1Q42.4 31.7 37.9 38.7H29.3Q35.3 34 34.55 26.4L30.4 20.1L27.65 17.3Z"
   },
   b: {
-    outline: `M11.8 45.5Q10.3 45.5 10.9 44L12.4 40.4Q12.8 39.4 14.1 39.4H16.5
-      Q17.2 39.4 17.6 38.8L21 32.8H17.9Q16.5 32.8 16.5 31.4V30.3
-      Q16.5 29.1 17.7 29.1H18.3L15.3 24.2Q14.2 22.4 15.5 20.7
-      L23.7 10Q25 8.3 26.3 10L29.4 14.1Q30 14.9 29.4 15.7
-      L24.8 21.8Q24 23 25 23.7Q25.7 24.2 26.6 23.5L32.1 19
-      Q32.7 18.5 33.2 19.2L34.5 20.7Q35.8 22.4 34.7 24.2L31.7 29.1H32.3
-      Q33.5 29.1 33.5 30.3V31.4Q33.5 32.8 32.1 32.8H29L32.4 38.8
-      Q32.8 39.4 33.5 39.4H35.9Q37.2 39.4 37.6 40.4L39.1 44Q39.7 45.5 38.2 45.5Z`,
-    detail: "M19.7 29.7H30.3"
+    profile: "M14.9 38.7L20.3 31.45H17.75L16.35 30.15V28.4L18.05 27.4L14.55 23.35L14.45 20.65L23.8 8.1H25.45L30.35 14L23.65 22.05L24.75 23.35L33.35 17.65L35.6 20.65L35.5 23.35L31.95 27.4L33.65 28.4V30.15L32.25 31.45H29.7L35.1 38.7",
+    width: 14.5,
+    face: "M15.8 20.9L24.35 9.3H24.9L27.2 12.3L20.3 21.55L20.85 25.3L19.4 26.15L15.8 22.9Z",
+    side: "M32.7 19.15L34.7 21V23L31 27.85L32.9 28.8V29.95L31.7 30.8H28.6L33.8 38.7H28.15L25.4 29.7L26.75 27.2Z",
+    collar: "M19.15 28.8H30.85"
   },
   q: {
-    outline: `M10.5 45.5Q9 45.5 9.6 44L11.2 40.4Q11.6 39.4 12.9 39.4H14.5
-      Q15.3 39.4 15.6 38.7L18.7 30.3H17.4Q16.5 30.3 16.1 29.4L11.7 19.4
-      A2.55 2.55 0 1 1 14.7 18.35L18.4 21.1Q19.3 21.8 20 20.8L23.45 15.65
-      A2.7 2.7 0 1 1 26.55 15.65L30 20.8Q30.7 21.8 31.6 21.1L35.3 18.35
-      A2.55 2.55 0 1 1 38.3 19.4L33.9 29.4Q33.5 30.3 32.6 30.3H31.3L34.4 38.7
-      Q34.7 39.4 35.5 39.4H37.1Q38.4 39.4 38.8 40.4L40.4 44Q41 45.5 39.5 45.5Z`,
-    detail: "M17.6 26.2H32.4"
+    profile: "M13.9 38.7L18.1 29.7L15.4 28.65L10.4 17.35L10.75 15.6L12.6 14.95L14.25 15.7L18.55 20.85L22.85 12.05L24.1 10.85H25.9L27.15 12.05L31.45 20.85L35.75 15.7L37.4 14.95L39.25 15.6L39.6 17.35L34.6 28.65L31.9 29.7L36.1 38.7",
+    width: 16.1,
+    face: "M12.15 16.6L13.35 16.7L18.75 22.6L23.95 13.05L24.9 12.2L24.35 23.75L17.05 26.2Z",
+    side: "M38.1 16.75L38.5 17.3L33.85 28.05L30.8 29.2L35 38.7H29.2L27.35 29.45L29.35 26.6L31.2 22.85Z",
+    collar: "M17.1 26.45L21 27.2H29L32.9 26.45"
   },
   k: {
-    outline: `M9.8 45.5Q8.3 45.5 8.9 44L10.4 40.4Q10.8 39.4 12.1 39.4H14.2
-      Q15 39.4 15.1 38.6L16.8 25.2L13.1 22.5Q12.4 22 12.4 21.2V19.5
-      Q12.4 18.7 13.1 18.3L17.6 15.6Q18 15.4 18.6 15.4H22.9V11H18.5V7.5H22.9
-      V4H27.1V7.5H31.5V11H27.1V15.4H31.4Q32 15.4 32.4 15.6L36.9 18.3
-      Q37.6 18.7 37.6 19.5V21.2Q37.6 22 36.9 22.5L33.2 25.2L34.9 38.6
-      Q35 39.4 35.8 39.4H37.9Q39.2 39.4 39.6 40.4L41.1 44Q41.7 45.5 40.2 45.5Z`,
-    detail: "M18.6 24.3H31.4"
+    profile: "M13.25 38.7L15.75 24.65L11.85 21.85V18.75L17.65 15.2H22.25V11.15H17.8V7.35H22.25V3.4H27.75V7.35H32.2V11.15H27.75V15.2H32.35L38.15 18.75V21.85L34.25 24.65L36.75 38.7",
+    width: 16.8,
+    face: "M12.95 19L18.1 16.25H23.45V10.25H18.85V8.35H23.45V4.35H25L24.25 17.05L18.25 21.35L12.95 21Z",
+    side: "M27 12.2V15.95H32.1L37.2 19.25V21.4L33.4 24.2L35.85 38.7H29.45L28.35 25.55L31.8 21.75L31.4 19Z",
+    collar: "M17.7 23.9H32.3"
   }
 };
 
-// These surfaces follow each piece's form: the ball rolls away from the
-// light, while cut faces catch it along the crown, mitre, or mane.
-const sculpture = {
-  p: {
-    light: "M21.7 30.2A7.1 7.1 0 1 1 28.3 30.2Q25 31.5 21.7 30.2Z",
-    focus: [22.8, 20.1, 9],
-    fold: "M22 30.35Q25 31.65 28 30.35L28.3 32.4Q25 32.05 21.65 32.85Z"
-  },
-  r: {
-    light: "M11.7 12.15H16.4V15Q16.4 16.5 18 16.5H21Q22.6 16.5 22.6 14.9V12.15H27.4V14.9Q27.4 16.5 29 16.5H32Q33.6 16.5 33.6 14.9V12.15H38.3V19.55H11.7Z",
-    focus: [21.5, 13.2, 16],
-    fold: "M15.1 22.5H34.9L34.65 26.15Q24.8 23.1 15.3 27Z"
-  },
-  n: {
-    light: "M10.25 24.45L18.6 16.1Q21 13.95 24.35 13.1L25.25 9.55L28.9 13.18Q32.3 15.05 34.15 17.85Q29.45 16.23 26 18.25L20.2 23.1Q15.7 24.15 13.2 27.85Z",
-    focus: [21.1, 15.6, 14],
-    fold: "M29.15 15.15C36.55 17.64 40.75 23.85 40.35 30.75Q40 36.3 37.5 39.1H29.1Q35.4 34 35.1 27.7Q35.15 21 29.15 15.15Z"
-  },
-  b: {
-    light: "M16 21.2L24.5 10.55Q25 9.8 25.55 10.55L28.8 14.6L24.2 21.4Q23 23 24.45 24.15L20.1 27.6L16 23.65Q15.2 22.5 16 21.2Z",
-    focus: [21.2, 16.9, 11],
-    fold: "M21.25 32.8H28.75L30.65 36Q25 33.7 19.8 35.45Z"
-  },
-  q: {
-    light: "M12.65 20.05Q15.7 21.45 18.15 22.35Q19.4 22.9 20.5 21.45L25 16.2L30 22Q30.65 22.9 31.85 22.35L37.35 20.05L34.75 25.4Q25 23.6 15.25 25.4Z",
-    focus: [22, 19.7, 13],
-    fold: "M18.95 30.1H31.05L32 33.2Q25 31.1 18 33Z"
-  },
-  k: {
-    light: "M13.5 19.1L18.1 16.15H23.65V10.25H19.25V8.2H23.65V4.75H26.35V8.2H30.75V10.25H26.35V16.15H31.9L36.5 19.1Q25 17.35 13.5 21.15Z",
-    focus: [21.4, 13.3, 13],
-    fold: "M16.95 25H33.05L33.55 29.95Q25 25.9 16.6 28.8Z"
-  }
-};
+function baseOutline(width) {
+  const right = 25 + width;
+  const left = 25 - width;
+  return `L${right - 2.35} 38.7L${right} 41.15V44.15L${right - 1.35} 45.5H${left + 1.35}L${left} 44.15V41.15L${left + 2.35} 38.7Z`;
+}
 
-// A single seam defines the shoulder. A softer shift in fill marks the foot.
-const plinths = {
-  p: { shoulder: [16.1, 33.9], foot: [14, 36] },
-  r: { shoulder: [11.9, 38.1], foot: [9.9, 40.1] },
-  n: { shoulder: [12.1, 37.9], foot: [10.5, 39.5] },
-  b: { shoulder: [14.2, 35.8], foot: [12.2, 37.8] },
-  q: { shoulder: [13, 37], foot: [11, 39] },
-  k: { shoulder: [12.2, 37.8], foot: [10.2, 39.8] }
-};
-
-function plinthArtwork(piece, dark, light) {
-  const { shoulder: [left, right], foot: [footLeft, footRight] } = plinths[piece];
-  return `<g class="marker-plinth">
-    <path d="M${left} 39.45H${right}L${footRight} 42.5H${footLeft}Z"
-      fill="url(#${light})" stroke="none"/>
-    <path d="M${left} 39.45H${right}"
-      fill="none" stroke="${dark ? "#414141" : "#a6a6a6"}" stroke-width=".82"/>
+function baseFaces(width, dark, light) {
+  const left = 25 - width;
+  const right = 25 + width;
+  return `<g class="marker-plinth" stroke="none">
+    <path d="M${left + 2.6} 38.95H${right - 2.6}L${right - .6} 41.2H${left + .6}Z" fill="url(#${light})"/>
+    <path d="M${left + .55} 41.65H${right - .55}V43.95L${right - 1.55} 44.95H${left + 1.55}L${left + .55} 43.95Z" fill="${dark ? "#191919" : "#cbcbcb"}"/>
+    <path d="M${left + 1.8} 42H${right - 2.65}L${right - 3.6} 43.95H${left + 2.6}Z" fill="url(#${light})"/>
+    <path d="M${left + 1.3} 41.35H${right - 1.3}" fill="none" stroke="${dark ? "#393939" : "#929292"}" stroke-width=".72"/>
   </g>`;
 }
 
-function markerArtwork(piece, side) {
-  const { outline, detail, darkDetail = detail } = markerShapes[piece];
+function markerArtwork(type, side) {
+  const { profile, width, face, side: flank, collar } = pieces[type];
+  const outline = profile + baseOutline(width);
   const dark = side === "black";
-  const ink = dark ? "#636363" : "#191919";
-  const marks = dark ? darkDetail : detail;
+  const ink = dark ? "#606060" : "#181818";
   const finish = finishes[side];
   const art = `piece-light-${++pieceArtId}`;
   const bodyLight = `${art}-body`;
   const baseLight = `${art}-base`;
-  const polish = `${art}-polish`;
-  const recess = `${art}-recess`;
-  const { light, fold, focus: [cx, cy, radius] } = sculpture[piece];
-  const [left, right] = plinths[piece].foot;
+  const facetLight = `${art}-facet`;
+  const silhouette = `${art}-silhouette`;
   return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="49" height="49" viewBox="2 2 46 46"
-      aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
-    <path d="${outline}" fill="url(#${bodyLight})" stroke-width="${dark ? .55 : 1.3}"/>
-    <g stroke="none">
-      <path class="marker-specular" d="${light}" fill="url(#${polish})"/>
-      <path d="${fold}" fill="url(#${recess})"/>
+      aria-hidden="true" focusable="false" shape-rendering="geometricPrecision"
+      stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
+    <path id="${silhouette}" d="${outline}" fill="url(#${bodyLight})" stroke-width="${dark ? .62 : 1.15}"/>
+    <g clip-path="url(#${art}-clip)" stroke="none">
+      <path class="marker-specular" d="${face}" fill="url(#${facetLight})"/>
+      <path d="${flank}" fill="#000000" opacity="${dark ? .27 : .14}"/>
     </g>
-    ${marks ? `<path d="${marks}" fill="none" stroke-width="${dark ? .85 : 1.05}"/>` : ""}
-    ${plinthArtwork(piece, dark, baseLight)}
-    ${piece === "n" ? `<ellipse cx="20.1" cy="19.05" rx="1.13" ry=".9" fill="${ink}" stroke="none"/>` : ""}
+    ${collar ? `<path d="${collar}" fill="none" stroke-opacity=".74" stroke-width="${dark ? .73 : .9}"/>` : ""}
+    ${baseFaces(width, dark, baseLight)}
+    ${type === "n" ? `<ellipse cx="20" cy="18.9" rx="1" ry=".77" fill="${dark ? "#858585" : "#181818"}" stroke="none"/>` : ""}
     <defs>
-      ${surfaceLight(bodyLight, finish.body, 8, 13, 40, 29)}
-      ${surfaceLight(baseLight, finish.base, left, 38, right, 43)}
-      <radialGradient id="${polish}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${dark ? radius * .76 : radius}">
-        <stop stop-color="#ffffff" stop-opacity="${dark ? .12 : .88}"/>
-        <stop offset=".4" stop-color="#ffffff" stop-opacity="${dark ? .045 : .34}"/>
-        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-      </radialGradient>
-      <linearGradient id="${recess}" x1="0" y1="0" x2="0" y2="1">
-        <stop stop-color="#000000" stop-opacity="${dark ? .4 : .21}"/>
-        <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+      <clipPath id="${art}-clip"><use href="#${silhouette}"/></clipPath>
+      ${surfaceLight(bodyLight, finish.body, 8, 9, 42, 29)}
+      ${surfaceLight(baseLight, finish.base, 25 - width, 39, 25 + width, 45)}
+      <linearGradient id="${facetLight}" x1="0" y1="0" x2=".7" y2="1">
+        <stop stop-color="#ffffff" stop-opacity="${dark ? .13 : .74}"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="${dark ? .025 : .18}"/>
       </linearGradient>
     </defs>
   </svg>`;
