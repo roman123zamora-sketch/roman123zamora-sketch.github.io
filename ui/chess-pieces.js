@@ -79,6 +79,41 @@ const markerShapes = {
   }
 };
 
+// These surfaces follow each piece's form: the ball rolls away from the
+// light, while cut faces catch it along the crown, mitre, or mane.
+const sculpture = {
+  p: {
+    light: "M21.7 30.2A7.1 7.1 0 1 1 28.3 30.2Q25 31.5 21.7 30.2Z",
+    focus: [22.8, 20.1, 9],
+    fold: "M22 30.35Q25 31.65 28 30.35L28.3 32.4Q25 32.05 21.65 32.85Z"
+  },
+  r: {
+    light: "M11.7 12.15H16.4V15Q16.4 16.5 18 16.5H21Q22.6 16.5 22.6 14.9V12.15H27.4V14.9Q27.4 16.5 29 16.5H32Q33.6 16.5 33.6 14.9V12.15H38.3V19.55H11.7Z",
+    focus: [21.5, 13.2, 16],
+    fold: "M15.1 22.5H34.9L34.65 26.15Q24.8 23.1 15.3 27Z"
+  },
+  n: {
+    light: "M10.25 24.45L18.6 16.1Q21 13.95 24.35 13.1L25.25 9.55L28.9 13.18Q32.3 15.05 34.15 17.85Q29.45 16.23 26 18.25L20.2 23.1Q15.7 24.15 13.2 27.85Z",
+    focus: [21.1, 15.6, 14],
+    fold: "M29.15 15.15C36.55 17.64 40.75 23.85 40.35 30.75Q40 36.3 37.5 39.1H29.1Q35.4 34 35.1 27.7Q35.15 21 29.15 15.15Z"
+  },
+  b: {
+    light: "M16 21.2L24.5 10.55Q25 9.8 25.55 10.55L28.8 14.6L24.2 21.4Q23 23 24.45 24.15L20.1 27.6L16 23.65Q15.2 22.5 16 21.2Z",
+    focus: [21.2, 16.9, 11],
+    fold: "M21.25 32.8H28.75L30.65 36Q25 33.7 19.8 35.45Z"
+  },
+  q: {
+    light: "M12.65 20.05Q15.7 21.45 18.15 22.35Q19.4 22.9 20.5 21.45L25 16.2L30 22Q30.65 22.9 31.85 22.35L37.35 20.05L34.75 25.4Q25 23.6 15.25 25.4Z",
+    focus: [22, 19.7, 13],
+    fold: "M18.95 30.1H31.05L32 33.2Q25 31.1 18 33Z"
+  },
+  k: {
+    light: "M13.5 19.1L18.1 16.15H23.65V10.25H19.25V8.2H23.65V4.75H26.35V8.2H30.75V10.25H26.35V16.15H31.9L36.5 19.1Q25 17.35 13.5 21.15Z",
+    focus: [21.4, 13.3, 13],
+    fold: "M16.95 25H33.05L33.55 29.95Q25 25.9 16.6 28.8Z"
+  }
+};
+
 // A single seam defines the shoulder. A softer shift in fill marks the foot.
 const plinths = {
   p: { shoulder: [16.1, 33.9], foot: [14, 36] },
@@ -109,18 +144,34 @@ function markerArtwork(piece, side) {
   const bodyLight = `${art}-body`;
   const baseLight = `${art}-base`;
   const shadow = `${art}-shadow`;
+  const polish = `${art}-polish`;
+  const recess = `${art}-recess`;
+  const { light, fold, focus: [cx, cy, radius] } = sculpture[piece];
   const [left, right] = plinths[piece].foot;
   return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="49" height="49" viewBox="2 2 46 46"
       aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
     <ellipse class="marker-contact" cx="25.6" cy="45.9" rx="${(right - left) / 2 + 1.1}" ry="1.95"
       fill="url(#${shadow})" stroke="none"/>
     <path d="${outline}" fill="url(#${bodyLight})" stroke-width="${dark ? .55 : 1.3}"/>
+    <g stroke="none">
+      <path class="marker-specular" d="${light}" fill="url(#${polish})"/>
+      <path d="${fold}" fill="url(#${recess})"/>
+    </g>
     ${marks ? `<path d="${marks}" fill="none" stroke-width="${dark ? .85 : 1.05}"/>` : ""}
     ${plinthArtwork(piece, dark, baseLight)}
     ${piece === "n" ? `<ellipse cx="20.1" cy="19.05" rx="1.13" ry=".9" fill="${ink}" stroke="none"/>` : ""}
     <defs>
       ${surfaceLight(bodyLight, finish.body, 8, 13, 40, 29)}
       ${surfaceLight(baseLight, finish.base, left, 38, right, 43)}
+      <radialGradient id="${polish}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${radius}">
+        <stop stop-color="#ffffff" stop-opacity="${dark ? .29 : .88}"/>
+        <stop offset=".4" stop-color="#ffffff" stop-opacity="${dark ? .13 : .34}"/>
+        <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+      </radialGradient>
+      <linearGradient id="${recess}" x1="0" y1="0" x2="0" y2="1">
+        <stop stop-color="#000000" stop-opacity="${dark ? .55 : .21}"/>
+        <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+      </linearGradient>
       <radialGradient id="${shadow}">
         <stop stop-color="#000000" stop-opacity=".38"/>
         <stop offset="1" stop-color="#000000" stop-opacity="0"/>
