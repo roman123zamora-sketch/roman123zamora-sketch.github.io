@@ -314,7 +314,7 @@ export default function tools(content, { self = false, guided = false, control =
         if (event.button !== 0 || !event.isPrimary) return;
         clearDrag();
         event.preventDefault();
-        const ghost = button.firstElementChild.cloneNode(true);
+        const ghost = createChessPiece(type, sideName(side).toLowerCase(), getTheme().id);
         ghost.classList.add("pointer-piece");
         const width = slot.querySelector("[data-square]")?.getBoundingClientRect().width ?? 44;
         ghost.style.inlineSize = ghost.style.blockSize = width + "px";

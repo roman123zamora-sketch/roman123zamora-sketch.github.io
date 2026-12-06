@@ -1,9 +1,24 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
-const markerFills = {
-  white: "#ffffff",
-  black: "#171717"
+// A broad highlight and a narrow reflected edge give the molded surfaces depth.
+const finishes = {
+  white: {
+    body: ["#c5c5c5", "#ffffff", "#f4f4f4", "#bcbcbc", "#d5d5d5"],
+    base: ["#b3b3b3", "#f8f8f8", "#dddddd", "#ababab", "#cccccc"]
+  },
+  black: {
+    body: ["#191919", "#414141", "#272727", "#111111", "#262626"],
+    base: ["#141414", "#4b4b4b", "#303030", "#141414", "#2a2a2a"]
+  }
 };
+const lightStops = [0, .26, .48, .86, 1];
+let pieceArtId = 0;
+
+function surfaceLight(id, colors, x1, y1, x2, y2) {
+  return `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}">
+    ${colors.map((color, index) => `<stop offset="${lightStops[index]}" stop-color="${color}"/>`).join("")}
+  </linearGradient>`;
+}
 
 // Drawn on a square grid with the same baseline for both playing sides.
 const markerShapes = {
@@ -74,11 +89,11 @@ const plinths = {
   k: { shoulder: [12.2, 37.8], foot: [10.2, 39.8] }
 };
 
-function plinthArtwork(piece, dark) {
+function plinthArtwork(piece, dark, light) {
   const { shoulder: [left, right], foot: [footLeft, footRight] } = plinths[piece];
   return `<g class="marker-plinth">
     <path d="M${left} 39.45H${right}L${footRight} 42.5H${footLeft}Z"
-      fill="${dark ? "#282828" : "#ebebeb"}" stroke="none"/>
+      fill="url(#${light})" stroke="none"/>
     <path d="M${left} 39.45H${right}"
       fill="none" stroke="${dark ? "#525252" : "#a6a6a6"}" stroke-width=".82"/>
   </g>`;
@@ -89,12 +104,28 @@ function markerArtwork(piece, side) {
   const dark = side === "black";
   const ink = dark ? "#898989" : "#191919";
   const marks = dark ? darkDetail : detail;
+  const finish = finishes[side];
+  const art = `piece-light-${++pieceArtId}`;
+  const bodyLight = `${art}-body`;
+  const baseLight = `${art}-base`;
+  const shadow = `${art}-shadow`;
+  const [left, right] = plinths[piece].foot;
   return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="49" height="49" viewBox="2 2 46 46"
       aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
-    <path d="${outline}" fill="${markerFills[side]}" stroke-width="${dark ? .55 : 1.3}"/>
+    <ellipse class="marker-contact" cx="25.6" cy="45.9" rx="${(right - left) / 2 + 1.1}" ry="1.95"
+      fill="url(#${shadow})" stroke="none"/>
+    <path d="${outline}" fill="url(#${bodyLight})" stroke-width="${dark ? .55 : 1.3}"/>
     ${marks ? `<path d="${marks}" fill="none" stroke-width="${dark ? .85 : 1.05}"/>` : ""}
-    ${plinthArtwork(piece, dark)}
+    ${plinthArtwork(piece, dark, baseLight)}
     ${piece === "n" ? `<ellipse cx="20.1" cy="19.05" rx="1.13" ry=".9" fill="${ink}" stroke="none"/>` : ""}
+    <defs>
+      ${surfaceLight(bodyLight, finish.body, 8, 13, 40, 29)}
+      ${surfaceLight(baseLight, finish.base, left, 38, right, 43)}
+      <radialGradient id="${shadow}">
+        <stop stop-color="#000000" stop-opacity=".38"/>
+        <stop offset="1" stop-color="#000000" stop-opacity="0"/>
+      </radialGradient>
+    </defs>
   </svg>`;
 }
 
