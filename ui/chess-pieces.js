@@ -21,7 +21,7 @@ const markerShapes = {
       Q28.1 15.8 29 15.8H32Q32.9 15.8 32.9 14.9V12.2Q32.9 11.5 33.6 11.5H38.3
       Q39 11.5 39 12.2V19.5Q39 20.5 38.2 21L35 23L36.3 39.4H38.2
       Q39.5 39.4 39.9 40.4L41.4 44Q42 45.5 40.5 45.5Z`,
-    detail: "M14.6 20.5H35.4"
+    detail: "M12.7 20.5H37.3M15.2 23.7H34.8"
   },
   n: {
     outline: `M10.5 45.5Q9 45.5 9.5 44L10.4 40.9
@@ -64,6 +64,26 @@ const markerShapes = {
   }
 };
 
+// The two cuts follow the widening foot. The band sits between them.
+const plinths = {
+  p: { shoulder: [16.1, 33.9], foot: [14, 36] },
+  r: { shoulder: [11.9, 38.1], foot: [9.9, 40.1] },
+  n: { shoulder: [12.1, 37.9], foot: [10.5, 39.5] },
+  b: { shoulder: [14.2, 35.8], foot: [12.2, 37.8] },
+  q: { shoulder: [13, 37], foot: [11, 39] },
+  k: { shoulder: [12.2, 37.8], foot: [10.2, 39.8] }
+};
+
+function plinthArtwork(piece, dark) {
+  const { shoulder: [left, right], foot: [footLeft, footRight] } = plinths[piece];
+  return `<g class="marker-plinth">
+    <path d="M${left} 39.45H${right}L${footRight} 42.5H${footLeft}Z"
+      fill="${dark ? "#30312e" : "#e0d8c7"}" stroke="none"/>
+    <path d="M${left} 39.45H${right}M${footLeft} 42.5H${footRight}"
+      fill="none" stroke="${dark ? "#888a80" : "#37362f"}" stroke-width="1.05"/>
+  </g>`;
+}
+
 function markerArtwork(piece, side) {
   const { outline, detail, darkDetail = detail } = markerShapes[piece];
   const dark = side === "black";
@@ -73,6 +93,7 @@ function markerArtwork(piece, side) {
       aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
     <path d="${outline}" fill="${markerFills[side]}" stroke-width="${dark ? .55 : 1.3}"/>
     ${marks ? `<path d="${marks}" fill="none" stroke-width="${dark ? .85 : 1.05}"/>` : ""}
+    ${plinthArtwork(piece, dark)}
     ${piece === "n" ? `<ellipse cx="20.1" cy="19.05" rx="1.13" ry=".9" fill="${ink}" stroke="none"/>` : ""}
   </svg>`;
 }
