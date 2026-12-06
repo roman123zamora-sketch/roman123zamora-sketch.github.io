@@ -7,8 +7,8 @@ const finishes = {
     base: ["#b3b3b3", "#f8f8f8", "#dddddd", "#ababab", "#cccccc"]
   },
   black: {
-    body: ["#191919", "#414141", "#272727", "#111111", "#262626"],
-    base: ["#141414", "#4b4b4b", "#303030", "#141414", "#2a2a2a"]
+    body: ["#161616", "#262626", "#1d1d1d", "#101010", "#202020"],
+    base: ["#131313", "#2e2e2e", "#222222", "#131313", "#242424"]
   }
 };
 const lightStops = [0, .26, .48, .86, 1];
@@ -130,14 +130,14 @@ function plinthArtwork(piece, dark, light) {
     <path d="M${left} 39.45H${right}L${footRight} 42.5H${footLeft}Z"
       fill="url(#${light})" stroke="none"/>
     <path d="M${left} 39.45H${right}"
-      fill="none" stroke="${dark ? "#525252" : "#a6a6a6"}" stroke-width=".82"/>
+      fill="none" stroke="${dark ? "#414141" : "#a6a6a6"}" stroke-width=".82"/>
   </g>`;
 }
 
 function markerArtwork(piece, side) {
   const { outline, detail, darkDetail = detail } = markerShapes[piece];
   const dark = side === "black";
-  const ink = dark ? "#898989" : "#191919";
+  const ink = dark ? "#636363" : "#191919";
   const marks = dark ? darkDetail : detail;
   const finish = finishes[side];
   const art = `piece-light-${++pieceArtId}`;
@@ -163,17 +163,18 @@ function markerArtwork(piece, side) {
     <defs>
       ${surfaceLight(bodyLight, finish.body, 8, 13, 40, 29)}
       ${surfaceLight(baseLight, finish.base, left, 38, right, 43)}
-      <radialGradient id="${polish}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${radius}">
-        <stop stop-color="#ffffff" stop-opacity="${dark ? .29 : .88}"/>
-        <stop offset=".4" stop-color="#ffffff" stop-opacity="${dark ? .13 : .34}"/>
+      <radialGradient id="${polish}" gradientUnits="userSpaceOnUse" cx="${cx}" cy="${cy}" r="${dark ? radius * .76 : radius}">
+        <stop stop-color="#ffffff" stop-opacity="${dark ? .12 : .88}"/>
+        <stop offset=".4" stop-color="#ffffff" stop-opacity="${dark ? .045 : .34}"/>
         <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
       </radialGradient>
       <linearGradient id="${recess}" x1="0" y1="0" x2="0" y2="1">
-        <stop stop-color="#000000" stop-opacity="${dark ? .55 : .21}"/>
+        <stop stop-color="#000000" stop-opacity="${dark ? .4 : .21}"/>
         <stop offset="1" stop-color="#000000" stop-opacity="0"/>
       </linearGradient>
       <radialGradient id="${shadow}">
-        <stop stop-color="#000000" stop-opacity=".38"/>
+        <stop stop-color="#000000" stop-opacity=".42"/>
+        <stop offset=".58" stop-color="#000000" stop-opacity=".17"/>
         <stop offset="1" stop-color="#000000" stop-opacity="0"/>
       </radialGradient>
     </defs>

@@ -39,7 +39,8 @@
         <stop offset="1" stop-color="#000000" stop-opacity="0"/>
       </linearGradient>
       <radialGradient id="rook-logo-shadow">
-        <stop stop-color="#000000" stop-opacity=".38"/>
+        <stop stop-color="#000000" stop-opacity=".42"/>
+        <stop offset=".58" stop-color="#000000" stop-opacity=".17"/>
         <stop offset="1" stop-color="#000000" stop-opacity="0"/>
       </radialGradient>
     </defs>
