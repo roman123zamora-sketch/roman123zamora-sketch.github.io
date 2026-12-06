@@ -875,7 +875,7 @@ function Puzzle.fromGame(engine,bot,options)
  return results
 end
 
-function Puzzle.lessonMateReply(engine,state,moves)
- return mateProof(engine,state,moves,false,function() end,false)
+function Puzzle.lessonMateReply(engine,state,moves,attacking)
+ return mateProof(engine,state,moves,attacking==true,function() end,false)
 end
 return Puzzle

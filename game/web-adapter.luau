@@ -180,6 +180,33 @@ return function(op, time, id, first, second)
       result.forcesMate=line~=nil
       if line and line[1] then reply=engine.applyRecorded(after,line[1]) end
      end
+     if first.follow and #result.legal>0 then
+      local verified=true
+      for _,defense in ipairs(result.legal) do
+       local defended=engine.applyRecorded(after,defense)
+       local capture
+       if defended.board[first.follow.to] and string.sub(defended.board[first.follow.to],1,1)~=state.turn then
+        for _,answer in ipairs(engine.legalMoves(defended,first.follow.from,defended.turn)) do
+         if answer.to==first.follow.to then capture=answer; break end
+        end
+       end
+       if not capture then verified=false; break end
+       local captured=engine.searchApply(defended,capture)
+       for _,recapture in ipairs(engine.allLegal(captured)) do
+        if recapture.to==first.follow.to then verified=false; break end
+       end
+       if not verified then break end
+      end
+      result.verifiedFollow=verified
+      if verified then
+       local response=modules.BotEngine.reviewHint(engine,after) or result.legal[1]
+       reply=engine.applyRecorded(after,response)
+      end
+     end
+     if first.playout and #result.legal>0 then
+      local response=modules.BotEngine.reviewHint(engine,after) or result.legal[1]
+      reply=engine.applyRecorded(after,response)
+     end
      result.gain=value(entry.captured)-(replyLoss or 0)
      if reply then result.reply=frame(reply); result.reply.move=reply.history[#reply.history] end
      if first.idle and not reply and result.state.status=="playing" then
@@ -251,6 +278,19 @@ return function(op, time, id, first, second)
    nodes=first.nodes,snapshots=first.snapshots
   })
   return {move=move,details=details}
+ end
+ if op=="lessonMateProof" then
+  local engine=modules.ChessEngine
+  local state={board=first.board,turn=first.turn or "w",castling=first.castling or {},ep=first.ep,
+   halfmove=first.halfmove or 0,fullmove=first.fullmove or 1,history={},positions={}}
+  if engine.inCheck(state,state.turn=="w" and "b" or "w") then return nil end
+  state.positions[engine.positionKey(state)]=1
+  local bound=math.clamp(tonumber(first.mate) or 1,1,3)
+  for moves=1,bound do
+   local line=modules.PuzzleSearch.lessonMateReply(engine,state,moves,true)
+   if line then return {line=line,mate=moves} end
+  end
+  return nil
  end
  if op == "courseLesson" then
   local engine=modules.ChessEngine

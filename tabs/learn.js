@@ -1,3 +1,4 @@
+import { learnPractice } from "./practice-lessons.js";
 import { basicLevels } from "./basic-lessons.js";
 import { openBasics } from "./learn-basics.js";
 import { accountStorageKey, readSetting, writeSetting } from "../game/session.js";
@@ -17,13 +18,43 @@ export default function learn(content) {
   const expanded = saved.expanded ?? {};
   const movement = saved.movement ?? {};
   const basics = saved.basics ?? {};
+  const practice = saved.practice ?? {};
   if (movement.completed) movement.completed = movement.completed.filter(id => !["P-2", "P-3", "P-5"].includes(id));
   let closeExercise;
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(accountStorageKey(progressKey), JSON.stringify({ ...saved, openings, expanded, movement, basics }));
+  const save = () => writeSetting(accountStorageKey(progressKey), JSON.stringify({ ...saved, openings, expanded, movement, basics, practice }));
+
+  function practiceGroup(group) {
+    const key = "learn-practice-" + group.id;
+    return `<details class="learn-section" data-section="${key}" ${expanded[key] ? "open" : ""}>
+      <summary><h2>${group.title}</h2></summary>
+      <div class="learn-basics-sections">
+      ${(group.groups ?? []).map(practiceGroup).join("")}
+      ${(group.lessons ?? []).map(lesson => {
+        const topic = "learn-topic-" + lesson.id;
+        const completed = practice[lesson.id] ?? [];
+        return `<details class="puzzle-menu learn-practice-topic" data-section="${topic}" ${expanded[topic] ? "open" : ""}>
+          <summary><span>${lesson.title}</span><span class="movement-count">${completed.length}/${lesson.exercises.length}</span></summary>
+          <div class="practice-exercise-picker">
+            <button type="button" class="learn-row" data-practice-lesson="${lesson.id}">
+              <strong>${completed.length ? "Continue" : "Start lesson"}</strong><span aria-hidden="true">→</span>
+            </button>
+            <div class="action-row">${lesson.exercises.map((exercise, index) => `
+              <button type="button" data-practice-lesson="${lesson.id}" data-practice-step="${index}"
+                aria-label="Exercise ${index + 1}${completed.includes(exercise.id) ? ", complete" : ""}">
+                ${index + 1}${completed.includes(exercise.id) ? " ✓" : ""}
+              </button>`).join("")}</div>
+          </div>
+        </details>`;
+      }).join("")}
+
+      </div>
+    </details>`;
+  }
+  const practicePages = learnPractice.flatMap(group => group.groups ?? [group]);
 
   function home(focus = false) {
     closeExercise?.();
@@ -53,6 +84,7 @@ export default function learn(content) {
         </details>`).join("")}
         </div>
       </details>
+      ${practiceGroup({ id: "root", title: "Practice", groups: learnPractice })}
       <details class="learn-section learn-openings" data-section="openings" ${expanded.openings ? "open" : ""}>
         <summary><h2>Openings</h2></summary>
         <p class="help opening-group-note">Grouped by the side that usually chooses the opening. You can practice either side.</p>
@@ -97,6 +129,17 @@ export default function learn(content) {
           home();
           panel.querySelector(`[data-basic="${id}"]`)?.focus();
         });
+      };
+    }
+    for (const button of panel.querySelectorAll("[data-practice-lesson]")) {
+      button.onclick = () => {
+        const id = button.dataset.practiceLesson;
+        const level = practicePages.find(page => page.lessons?.some(lesson => lesson.id === id));
+        const lesson = level.lessons.find(item => item.id === id);
+        closeExercise = openBasics(panel, level, lesson, practice, save, () => {
+          home();
+          panel.querySelector(`[data-section="learn-topic-${id}"] > summary`)?.focus();
+        }, button.dataset.practiceStep === undefined ? undefined : Number(button.dataset.practiceStep));
       };
     }
     panel.querySelector("[data-movement]").onclick = () => {

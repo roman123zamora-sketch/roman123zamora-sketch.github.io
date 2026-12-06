@@ -138,3 +138,10 @@
 }
 .basics-lesson-row[aria-current="step"] { border-color: var(--active-border); background: var(--turn-surface); }
 .movement-exercise .action-row { justify-content: center; }
+
+.learn-practice-topic + .learn-practice-topic { margin-block-start: .45rem; }
+.learn-practice-topic > summary { gap: .55rem; }
+.learn-practice-topic > summary .movement-count { margin-inline-start: auto; }
+.practice-exercise-picker { padding: .3rem .55rem .55rem; }
+.practice-exercise-picker .learn-row { grid-template-columns: 1fr auto; }
+.practice-exercise-picker .action-row { flex-wrap: wrap; }

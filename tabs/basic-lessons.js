@@ -34,7 +34,7 @@ export const basicLevels = [
     ] },
     { id: "protection", title: "Protection", description: "A defender is a piece that can take back if a friendly piece is captured. You can defend with a pawn, a jumping knight, or a piece along a clear line.", exercises: [
       { setup: position({ h8: undefined, g8: "bK", d4: "wB", c2: "wP", h4: "bR" }), instruction: "Move your pawn so it protects the bishop on d4.", goal: "protect", target: "d4", solution: [move("c2", "c3")] },
-      { setup: position({ d5: "wR", b1: "wN", d8: "bR" }), instruction: "Jump your knight to a square that protects the rook on d5.", goal: "protect", target: "d5", solution: [move("b1", "c3")] },
+      { setup: position({ d5: "wB", b1: "wN", d8: "bR", h7: "bP" }), instruction: "Keep the bishop on d5 and use your knight to defend it. In a real game, you could also move the bishop to safety.", goal: "protect", target: "d5", defenderType: "N", feedback: "If Black takes with …Rxd5, Nxd5 wins a rook for a bishop. Black can also decline the trade.", solution: [move("b1", "c3")] },
       { setup: position({ d4: "wN", a2: "wR", f5: "bP" }), instruction: "Use your rook to guard the knight on d4 from a distance.", goal: "protect", target: "d4", solution: [move("a2", "d2")] },
       { setup: position({ d3: "wP", b1: "wB", d8: "bR", c2: "wN" }), instruction: "Move the piece blocking your own bishop’s line so the bishop protects d3.", goal: "uncover", target: "d3", defender: "b1", solution: [move("c2", "e3")] },
       { setup: { board: { e2: "wK", d4: "wR", d8: "bR", h8: "bK" } }, instruction: "Move the king close enough to guard the rook without entering check.", goal: "protect", target: "d4", solution: [move("e2", "e3")] },
@@ -113,17 +113,18 @@ export const basicLevels = [
 
 export function moveOptions(exercise, mate) {
   return { defend: exercise.target && ["protect", "uncover"].includes(exercise.goal) ? exercise.target : undefined,
-    defender: exercise.defender, mate, combat: exercise.goal === "combat",
+    defender: exercise.defender, mate, playout: exercise.playout, combat: exercise.goal === "combat",
     idle: exercise.idle || exercise.goal === "combat", trade: exercise.goal === "trade",
-    safeCapture: exercise.goal === "safeCapture" };
+    safeCapture: ["safeCapture", "escapeTempo"].includes(exercise.goal) };
 }
 
 export function lessonResult(exercise, before, result) {
   const { move, state } = result;
   if (exercise.mate) return result.forcesMate ? state.status === "checkmate" ? "complete" : "continue" : "retry";
   const achieved = ({
+    escapeTempo: move.from === exercise.target && ["check", "checkmate"].includes(state.status) && !result.reply,
     capture: Boolean(move.captured), safeCapture: Boolean(move.captured) && result.gain > 0,
-    protect: result.defended, uncover: result.defended && move.from !== exercise.defender,
+    protect: result.defended && (!exercise.defenderType || before.board[move.from]?.[1] === exercise.defenderType), uncover: result.defended && move.from !== exercise.defender,
     check: ["check", "checkmate"].includes(state.status), king: before.board[move.from]?.[1] === "K",
     take: move.to === exercise.target && Boolean(move.captured), land: move.to === exercise.target,
     mate: state.status === "checkmate", pawn: before.board[move.from] === "wP",

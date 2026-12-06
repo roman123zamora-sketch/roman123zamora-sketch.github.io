@@ -1,0 +1,42 @@
+export const bareKingLessons = [
+  { id: "practice-bare-q", title: "Queen vs. bare king",
+    description: "The queen cuts off ranks, files, and diagonals. Bring your king close enough to support the final check, and keep an escape open until you’re ready to mate.", exercises: [
+      {"id": "q1", "setup": {"board": {"h8": "bK", "h6": "wK", "h5": "wQ"}}, "mate": 1, "solution": [{"to": "e8", "from": "h5"}], "instruction": "Force mate in 1. Check the king’s escape squares before choosing your move."},
+      {"id": "q2", "setup": {"board": {"g8": "bK", "h5": "wK", "b6": "wQ"}}, "mate": 2, "solution": [{"to": "g6", "from": "h5"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "q3", "setup": {"board": {"f8": "bK", "f6": "wK", "g5": "wQ"}}, "mate": 2, "solution": [{"to": "g7", "from": "g5"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "q4", "setup": {"board": {"b8": "bK", "e5": "wK", "d7": "wQ"}}, "mate": 3, "solution": [{"to": "d5", "from": "e5"}], "instruction": "Force mate in 3. Check the king’s escape squares before choosing your move."},
+      {"id": "q5", "setup": {"board": {"b8": "bK", "d8": "wK", "e7": "wQ"}}, "solution": [{"to": "b4", "from": "e7"}], "instruction": "Win from here. Keep the defending king confined and choose your own route to checkmate.", "playout": "win", "proofMate": 3},
+    ] },
+  { id: "practice-bare-r", title: "Rook vs. bare king",
+    description: "Use the rook to cut off a rank or file. Your king controls the escape squares while the rook checks along the edge.", exercises: [
+      {"id": "r1", "setup": {"board": {"f8": "bK", "f6": "wK", "c3": "wR"}}, "mate": 1, "solution": [{"to": "c8", "from": "c3"}], "instruction": "Force mate in 1. Check the king’s escape squares before choosing your move."},
+      {"id": "r2", "setup": {"board": {"c8": "bK", "a6": "wK", "d3": "wR"}}, "mate": 2, "solution": [{"to": "b6", "from": "a6"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "r3", "setup": {"board": {"b8": "bK", "c6": "wK", "a7": "wR"}}, "mate": 2, "solution": [{"to": "a6", "from": "a7"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "r4", "setup": {"board": {"a8": "bK", "c8": "wK", "f7": "wR"}}, "mate": 3, "solution": [{"to": "f8", "from": "f7"}], "instruction": "Force mate in 3. Check the king’s escape squares before choosing your move."},
+      {"id": "r5", "setup": {"board": {"a7": "bK", "d8": "wK", "c5": "wR"}}, "solution": [{"to": "c7", "from": "d8"}], "instruction": "Win from here. Keep the defending king confined and choose your own route to checkmate.", "playout": "win", "proofMate": 3},
+    ] },
+  { id: "practice-bare-bb", title: "Two bishops vs. bare king",
+    description: "These bishops move on opposite colors. Put them on diagonals that work together while the king guards the nearby exits.", exercises: [
+      {"id": "bb1", "setup": {"board": {"h8": "bK", "f8": "wK", "d3": "wB", "f4": "wB"}}, "mate": 1, "solution": [{"to": "e5", "from": "f4"}], "instruction": "Force mate in 1. Check the king’s escape squares before choosing your move."},
+      {"id": "bb2", "setup": {"board": {"b8": "bK", "b6": "wK", "c3": "wB", "e6": "wB"}}, "mate": 2, "solution": [{"to": "e5", "from": "c3"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "bb3", "setup": {"board": {"b8": "bK", "b6": "wK", "c3": "wB", "f5": "wB"}}, "mate": 2, "solution": [{"to": "e5", "from": "c3"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "bb4", "setup": {"board": {"a8": "bK", "c8": "wK", "d3": "wB", "e5": "wB"}}, "mate": 3, "solution": [{"to": "f6", "from": "e5"}], "instruction": "Force mate in 3. Check the king’s escape squares before choosing your move."},
+      {"id": "bb5", "setup": {"board": {"a8": "bK", "b6": "wK", "f5": "wB", "c5": "wB"}}, "solution": [{"to": "g4", "from": "f5"}], "instruction": "Win from here. Keep the defending king confined and choose your own route to checkmate.", "playout": "win", "proofMate": 3},
+    ] },
+  { id: "practice-bare-bn", title: "Bishop and knight vs. bare king",
+    description: "Drive the defender toward a corner that matches your bishop’s square color. The knight covers the squares your bishop cannot.", exercises: [
+      {"id": "bn1", "setup": {"board": {"a8": "bK", "c8": "wK", "b8": "wB", "b5": "wN"}}, "mate": 1, "solution": [{"to": "c7", "from": "b5"}], "instruction": "Force mate in 1. Check the king’s escape squares before choosing your move."},
+      {"id": "bn2", "setup": {"board": {"a8": "bK", "c8": "wK", "e7": "wB", "d5": "wN"}}, "mate": 2, "solution": [{"to": "c7", "from": "d5"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "bn3", "setup": {"board": {"a8": "bK", "c8": "wK", "a3": "wB", "a6": "wN"}}, "mate": 2, "solution": [{"to": "c7", "from": "a6"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "bn4", "setup": {"board": {"a8": "bK", "c8": "wK", "d3": "wB", "d6": "wN"}}, "mate": 3, "solution": [{"to": "c7", "from": "c8"}], "instruction": "Force mate in 3. Check the king’s escape squares before choosing your move."},
+      {"id": "bn5", "setup": {"board": {"h8": "bK", "e8": "wK", "f4": "wB", "d7": "wN"}}, "solution": [{"to": "f7", "from": "e8"}], "instruction": "Win from here. Keep the defending king confined and choose your own route to checkmate.", "playout": "win", "proofMate": 3},
+    ] },
+  { id: "practice-bare-nnn", title: "Three knights vs. bare king",
+    description: "Three knights can force mate with their king. This rare material can arise by underpromotion. Use the knights together to cover the escape squares.", exercises: [
+      {"id": "nnn1", "setup": {"board": {"f8": "bK", "h7": "wK", "c8": "wN", "d6": "wN", "d8": "wN"}}, "mate": 1, "solution": [{"to": "e6", "from": "d8"}], "instruction": "Force mate in 1. Check the king’s escape squares before choosing your move."},
+      {"id": "nnn2", "setup": {"board": {"a8": "bK", "c8": "wK", "d5": "wN", "a6": "wN", "e7": "wN"}}, "mate": 2, "solution": [{"to": "c7", "from": "a6"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "nnn3", "setup": {"board": {"a1": "bK", "a3": "wK", "b4": "wN", "d5": "wN", "c5": "wN"}}, "mate": 2, "solution": [{"to": "b3", "from": "c5"}], "instruction": "Force mate in 2. Check the king’s escape squares before choosing your move."},
+      {"id": "nnn4", "setup": {"board": {"h8": "bK", "g6": "wK", "d7": "wN", "g8": "wN", "f4": "wN"}}, "mate": 3, "solution": [{"to": "f7", "from": "g6"}], "instruction": "Force mate in 3. Check the king’s escape squares before choosing your move."},
+      {"id": "nnn5", "setup": {"board": {"a8": "bK", "d8": "wK", "c4": "wN", "c5": "wN", "f5": "wN"}}, "solution": [{"to": "d4", "from": "f5"}], "instruction": "Win from here. Keep the defending king confined and choose your own route to checkmate.", "playout": "win", "proofMate": 3},
+    ] },
+];
