@@ -279,12 +279,18 @@ return function(op, time, id, first, second)
   })
   return {move=move,details=details}
  end
- if op=="lessonMateProof" then
+ if op=="lessonMateProof" or op=="lessonEndgameProof" then
   local engine=modules.ChessEngine
   local state={board=first.board,turn=first.turn or "w",castling=first.castling or {},ep=first.ep,
    halfmove=first.halfmove or 0,fullmove=first.fullmove or 1,history={},positions={}}
   if engine.inCheck(state,state.turn=="w" and "b" or "w") then return nil end
   state.positions[engine.positionKey(state)]=1
+  if op=="lessonEndgameProof" then
+   local depth=math.clamp(tonumber(first.depth) or 1,1,5)
+   local line=modules.PuzzleSearch.lessonEndgameProof(engine,state,state.turn,first.goal,depth)
+   if line then return {line=line} end
+   return nil
+  end
   local bound=math.clamp(tonumber(first.mate) or 1,1,3)
   for moves=1,bound do
    local line=modules.PuzzleSearch.lessonMateReply(engine,state,moves,true)

@@ -24,15 +24,26 @@ assert.equal(newTrade.state.board.h7, "bP");
 
 const groups = learnPractice.flatMap(group => group.groups ?? [group]);
 const pieceSets = groups.find(group => group.id === "piece-checkmates").lessons;
-assert.deepEqual(pieceSets.map(lesson => lesson.exercises.length), [5,5,5,5,5]);
+assert.deepEqual(pieceSets.map(lesson => lesson.exercises.length), [10,10,10,10,10]);
 let exercises = 0;
 for (const group of groups) for (const lesson of group.lessons) {
+  assert.equal(lesson.exercises.length, 10, lesson.id);
   assert.equal(new Set(lesson.exercises.map(exercise => exercise.id)).size, lesson.exercises.length, lesson.id);
+  const positions = new Set();
   for (const exercise of lesson.exercises) {
     exercises++;
     const first = (await load(exercise.setup)).at(-1);
     assert.ok(Object.values(first.legal).length, lesson.id + "/" + exercise.id);
+    const key = JSON.stringify([first.state.turn, Object.entries(first.state.board).sort()]);
+    assert.ok(!positions.has(key), "Repeated start in " + lesson.id + "/" + exercise.id);
+    positions.add(key);
     if (exercise.playout) {
+      if (exercise.proofDepth) {
+        const proof = await run("lessonEndgameProof", {
+          ...exercise.setup, goal: exercise.playout, depth: exercise.proofDepth
+        });
+        assert.ok(Object.values(proof?.line ?? {}).length, lesson.id + "/" + exercise.id);
+      }
       if (exercise.proofMate) {
         const proof = await run("lessonMateProof", { ...exercise.setup, mate: exercise.proofMate });
         assert.equal(proof?.mate, exercise.proofMate, lesson.id + "/" + exercise.id);

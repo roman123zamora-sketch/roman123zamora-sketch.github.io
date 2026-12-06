@@ -145,3 +145,9 @@
 .practice-exercise-picker { padding: .3rem .55rem .55rem; }
 .practice-exercise-picker .learn-row { grid-template-columns: 1fr auto; }
 .practice-exercise-picker .action-row { flex-wrap: wrap; }
+.practice-exercise-picker > .action-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: .35rem;
+}
+.practice-exercise-picker > .action-row button { min-inline-size: 0; padding-inline: .2rem; }

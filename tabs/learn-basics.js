@@ -229,6 +229,17 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
         `Draw. ${state.drawReason ?? "Try a different plan to keep a win possible."}`);
       return true;
     }
+    if (exercise.verifiedFinish && exercise.playout === "win") {
+      const material = Object.entries(state.board).filter(([, piece]) => piece[1] !== "K");
+      if (material.length === 1) {
+        const [[square, piece]] = material;
+        if (piece[0] === player && ["Q", "R"].includes(piece[1]) &&
+            (state.turn === player || !Object.values(frame.legal).some(move => move.to === square))) {
+          complete("You reached a winning ending. Your heavy piece is safe and the defender has only a king.");
+          return true;
+        }
+      }
+    }
     return false;
   }
 

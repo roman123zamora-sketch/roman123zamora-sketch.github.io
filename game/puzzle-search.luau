@@ -875,6 +875,53 @@ function Puzzle.fromGame(engine,bot,options)
  return results
 end
 
+-- Small lesson endings use exact terminal results. A live king-and-heavy-piece
+-- ending also counts once the defender has no material or immediate capture.
+function Puzzle.lessonEndgameProof(engine,state,solver,goal,depth)
+ local nodes=0
+ local function prove(position,remaining)
+  nodes+=1
+  if nodes>36000 then return nil end
+  local status=engine.status(position)
+  if status=="checkmate" then return position.turn~=solver and {} or nil end
+  if status=="draw" or status=="stalemate" then return goal=="draw" and {} or nil end
+  if goal=="win" then
+   local heavy,other
+   for square,piece in pairs(position.board) do
+    if kind(piece)~="K" then
+     if color(piece)==solver and (kind(piece)=="Q" or kind(piece)=="R") and not heavy then
+      heavy=square
+     else other=true; break end
+    end
+   end
+   if heavy and not other then
+    local safe=true
+    if position.turn~=solver then
+     for _,move in ipairs(engine.allLegal(position)) do
+      if move.to==heavy then safe=false; break end
+     end
+    end
+    if safe then return {} end
+   end
+  end
+  if remaining<=0 then return nil end
+  local longest
+  for _,move in ipairs(engine.allLegal(position)) do
+   local next=engine.apply(position,move,false)
+   local line=prove(next,remaining-1)
+   if position.turn==solver then
+    if line then table.insert(line,1,move); return line end
+   elseif not line then return nil
+   elseif not longest or #line+1>#longest then
+    table.insert(line,1,move)
+    longest=line
+   end
+  end
+  return longest
+ end
+ return prove(state,depth)
+end
+
 function Puzzle.lessonMateReply(engine,state,moves,attacking)
  return mateProof(engine,state,moves,attacking==true,function() end,false)
 end

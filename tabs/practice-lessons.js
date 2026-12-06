@@ -1,3 +1,4 @@
+import { expandedPracticeExercises } from "./practice-expansion.js";
 import { verifiedMatePatterns } from "./verified-mate-patterns.js";
 import { bareKingLessons } from "./bare-king-lessons.js";
 
@@ -163,6 +164,49 @@ const endgames = { id:"endgames", title:"Endgames", groups:[
   ])
 ] };
 
+function expandGroup(group) {
+  const discovered = [
+    ...verifiedMatePatterns.find(topic => topic.id === "practice-pattern-discovered-check").exercises,
+    ...expandedPracticeExercises["practice-pattern-discovered-check"]
+  ];
+  const doubleCheck = [
+    ...verifiedMatePatterns.find(topic => topic.id === "practice-pattern-double-check").exercises.slice(2),
+    ...expandedPracticeExercises["practice-pattern-double-check"]
+  ];
+  const seedExercises = {
+    "practice-discovered-attacks": discovered,
+    "practice-clearance": discovered,
+    "practice-double-check": doubleCheck
+  };
+  const mixedSources = [
+    ["practice-pins", "Win material by taking a piece that cannot be profitably recaptured."],
+    ["practice-skewers", "Find a forcing move that wins material on the following turn."],
+    ["practice-stop-threat", "Neutralize the most urgent threat."],
+    ["practice-underpromotion", "Find a promotion that gives check."],
+    ["practice-countercheck", "Escape check and leave your opponent under attack."],
+    ["practice-zwischenzug", "Look for a forced mate before recapturing."],
+    ["practice-x-ray", "Win material after accounting for recaptures."],
+    ["practice-forks", "Find a forcing line that wins the queen."]
+  ];
+  const instruction = {
+    "practice-discovered-attacks": "Find a mating line by uncovering a check.",
+    "practice-clearance": "Find the move that clears a line for another piece to give check.",
+    "practice-double-check": "Find a mating line using double check."
+  };
+  return {
+    ...group,
+    groups: group.groups?.map(expandGroup),
+    lessons: group.lessons?.map(lesson => {
+      const extra = lesson.id === "practice-mixed" ? mixedSources.map(([source, instruction], index) => ({
+        ...expandedPracticeExercises[source][0], id: "extra-" + index, instruction
+      })) : expandedPracticeExercises[lesson.id] ?? [];
+      const seeds = (seedExercises[lesson.id] ?? []).map(exercise =>
+        ({ ...exercise, id: "motif-" + exercise.id, instruction: instruction[lesson.id] }));
+      return { ...lesson, exercises: [...lesson.exercises, ...extra, ...seeds].slice(0, 10) };
+    })
+  };
+}
+
 export const learnPractice = [
   { id:"checkmates", title:"Checkmates", groups:[
     { id:"piece-checkmates", title:"Piece Checkmates", lessons:bareKingLessons },
@@ -170,4 +214,4 @@ export const learnPractice = [
   ] },
   tactics,
   endgames
-];
+].map(expandGroup);
