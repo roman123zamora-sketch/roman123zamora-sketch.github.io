@@ -1,8 +1,8 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
 const markerFills = {
-  white: "#f6f2e6",
-  black: "#171816"
+  white: "#ffffff",
+  black: "#171717"
 };
 
 // Drawn on a square grid with the same baseline for both playing sides.
@@ -78,16 +78,16 @@ function plinthArtwork(piece, dark) {
   const { shoulder: [left, right], foot: [footLeft, footRight] } = plinths[piece];
   return `<g class="marker-plinth">
     <path d="M${left} 39.45H${right}L${footRight} 42.5H${footLeft}Z"
-      fill="${dark ? "#282925" : "#eae4d6"}" stroke="none"/>
+      fill="${dark ? "#282828" : "#ebebeb"}" stroke="none"/>
     <path d="M${left} 39.45H${right}"
-      fill="none" stroke="${dark ? "#52534c" : "#aaa393"}" stroke-width=".82"/>
+      fill="none" stroke="${dark ? "#525252" : "#a6a6a6"}" stroke-width=".82"/>
   </g>`;
 }
 
 function markerArtwork(piece, side) {
   const { outline, detail, darkDetail = detail } = markerShapes[piece];
   const dark = side === "black";
-  const ink = dark ? "#898a85" : "#191a18";
+  const ink = dark ? "#898989" : "#191919";
   const marks = dark ? darkDetail : detail;
   return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="49" height="49" viewBox="2 2 46 46"
       aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
