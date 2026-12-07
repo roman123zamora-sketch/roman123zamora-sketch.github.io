@@ -1,3 +1,4 @@
+import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { movementLessons, movementTargets } from "../game/piece-movement.js";
 import { playPositionMove } from "../game/session.js";
@@ -38,6 +39,7 @@ export function openMovement(panel, progress, save, home) {
     </dialog>`;
   const $ = selector => panel.querySelector(selector);
   const slot = $(".board-slot");
+  const annotations = bindBoardAnnotations(slot);
   const status = $(".learn-feedback");
   const dialog = $("dialog");
   const boardSide = addBoardFlip(slot, draw);
@@ -216,6 +218,7 @@ export function openMovement(panel, progress, save, home) {
   return () => {
     destroyed = true;
     clearTimeout(advanceTimer);
+    annotations.destroy();
     drag.destroy();
     if (dialog.open) dialog.close();
   };

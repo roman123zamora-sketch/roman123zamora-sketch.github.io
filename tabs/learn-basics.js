@@ -1,3 +1,4 @@
+import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { movementTargets } from "../game/piece-movement.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -41,6 +42,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     </dialog>`;
   const $ = selector => panel.querySelector(selector);
   const slot = $(".board-slot");
+  const annotations = bindBoardAnnotations(slot);
   const dialog = $("dialog");
   const status = $(".learn-feedback");
   const retry = $("[data-retry]");
@@ -464,6 +466,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     generation++;
     clearTimeout(timer);
     clearTimeout(advanceTimer);
+    annotations.destroy();
     drag.destroy();
     if (dialog.open) dialog.close();
     tools.close();

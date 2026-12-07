@@ -1,3 +1,4 @@
+import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -52,6 +53,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     </div></form></dialog>`;
   const $ = selector => panel.querySelector(selector);
   const slot = $(".board-slot");
+  const annotations = bindBoardAnnotations(slot);
   const boardSide = addBoardFlip(slot, render);
   const feedback = $(".learn-feedback");
   const modeControl = $("[data-side]");
@@ -371,5 +373,5 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     feedback.textContent = "The opening couldn’t load. Return to the course and try again.";
   });
   $("h1").focus();
-  return () => { disposed = true; drag.destroy(); promotion.close(); tools.close(); };
+  return () => { disposed = true; annotations.destroy(); drag.destroy(); promotion.close(); tools.close(); };
 }
