@@ -46,3 +46,21 @@ try {
   assert.equal(wav.getUint32(40, true), move.samples.length * 2);
 } finally { URL.revokeObjectURL(url); }
 console.log("Soft Digital cue inventory, levels, fades, compound moves, and WAV fallback passed.");
+
+const countContacts = sample => {
+  const active = [];
+  for (let i = 0; i < sample.samples.length; i += 48) {
+    if (peak(sample.samples.subarray(i,i + 48)) > .035) active.push(i);
+  }
+  return active.filter((time,index) => !index || time - active[index-1] > 288).length;
+};
+assert.equal(countContacts(move), 1);
+assert.equal(countContacts(capture), 1);
+assert.equal(countContacts(digitalSample("castle")), 2);
+assert.equal(countContacts(digitalSample("clock")), 3);
+const checkedCapture = boardSound({captured:true},{status:"check"});
+assert.ok(checkedCapture.accents[0][1] > capture.duration);
+assert.equal(countContacts(digitalSample(checkedCapture.name, 0, checkedCapture.accents)), 2);
+const final = boardSound({}, {status:"checkmate",checkedColors:["b"]});
+assert.equal(final.name, "finalImpact");
+assert.deepEqual(final.accents.map(([name])=>name), ["mate"]);

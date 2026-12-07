@@ -1,14 +1,17 @@
-// Short, dry sine voices with a little soft upper partial on the board pulses.
+// Dry impacts layer a brief filtered transient over the short sine body.
 const sampleRate = 48000;
-const tone = (pitch, level, milliseconds, body = 0) => ({ pitch, level, milliseconds, body });
+const tone = (pitch, level, milliseconds, body = 0, texture = 0) => ({ pitch, level, milliseconds, body, texture });
+const tap = tone(730, .38, 43, .14, .58);
+const clockTick = tone(1940, .12, 17, 0, .22);
 const events = {
-  move: [[0, tone(720, .38, 53, .14)]],
-  capture: [[0, tone(570, .37, 65, .20)]],
-  check: [[0, tone(1290, .21, 37)]],
-  castle: [[0, tone(720, .37, 51, .14)], [.047, tone(658, .24, 48, .12)]],
-  promote: [[0, tone(810, .16, 39)], [.047, tone(1080, .145, 48)]],
-  mate: [[0, tone(810, .20, 41)], [.051, tone(540, .15, 59)]],
-  clock: [[0, tone(1830, .15, 26, .08)]],
+  move: [[0, tap]],
+  finalImpact: [[0, tone(652, .42, 47, .19, .71)]],
+  capture: [[0, tone(545, .41, 49, .25, .92)]],
+  check: [[0, tone(1460, .21, 34)]],
+  castle: [[0, tap], [.065, { ...tap, level: .28 }]],
+  promote: [[0, tone(860, .17, 45, .08)], [.047, tone(1289, .15, 54, .045)]],
+  mate: [[0, tone(900, .20, 43)], [.053, tone(600, .15, 54)]],
+  clock: [[0, clockTick], [.045, clockTick], [.09, clockTick]],
   lift: [[0, tone(680, .083, 31)]],
   wrong: [[0, tone(449, .12, 43, .08)]],
   button: [[0, tone(875, .10, 29, .06)]],
@@ -33,18 +36,25 @@ export const digitalCueNames = Object.keys(events);
 const tuning = [1, .976, 1.024, .992];
 const cache = new Map();
 
-function pulse({ pitch, level, milliseconds, body }, variant) {
+function pulse({ pitch, level, milliseconds, body, texture }, variant) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
   const angular = 2 * Math.PI * pitch * tuning[variant] / sampleRate;
-  const attackSamples = Math.round(sampleRate * (milliseconds < 30 ? .00085 : .0015));
+  const attackSamples = Math.round(sampleRate * (texture ? .00072 : .0015));
   const sustainSamples = samples.length - attackSamples - 1;
-  let peak = 0;
+  let peak = 0, seed = 46801 + pitch * 37 + variant, smoothed = 0, bodyNoise = 0;
   for (let i = 1; i < samples.length - 1; i++) {
     const attack = Math.sin(Math.PI / 2 * Math.min(1, i / attackSamples)) ** 2;
     const remaining = 1 - Math.max(0, i - attackSamples) / sustainSamples;
     const envelope = attack * remaining ** 3;
     const upper = body * Math.sin(2 * angular * i) * Math.exp(-i / (sampleRate * .005));
-    samples[i] = (Math.sin(angular * i) + upper) * envelope;
+    let impact = 0;
+    if (texture && i < 288) {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      smoothed += .39 * (seed / 2147483648 - 1 - smoothed);
+      bodyNoise += .085 * (smoothed - bodyNoise);
+      impact = (smoothed - bodyNoise * .8) * texture * attack * (1 - i / 288) ** 3;
+    }
+    samples[i] = (Math.sin(angular * i) + upper) * envelope + impact;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   const gain = level / peak;
@@ -58,15 +68,17 @@ export function placementCue(move) {
 }
 
 export function boardSound(move, after, completion) {
-  const name = placementCue(move);
+  const placement = placementCue(move);
+  const mate = after?.status === "checkmate" && completion !== "solved";
+  const name = mate && placement === "move" ? "finalImpact" : placement;
   const accents = [];
-  let next = name === "castle" ? .091 : name === "capture" ? .045 : .034;
+  let next = name === "castle" ? .119 : name === "capture" ? .065 : .057;
   if (move.promotion) {
     accents.push(["promote", next]);
     next += .098;
   }
   if (completion === "solved") accents.push(["solved", next + .018]);
-  else if (after?.status === "checkmate") accents.push(["mate", next + .024]);
+  else if (mate) accents.push(["mate", next + .024]);
   else if (after?.status === "draw" || after?.status === "stalemate") accents.push(["draw", next + .018]);
   else if (after?.terminal) accents.push(["ending", next + .018]);
   else if (after?.status === "check" ||
