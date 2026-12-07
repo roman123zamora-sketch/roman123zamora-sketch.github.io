@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { moveBadges } from "../game/winning-odds.js";
-import { boardSound, placementCue, preloadWoodenSounds, woodenCueNames, woodenSample, woodenSampleUrl } from "../game/wooden-sounds.js";
+import { boardSound, placementCue, preloadDigitalSounds, digitalCueNames, digitalSample, digitalSampleUrl } from "../game/soft-digital-sounds.js";
 
 const peak = samples => samples.reduce((result, value) => Math.max(result, Math.abs(value)), 0);
 const cases = [
@@ -17,32 +17,32 @@ for (const [move, after, expected, accents] of cases) {
   const cue = boardSound(move, after);
   assert.equal(cue.name, expected);
   assert.deepEqual(cue.accents.map(([name]) => name), accents);
-  const sample = woodenSample(cue.name, 0, cue.accents);
+  const sample = digitalSample(cue.name, 0, cue.accents);
   assert.ok(peak(sample.samples) < .51);
 }
 assert.deepEqual(boardSound({}, {status:"checkmate"}, "solved").accents.map(([name]) => name), ["solved"]);
 assert.equal(placementCue({special:"castleQ",captured:"wR"}), "castle");
-preloadWoodenSounds();
-for (const name of Object.keys(moveBadges)) assert.ok(woodenCueNames.includes("grade-" + name.toLowerCase().replaceAll(" ", "-")));
-for (const name of woodenCueNames) {
-  const sample = woodenSample(name);
+preloadDigitalSounds();
+for (const name of Object.keys(moveBadges)) assert.ok(digitalCueNames.includes("grade-" + name.toLowerCase().replaceAll(" ", "-")));
+for (const name of digitalCueNames) {
+  const sample = digitalSample(name);
   assert.ok(sample.samples.every(Number.isFinite), name);
   assert.equal(sample.samples[0], 0, name);
   assert.equal(sample.samples.at(-1), 0, name);
-  assert.ok(sample.duration >= .04 && sample.duration < .2, name);
+  assert.ok(sample.duration >= .025 && sample.duration < .2, name);
 }
-const move = woodenSample("move");
-const capture = woodenSample("capture");
-assert.ok(move.duration >= .06 && move.duration <= .12);
-assert.ok(capture.duration >= .08 && capture.duration <= .15);
-assert.ok(peak(capture.samples) > peak(move.samples));
+const move = digitalSample("move");
+const capture = digitalSample("capture");
+assert.ok(move.duration >= .04 && move.duration <= .07);
+assert.ok(capture.duration >= .04 && capture.duration <= .08);
+assert.ok(peak(capture.samples) / peak(move.samples) > .85);
 assert.ok(peak(capture.samples) / peak(move.samples) < 1.2);
-for (const cue of ["button", "clock", "grade-best-move", "wrong"]) assert.ok(peak(woodenSample(cue).samples) < peak(move.samples) / 2);
-assert.notDeepEqual(woodenSample("move", 1).samples, move.samples);
-const url = woodenSampleUrl(move);
+for (const cue of ["button", "clock", "grade-best-move", "wrong"]) assert.ok(peak(digitalSample(cue).samples) < peak(move.samples) / 2);
+assert.notDeepEqual(digitalSample("move", 1).samples, move.samples);
+const url = digitalSampleUrl(move);
 try {
   const wav = new DataView(await (await fetch(url)).arrayBuffer());
   assert.equal(wav.getUint32(24, true), move.sampleRate);
   assert.equal(wav.getUint32(40, true), move.samples.length * 2);
 } finally { URL.revokeObjectURL(url); }
-console.log("Wooden cue inventory, levels, fades, compound moves, and WAV fallback passed.");
+console.log("Soft Digital cue inventory, levels, fades, compound moves, and WAV fallback passed.");

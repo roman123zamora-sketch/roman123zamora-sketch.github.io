@@ -1,5 +1,5 @@
 import { matchSeason, resetPreviousSeason, startingElo } from "./match-season.js";
-import { boardSound, placementCue, preloadWoodenSounds, woodenSample, woodenSampleUrl } from "./wooden-sounds.js";
+import { boardSound, placementCue, preloadDigitalSounds, digitalSample, digitalSampleUrl } from "./soft-digital-sounds.js";
 
 const legacyProfileKey = "exalted-chess-profile-v1";
 const tokenKey = "exalted-account-session";
@@ -548,8 +548,8 @@ export function warnLowTime(match) {
   clockWarnings.add(key);
   playSound("clock");
 }
-if (globalThis.requestIdleCallback) globalThis.requestIdleCallback(preloadWoodenSounds);
-else setTimeout(preloadWoodenSounds, 0);
+if (globalThis.requestIdleCallback) globalThis.requestIdleCallback(preloadDigitalSounds);
+else setTimeout(preloadDigitalSounds, 0);
 const fallbackSounds = new Map();
 const audioBuffers = new WeakMap();
 const playingSounds = new Map();
@@ -601,7 +601,7 @@ function playFallback(sample, group, level = 1) {
       URL.revokeObjectURL(clip.src);
       fallbackSounds.delete(evicted);
     }
-    entry = { player: new Audio(woodenSampleUrl(sample)), group, level };
+    entry = { player: new Audio(digitalSampleUrl(sample)), group, level };
     fallbackSounds.set(sample, entry);
   }
   const { player } = entry;
@@ -614,7 +614,7 @@ function playFallback(sample, group, level = 1) {
 export function playSound(name, { accents = [], level = 1 } = {}) {
   const group = soundGroup(name);
   if (!canPlay(group)) return;
-  const sample = woodenSample(name, name === "move" ? placementVariation++ : 0, accents);
+  const sample = digitalSample(name, name === "move" ? placementVariation++ : 0, accents);
   if (audio?.state !== "running") {
     playFallback(sample, group, level).catch(() => {});
     return;
@@ -688,7 +688,7 @@ export function unlockSound(cue) {
   }
   const resumed = audio?.resume().catch(() => {});
   if (cue && canPlay(group)) {
-    playFallback(woodenSample(cue), group).catch(async () => {
+    playFallback(digitalSample(cue), group).catch(async () => {
       await resumed;
       if (audio?.state === "running") playSound(cue);
     });
