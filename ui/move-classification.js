@@ -130,9 +130,13 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     finally { if (inFlight === done) inFlight = undefined; }
   }
 
+  let lastAudibleGrade;
   function update(positions, moves, ply, match, { sound = false, onPending = () => {}, prepared } = {}) {
     const current = ++request;
-    if (match?.variant !== "chess" || !ply) return;
+    if (match?.variant !== "chess" || !ply) {
+      lastAudibleGrade = undefined;
+      return;
+    }
     const move = moves[ply - 1];
     if (!move) return;
     const position = positions[ply - 1];
@@ -140,7 +144,12 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     const priorPosition = positions[ply - 2];
     function present({ grade, odds }) {
       onGrade(grade, odds);
-      if (sound) playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
+      const key = `${match.matchId ?? match.startedAt ?? ""}:${ply}:${move.from}:${move.to}:${move.promotion ?? ""}`;
+      if (lastAudibleGrade && key !== lastAudibleGrade) lastAudibleGrade = undefined;
+      if (sound && key !== lastAudibleGrade) {
+        lastAudibleGrade = key;
+        playSound("grade-" + grade.name.toLowerCase().replaceAll(" ", "-"));
+      }
     }
     if (prepared) {
       if (prepared[ply]) present(prepared[ply]);

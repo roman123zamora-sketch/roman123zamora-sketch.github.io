@@ -1,5 +1,5 @@
 import { matchSeason, resetPreviousSeason, startingElo } from "./match-season.js";
-import { plasticSample, plasticSampleUrl } from "./plastic-sounds.js";
+import { boardSound, placementCue, preloadWoodenSounds, woodenSample, woodenSampleUrl } from "./wooden-sounds.js";
 
 const legacyProfileKey = "exalted-chess-profile-v1";
 const tokenKey = "exalted-account-session";
@@ -171,7 +171,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
       const move = moves.at(-1);
       const state = data.state;
       if (state.terminal) resultSoundMatch = data.matchId;
-      playSound(moveCue(move, state));
+      playBoardSound(move, state);
     }
     if (prior?.matchId === data.matchId && moves.length < Object.values(prior.state.history).length) playSound("lift");
     session.match = data;
@@ -540,6 +540,16 @@ if (typeof window !== "undefined") {
 }
 
 let placementVariation = 0;
+const clockWarnings = new Set();
+export function warnLowTime(match) {
+  const key = `${match.matchId}:${match.startedAt}:${match.side}`;
+  if (clockWarnings.has(key)) return;
+  if (clockWarnings.size >= 64) clockWarnings.delete(clockWarnings.values().next().value);
+  clockWarnings.add(key);
+  playSound("clock");
+}
+if (globalThis.requestIdleCallback) globalThis.requestIdleCallback(preloadWoodenSounds);
+else setTimeout(preloadWoodenSounds, 0);
 const fallbackSounds = new Map();
 const audioBuffers = new WeakMap();
 const playingSounds = new Map();
@@ -570,8 +580,8 @@ export function updateAudioSettings(changes) {
   if (audio?.state === "running" && audioOutput) {
     audioOutput.gain.setTargetAtTime(audioSettings.volume / 100, audio.currentTime, .008);
   }
-  for (const { player, group } of fallbackSounds.values()) {
-    player.volume = audioSettings.volume / 100;
+  for (const { player, group, level } of fallbackSounds.values()) {
+    player.volume = audioSettings.volume / 100 * level;
     if (!canPlay(group)) player.pause();
   }
   for (const [source, group] of playingSounds) {
@@ -582,7 +592,7 @@ export function updateAudioSettings(changes) {
   }
 }
 
-function playFallback(sample, group) {
+function playFallback(sample, group, level = 1) {
   let entry = fallbackSounds.get(sample);
   if (!entry) {
     if (fallbackSounds.size >= 32) {
@@ -591,21 +601,22 @@ function playFallback(sample, group) {
       URL.revokeObjectURL(clip.src);
       fallbackSounds.delete(evicted);
     }
-    entry = { player: new Audio(plasticSampleUrl(sample)), group };
+    entry = { player: new Audio(woodenSampleUrl(sample)), group, level };
     fallbackSounds.set(sample, entry);
   }
   const { player } = entry;
-  player.volume = audioSettings.volume / 100;
+  entry.level = level;
+  player.volume = audioSettings.volume / 100 * level;
   player.currentTime = 0;
   return player.play();
 }
 
-export function playSound(name) {
+export function playSound(name, { accents = [], level = 1 } = {}) {
   const group = soundGroup(name);
   if (!canPlay(group)) return;
-  const sample = plasticSample(name, name === "move" ? placementVariation++ : 0);
+  const sample = woodenSample(name, name === "move" ? placementVariation++ : 0, accents);
   if (audio?.state !== "running") {
-    playFallback(sample, group).catch(() => {});
+    playFallback(sample, group, level).catch(() => {});
     return;
   }
   let buffer = audioBuffers.get(sample);
@@ -616,43 +627,36 @@ export function playSound(name) {
   }
   const source = audio.createBufferSource();
   source.buffer = buffer;
-  source.connect(audioOutput);
+  if (level === 1) source.connect(audioOutput);
+  else {
+    const attenuation = audio.createGain();
+    attenuation.gain.value = level;
+    source.connect(attenuation).connect(audioOutput);
+  }
   source.start();
   playingSounds.set(source, group);
   source.onended = () => playingSounds.delete(source);
 }
 
-function placementCue(move) {
-  if (move.special?.startsWith("castle")) return "castle";
-  const capture = move.captured || move.special === "enpassant";
-  if (move.promotion) return capture ? "capturePromote" : "promote";
-  return capture ? "capture" : "move";
-}
-
-function moveCue(move, after, completion) {
-  if (after?.status === "checkmate") return "mate";
-  if (after?.status === "draw" || after?.status === "stalemate") return "draw";
-  if (after?.terminal) return "ending";
-  if (completion) return completion;
-  if (after?.status === "check" ||
-      Object.values(after?.checkedColors ?? {}).some(side => side !== move.color)) return "check";
-  return placementCue(move);
+function playBoardSound(move, after, completion) {
+  const { name, accents } = boardSound(move, after, completion);
+  playSound(name, { accents });
 }
 
 export function playManualStepSound(move, backwards) {
   const now = performance.now();
   if (now - lastManualStep < 170) return;
   lastManualStep = now;
-  playSound(backwards ? "lift" : placementCue(move ?? {}));
+  playSound(backwards ? "lift" : placementCue(move ?? {}), { level: .55 });
 }
 
 export function playHistoryStepSound(move) {
-  if (move) playSound(placementCue(move));
+  if (move) playSound(placementCue(move), { level: .55 });
 }
 
 export function playPositionMove(move, before, after, completion) {
   if (!move) return;
-  playSound(moveCue({ ...move, captured: before?.board?.[move.to] }, after, completion));
+  playBoardSound({ ...move, captured: move.captured ?? before?.board?.[move.to] }, after, completion);
 }
 
 export function unlockSound(cue) {
@@ -684,7 +688,7 @@ export function unlockSound(cue) {
   }
   const resumed = audio?.resume().catch(() => {});
   if (cue && canPlay(group)) {
-    playFallback(plasticSample(cue), group).catch(async () => {
+    playFallback(woodenSample(cue), group).catch(async () => {
       await resumed;
       if (audio?.state === "running") playSound(cue);
     });

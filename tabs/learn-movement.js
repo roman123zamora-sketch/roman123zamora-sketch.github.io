@@ -1,6 +1,6 @@
 import { bindBoardDrag } from "../game/board-drag.js";
 import { movementLessons, movementTargets } from "../game/piece-movement.js";
-import { playSound } from "../game/session.js";
+import { playPositionMove } from "../game/session.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { getTheme } from "../ui/board-themes.js";
 import { createChessPiece, showPromotionChoices } from "../ui/chess-pieces.js";
@@ -141,7 +141,7 @@ export function openMovement(panel, progress, save, home) {
       completed.add(id(piece, index));
       status.textContent = "Exercise complete!";
       status.dataset.outcome = "correct";
-      playSound("solved");
+      playPositionMove({ captured: move.capture, promotion: promoted }, undefined, undefined, "solved");
       const next = following(piece, index);
       if (next) advanceTimer = setTimeout(() => {
         const restoreFocus = document.activeElement === buttons[piece];
@@ -151,7 +151,7 @@ export function openMovement(panel, progress, save, home) {
     } else {
       status.textContent = move.capture ? "Apple collected." : "";
       status.dataset.outcome = "";
-      playSound(promoted ? "promote" : move.capture ? "capture" : "move");
+      playPositionMove({ captured: move.capture, promotion: promoted });
     }
     updateProgress();
     draw();

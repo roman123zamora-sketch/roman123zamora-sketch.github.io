@@ -18,7 +18,7 @@ import { board } from "./chessboard.js";
 import { getTheme } from "./board-themes.js";
 import { createChessPiece, pieceName, showPromotionChoices } from "./chess-pieces.js";
 import { premoveIntent, projectPremoves } from "../game/premove-preview.js";
-import { action, playHistoryStepSound, playManualStepSound, playSound, serverNow, session, subscribe, unlockSound } from "../game/session.js";
+import { action, playHistoryStepSound, playManualStepSound, playSound, serverNow, session, subscribe, unlockSound, warnLowTime } from "../game/session.js";
 
 const displayedResults = new WeakSet();
 
@@ -79,7 +79,6 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   let historyFrames = [];
   let notationTools;
   let notationCache;
-  let warnedClock;
   if (session.match?.variant === variant) {
     historyFrames[Object.values(session.match.state.history).length] = boardFrame(session.match.state);
   }
@@ -336,7 +335,6 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     premoves.push(move);
     clearSelection();
     premoveNotice = "";
-    playSound("queue");
     drawBoard();
     drawStatus();
   }
@@ -401,7 +399,6 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     else if (submitted) premoves.length = submitted;
     else clearPremoves();
     clearSelection();
-    playSound("release");
     premoveNotice = "Premove canceled.";
     drawBoard();
     drawStatus();
@@ -418,7 +415,6 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   function invalidatePremoves() {
     clearPremoves();
     clearSelection();
-    playSound("wrong");
     premoveNotice = "Premove canceled. The move is no longer legal.";
   }
 
@@ -707,13 +703,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
         const elapsed = side === data?.state.turn && !result()
           ? Math.max(0, serverNow() - data.turnStarted) : 0;
         const remaining = Math.max(0, Math.ceil(seconds - elapsed));
-        if (data?.clocks && side === data.side && !result()) {
-          if (remaining > 15 && warnedClock === data.matchId) warnedClock = undefined;
-          if (remaining > 0 && remaining <= 10 && data.state.turn === side && warnedClock !== data.matchId) {
-            warnedClock = data.matchId;
-            playSound("clock");
-          }
-        }
+        if (data?.clocks && side === data.side && !result() &&
+            remaining > 0 && remaining <= 10 && data.state.turn === side) warnLowTime(data);
         const label = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
         if (clock.textContent !== label) clock.textContent = label;
       }
