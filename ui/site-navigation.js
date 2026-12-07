@@ -7,7 +7,6 @@ import chess from "../tabs/chess.js";
 import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
-import practice from "../tabs/practice.js";
 import { backfillProfileReviews, onPracticeChange, reviewGame, syncPractice } from "../game/practice.js";
 
 const pages = new Map([
@@ -15,7 +14,6 @@ const pages = new Map([
   ["profile", content => profile(content, tabOrder.reset)],
   ["rankings", rankings],
   ["learn", learn],
-  ["practice", practice],
   ["tools", tools]
 ]);
 const content = document.querySelector("#content");
@@ -42,9 +40,11 @@ function navigate() {
   const previousBoard = content.querySelector(".match .board-stage:not([hidden]) .board-and-eval")?.getBoundingClientRect();
   cleanup?.();
   if (location.hash === "#puzzles") history.replaceState(history.state, "", "#chess/puzzles");
-  if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
+  if (/^#practice(?:\/|$)/.test(location.hash) || location.hash === "#chess/guided") {
+    history.replaceState(history.state, "", "#learn/practice");
+  }
   const hash = location.hash.slice(1);
-  const page = (["rankings", "practice", "tools", "learn"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
+  const page = (["rankings", "tools", "learn"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
   for (const link of links) {
     if (link.hash === "#" + page) {
       link.setAttribute("aria-current", "page");
@@ -142,10 +142,9 @@ let previousMatch;
 subscribe((kind, match) => {
   if (kind === "result") reviewGame(session.match, match);
   if (kind === "profile") scheduleReviewBackfill();
-  const viewingRetry = /^#practice\/(?:game|saved)%3A/i.test(location.hash);
   if (kind === "inviteRoom") {
-    const page = match.setup ? "#tools/custom" : match.guided ? "#practice/challenge" : "#chess";
-    if (!viewingRetry && (location.hash || "#chess") !== page) location.hash = page;
+    const page = match.setup ? "#tools/custom" : "#chess";
+    if ((location.hash || "#chess") !== page) location.hash = page;
   }
   if (kind !== "state" || match.matchId === previousMatch) return;
   previousMatch = match.matchId;
@@ -153,15 +152,7 @@ subscribe((kind, match) => {
     if (location.hash !== "#tools/custom") location.hash = "#tools/custom";
     return;
   }
-  if (match.mode === "guidedOnline") {
-    if (!viewingRetry && location.hash !== "#practice/challenge") location.hash = "#practice/challenge";
-    return;
-  }
-  if (match.botMode === "guided" && match.variant === "chess") {
-    if (!location.hash.startsWith("#practice")) location.hash = "#practice/guided";
-    return;
-  }
-  if ((location.hash.startsWith("#practice")) || (!session.network && !["", "#chess"].includes(location.hash))) return;
+  if (!session.network && !["", "#chess"].includes(location.hash)) return;
   const page = "#chess";
   if ((location.hash || "#chess") !== page) location.hash = page;
 });

@@ -7,7 +7,6 @@ import { timeGroups } from "../game/time-controls.js";
 import { timeControlPicker } from "./time-control-picker.js";
 import { bindBoardAnnotations } from "./board-annotations.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
-import { onPracticeChange, practiceCategory, practiceData, resumeReview, reviewGame, reviewPending, skills } from "../game/practice.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "./move-classification.js";
 import { drawMoveList } from "./move-history.js";
 import { createBestMoveControl } from "./review-best-move.js";
@@ -34,9 +33,9 @@ function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysi
   return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey, san };
 }
 
-export function renderMatch(content, { title, guided = false, guidedChallenge = false, custom = false, idlePuzzles = false }) {
-  const coached = guided || guidedChallenge;
-  const coaching = match => hasLiveCoaching(match) || match?.mode === "guidedOnline" ||
+export function renderMatch(content, { title, custom = false, idlePuzzles = false }) {
+  const legacyGuided = match => hasLiveCoaching(match) || match?.mode === "guidedOnline";
+  const coaching = match => legacyGuided(match) ||
     (match?.setup && match.guidedChallenge?.features?.grades && !match.guidedChallenge.gradesHidden);
   const colors = ["w", "b"];
   const variant = "chess";
@@ -46,7 +45,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   let premoveInFlight;
   let premoveNotice = "";
   let promotion;
-  let setup = guided || location.hash === "#chess/play";
+  let setup = location.hash === "#chess/play";
   let timeGroup;
   let choosingGame = false;
   let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
@@ -87,7 +86,6 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     <div class="match board-layout">
       <aside class="panel setup">
         <h1>${title}</h1>
-        ${coached ? '<p><a href="#practice">Back to Practice</a></p>' : ""}
         <div class="match-controls"></div>
         <div${custom ? " hidden" : ""}>
           <div class="divider"></div>
@@ -113,7 +111,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
           <button type="button" data-action="historyNext" aria-label="Next move">→</button>
         </div>
         <p class="board-status" aria-live="polite"></p>
-        <p class="move-grade-status help" role="status"${coached ? "" : " hidden"}></p>
+        <p class="move-grade-status help" role="status" hidden></p>
         <div class="action-row premove-controls" hidden>
           <button type="button" data-premove-control data-action="undoPremove">Undo last premove</button>
           <button type="button" data-premove-control data-action="clearPremoves">Clear premoves</button>
@@ -145,9 +143,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       <h2 id="match-result-title"></h2>
       <p></p>
       <p class="result-grade help" role="status" hidden></p>
-      <p class="practice-result help" role="status"></p>
       <div class="action-row">
-        <button type="button" data-action="practiceMistake" hidden>Practice a mistake</button>
         <button type="button" class="primary" data-action="rematch">Rematch</button>
         ${custom ? '<a class="practice-cta" href="#tools">Back to Tools</a>' : '<button type="button" data-action="newOpponent">New game</button>'}
         <button type="button" data-action="review">Review</button>
@@ -172,28 +168,6 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   const quickPlay = content.querySelector(".quick-play");
   const dialog = content.querySelector('dialog[aria-labelledby="match-promotion-title"]');
   const resultDialog = content.querySelector(".result-dialog");
-  function updatePracticeResult() {
-    const data = match();
-    const outcome = result();
-    const id = outcome && data ? reviewGame(data, outcome) : null;
-    const stored = id && practiceData().reviews?.[id];
-    const dismissed = practiceData().dismissed;
-    const exercise = stored?.status === "ready" && stored.exercises
-      .filter(item => !dismissed?.[item.id]).sort((a, b) => Number(Boolean(b.avoidableMate)) - Number(Boolean(a.avoidableMate)) || b.severity - a.severity)[0];
-    const button = resultDialog.querySelector('[data-action="practiceMistake"]');
-    button.hidden = !exercise && stored?.status !== "failed";
-    button.textContent = stored?.status === "failed" ? "Retry review" : "Practice a mistake";
-    const details = resultDialog.querySelector(".practice-result");
-    details.textContent = exercise ? skills[practiceCategory(exercise.skill)]?.[0] ?? "Practice a mistake" :
-      reviewPending(stored?.status) ? "Analyzing your game…" :
-      stored?.status === "failed" ? "Game review couldn’t finish." :
-      stored?.status === "empty" ? "No practice position found in this game." : "";
-    button.onclick = () => {
-      if (exercise) location.hash = "#practice/" + encodeURIComponent(exercise.id) + (guidedChallenge ? "/challenge-result" : guided ? "/guided-result" : "/result");
-      else if (id) resumeReview(id);
-    };
-  }
-  const unsubscribePractice = onPracticeChange(updatePracticeResult);
   const reviewTurn = content.querySelector(".match-review-turn");
   const historyControls = content.querySelector(".board-history-controls");
   const reviewControls = content.querySelector(".review-controls");
@@ -221,10 +195,8 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     output.hidden = false;
     output.textContent = "Move grade unavailable.";
   });
-  const match = () => session.match?.variant === variant && Boolean(session.match.setup) === custom &&
-    (session.match.mode === "guidedOnline") === guidedChallenge &&
-    hasLiveCoaching(session.match) === guided ? session.match : null;
-  const lobby = () => !guided && session.invite?.variant === variant && Boolean(session.invite.setup) === custom && Boolean(session.invite.guided) === guidedChallenge ? session.invite : null;
+  const match = () => session.match?.variant === variant && Boolean(session.match.setup) === custom ? session.match : null;
+  const lobby = () => session.invite?.variant === variant && Boolean(session.invite.setup) === custom ? session.invite : null;
   const result = () => match()?.matchId === session.result?.matchId ? session.result : null;
   const currentTargets = () => {
     if (!targetsReady()) return [];
@@ -490,7 +462,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       selected: browsing ? undefined : selected, targets: !browsing && selected && data.state.turn === data.side ? currentTargets() : [],
       preview: browsing ? undefined : preview.destinations || submitted ? preview : undefined,
       grade: !submitted && (!preview.destinations || browsing ||
-        (coached && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
+        (coaching(data) && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
       select: active() && !browsing ? select : undefined
@@ -529,7 +501,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
 
   function classifyPosition(positions, ply, sound = false) {
     grade = undefined;
-    gradeStatus.hidden = !coached;
+    gradeStatus.hidden = !coaching(match());
     gradeStatus.textContent = "";
     resultGrade.hidden = true;
     const data = match();
@@ -583,21 +555,22 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
 
   function drawResult() {
     const outcome = result();
-    if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && !(location.hash === "#chess/result" || location.hash === "#practice/guided/result" || location.hash === "#practice/challenge/result"))) return;
+    if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && location.hash !== "#chess/result")) return;
     displayedResults.add(outcome);
     shownResult = outcome.matchId;
     const labels = { win: "Victory", loss: "Loss", draw: outcome.reason === "Stalemate" ? "Stalemate" : "Draw" };
     const title = labels[outcome.result];
     resultDialog.querySelector("h2").textContent = title;
     resultDialog.querySelector("p").textContent = outcome.reason === title ? "" : outcome.reason;
-    resultDialog.querySelector('[data-action="newOpponent"]').hidden = match().mode !== "online";
+    const newOpponent = resultDialog.querySelector('[data-action="newOpponent"]');
+    if (newOpponent) newOpponent.hidden = match().mode !== "online";
+    resultDialog.querySelector('[data-action="rematch"]').hidden = legacyGuided(match());
     if (dialog.open) dialog.close();
     resultDialog.showModal();
     if (hasLiveCoaching(match()) && grade) {
       resultGrade.textContent = "Final move · " + grade.name;
       resultGrade.hidden = false;
     }
-    updatePracticeResult();
   }
 
   function drawStatus() {
@@ -823,7 +796,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   }
 
   function reportTimePresence() {
-    if (coached || !session.network) return;
+    if (!session.network) return;
     const control = timeGroup ? preferences.control : null;
     const key = variant + (control ?? "");
     if (presenceSent === key) return;
@@ -835,7 +808,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     const data = match();
     const waiting = lobby();
     const otherMatch = (session.match && !data && !session.result) || (session.invite && !waiting);
-    quickPlay.hidden = !!(custom || guidedChallenge || setup || otherMatch || active() || result() || session.invite || creatingInvite || queued || session.queue);
+    quickPlay.hidden = !!(custom || setup || otherMatch || active() || result() || session.invite || creatingInvite || queued || session.queue);
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
@@ -856,7 +829,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       <p>${selectedBot.description}</p><p><strong>Best at</strong> ${selectedBot.best}</p>
       <p><strong>${["luna","toxic-bot"].includes(selectedBot.id) ? "Your best chance" : "Weak spot"}</strong> ${selectedBot.weakness}</p>
     </details>`;
-    const botMode = guided || setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
+    const botMode = setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
     const timeLocked = !!(otherMatch || active() || creatingInvite || queued || session.queue);
     const displayedControl = active() && data?.baseSeconds
       ? `${data.baseSeconds / 60} | ${data.increment}`
@@ -884,28 +857,19 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
           <button type="button" data-action="copyInvite">Copy link</button>
         </div>
         <p class="help invite-feedback" role="status">Share this link to invite ${waiting.needed - 1 === 1 ? "a friend" : "three friends"}.
-          ${guidedChallenge || custom ? "The game starts when both players join." : "Clocks start when everyone joins."}</p>
+          ${waiting.guided || custom ? "The game starts when both players join." : "Clocks start when everyone joins."}</p>
         <button type="button" data-action="leaveInvite"${leavingInvite ? " disabled" : ""}>${waiting.host ? "Close challenge" : "Leave challenge"}</button>`;
       const url = new URL(location.href);
       url.searchParams.set("invite", waiting.code);
-      url.hash = custom ? "tools/custom" : guidedChallenge ? "practice/challenge" : "chess";
+      url.hash = custom ? "tools/custom" : "chess";
       controls.querySelector(".invite-link input").value = url.href;
       content.querySelector(".match-actions").replaceChildren();
       drawRatings();
       return;
     }
     controls.innerHTML = custom ? '<p class="help">Untimed · Unrated</p><a class="practice-cta" href="#tools">Back to Tools</a>' +
-      (active() ? '<button type="button" data-action="leave">Leave match</button>' : '') : guidedChallenge ? (otherMatch
-      ? '<p class="help">Finish your current match or challenge first.</p>'
-      : active() ? '<button type="button" data-action="leave">Leave match</button>'
-      : `<p class="help">Play an untimed, unranked game with a friend. Each player gets three requests per match.</p>
-        <button type="button" class="primary" data-action="createInvite"${creatingInvite ? " disabled" : ""}>Create challenge link</button>`)
-      : timeControls + (otherMatch
-      ? session.match?.mode === "guidedOnline"
-        ? '<p class="help"><a href="#practice/challenge">Return to Guided Challenge</a>.</p>'
-        : hasLiveCoaching(session.match)
-        ? '<p class="help">A guided game is open. <a href="#practice/guided">Return to Guided Practice</a>.</p>'
-        : '<p class="help">A match or challenge is open in another chess tab.</p>'
+      (active() ? '<button type="button" data-action="leave">Leave match</button>' : '') : timeControls + (otherMatch
+      ? '<p class="help"><a href="#tools/custom">Return to your custom match or challenge</a>.</p>'
       : active()
         ? '<div class="action-stack"><button type="button" data-action="leave">Leave match</button></div>'
         : `
@@ -916,17 +880,16 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
               <button type="button" data-action="selfPlay"${timeLocked ? " disabled" : ""}>Play Yourself</button>
             </div>
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
-          ${setup || guided ? selector : ""}
-          ${guided ? '<p class="help">Evaluation and hints on request.</p>' : ""}
-          <button type="button" class="primary" data-action="${setup || guided ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup || guided ? "Start match" : "Play bots"}</button>
-          ${setup && !guided && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
+          ${setup ? selector : ""}
+          <button type="button" class="primary" data-action="${setup ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup ? "Start match" : "Play bots"}</button>
+          ${setup && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
     controls.querySelector(".bot-emblem")?.append(playerAvatar("guest"));
 
     if (idlePuzzles && !active() && !result() && choosingGame && !waiting && !review) {
       controls.insertAdjacentHTML("beforeend", '<button type="button" class="lobby-return" data-action="backPuzzles">Back to puzzles</button>');
     }
-    if (session.offer && !guided) {
+    if (session.offer) {
       const panel = document.createElement("div");
       const label = document.createElement("p");
       label.textContent = (session.offer.name || "A player") + (session.offer.kind === "rematchOffer" ? " wants a rematch." : " challenged you.");
@@ -937,9 +900,9 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     }
     const actions = content.querySelector(".match-actions");
     const bot = /bot/i.test(data?.mode ?? "");
-    const abort = !custom && !bot && !guidedChallenge && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
+    const abort = !custom && !bot && data?.mode !== "guidedOnline" && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
     const onlineFinished = data?.mode === "online";
-    actions.innerHTML = result() ? `<button class="primary" data-action="rematch">Rematch</button>
+    actions.innerHTML = result() ? `${legacyGuided(data) ? "" : '<button class="primary" data-action="rematch">Rematch</button>'}
       ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
       ${review ? "" : (custom ? '<button data-action="review">Review</button>' : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>')}` :
       active() ? `${data.guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
@@ -1080,7 +1043,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
         unlockSound();
         starting = true;
         drawControls();
-        action("bot", { botId: preferences.botId, side: preferences.side, botMode: guided ? "guided" : "play" });
+        action("bot", { botId: preferences.botId, side: preferences.side, botMode: "play" });
         break;
       case "queue":
         queued = true;
@@ -1098,7 +1061,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
       case "createInvite":
         if (creatingInvite || session.invite || active()) break;
         creatingInvite = true;
-        action("createInvite", { ...control(), guided: guidedChallenge });
+        action("createInvite", { ...control() });
         drawControls();
         break;
       case "copyInvite": {
@@ -1355,11 +1318,10 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
   drawHistory();
   drawStatus();
   drawResult();
-  if (coached && lastMoveCount && match()) void goToHistory(lastMoveCount, { sound: false });
+  if (coaching(match()) && lastMoveCount) void goToHistory(lastMoveCount, { sound: false });
   return () => {
     notationTools?.close();
     notationTools = undefined;
-    unsubscribePractice();
     classifier.close();
     resultDialog.close();
     returnToLive();
@@ -1374,7 +1336,7 @@ export function renderMatch(content, { title, guided = false, guidedChallenge = 
     drag.destroy();
     annotations.destroy();
     stopPuzzles?.();
-    if (!coached && presenceSent && session.network && location.hash !== "#chess") action("timePresence", {});
+    if (presenceSent && session.network && location.hash !== "#chess") action("timePresence", {});
     cancelAnimationFrame(scrollFrame);
     clearInterval(clock);
     content.removeEventListener("click", click);

@@ -14,12 +14,10 @@ actual captures, starting at zero once for profiles from the old shop release.
 
 ## Play and Practice
 
-The Chess tab offers ordinary bot games. The Practice tab hosts
-Guided Practice and Guided Challenge. Retry a Mistake analyzes finished
-standard games against bots and players in a worker. It uses one of nine
-categories for verified, consequential mistakes. Exercises open the original
-position and show the players and captured pieces. Signed-in progress syncs
-to the account store.
+The Chess tab offers bot games, online matches, and private challenges.
+Learn → Practice contains interactive checkmate, tactics, and endgame exercises.
+Finished bot and player games are analyzed in a worker. Verified mistakes and
+strong decisions feed the Profile insights and Learn recommendations.
 
 Move Review compares completed scores for the best move and the move played
 from the same root. The loss bands measure changes in estimated expected

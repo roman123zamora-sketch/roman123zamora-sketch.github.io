@@ -151,6 +151,7 @@ export default function learn(content) {
     if (focus) panel.querySelector("h1").focus();
   }
 
+  if (location.hash === "#learn/practice") expanded["learn-practice-root"] = true;
   home();
   const route = location.hash.match(/^#learn\/practice\/([\w-]+)(?:\/([\w-]+))?$/);
   if (route) {
