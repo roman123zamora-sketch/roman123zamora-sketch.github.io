@@ -1,3 +1,4 @@
+import { mistakeRecords } from "../game/profile-insights.js";
 import renderTools from "./tools.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -5,7 +6,7 @@ import { createPositionTools } from "../game/position-tools.js";
 import { playSound, session, subscribe } from "../game/session.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
 import { renderMatch } from "../ui/match-view.js";
-import { dismissExercise, firstAttempts, onPracticeChange, practiceCategory, practiceData, recordPracticeActivity, restartPendingReview, resumeReview, reviewSavedGame, reviewOdds, reviewPending, saveFirstAttempt, skills, syncPractice } from "../game/practice.js";
+import { backfillProfileReviews, dismissExercise, firstAttempts, onPracticeChange, practiceCategory, practiceData, recordPracticeActivity, restartPendingReview, resumeReview, reviewOdds, reviewPending, saveFirstAttempt, skills, syncPractice } from "../game/practice.js";
 import { getTheme } from "../ui/board-themes.js";
 import { board } from "../ui/chessboard.js";
 import { createChessPiece, showPromotionChoices } from "../ui/chess-pieces.js";
@@ -17,8 +18,10 @@ function button(label, act) {
   element.addEventListener("click", act);
   return element;
 }
-const getExercises = () => Object.values(practiceData().reviews ?? {}).flatMap(entry => entry.exercises ?? [])
-  .filter(exercise => !practiceData().dismissed?.[exercise.id]).sort((a, b) => b.date - a.date);
+const getExercises = () => {
+  const { reviews, dismissed } = practiceData();
+  return mistakeRecords(reviews, dismissed).sort((a, b) => b.date - a.date);
+};
 const moveLabel = move => move.from + " → " + move.to + (move.promotion ? " = " + move.promotion : "");
 
 function exerciseBoard(content, exercise, source) {
@@ -299,9 +302,7 @@ export default function practice(content) {
   if (id === "guided") return renderMatch(content, { title: "Guided Practice", guided: true });
   const synced = syncPractice({ pull: true });
   if (!id) void synced.then(() => {
-    for (const record of Object.values(session.profile?.history ?? {}).slice(0, 20)) {
-      reviewSavedGame(record, session.account?.username);
-    }
+    backfillProfileReviews(Object.values(session.profile?.history ?? {}), session.account?.username);
   });
   if (id) {
     const find = () => getExercises().find(item => encodeURIComponent(item.id) === id);

@@ -1,3 +1,4 @@
+import { insightsVersion, strongDecision } from "./profile-insights.js";
 import { normalizeRecordedMoves } from "./game-notation.js";
 import { accountStorageKey, readSetting, requestPractice, session, writeSetting } from "./session.js";
 import { createPositionTools } from "./position-tools.js";
@@ -105,7 +106,7 @@ export function reviewGame(match, result, retry = false, reviewId) {
   if (match?.variant !== "chess" || !match.state || !["w", "b"].includes(match.side) ||
       !result || result.result === "aborted" || result.matchId && result.matchId !== match.matchId) return;
   const moves = Object.values(match.state.history ?? {}).map((move, index) => ({ ...move,
-    color: move.color ?? (index % 2 ? "b" : "w")
+    color: move.color ?? (index % 2 ? (match.setup?.turn === "b" ? "w" : "b") : (match.setup?.turn ?? "w"))
   }));
   const lastPlayerMove = moves.findLastIndex(move => move.color === match.side);
   const key = owner();
@@ -122,19 +123,20 @@ export function reviewGame(match, result, retry = false, reviewId) {
   const signature = game.moves.map(move => move.f + move.t + (move.p ?? "")).join("|");
   const running = jobs.get(keyId);
   if (running?.signature === signature) return id;
-  if (!running && !retry && saved?.analysisVersion === reviewVersion && saved.signature === signature &&
+  if (!running && !retry && saved?.analysisVersion === reviewVersion && saved.insightsVersion === insightsVersion && saved.signature === signature &&
       ["ready", "empty", "failed"].includes(saved.status)) return id;
 
   const previous = saved?.cursor == null ? 0 : saved.game.moves.findIndex((move, index) =>
     move.f !== game.moves[index]?.f || move.t !== game.moves[index]?.t || move.p !== game.moves[index]?.p);
-  const cursor = saved?.analysisVersion !== reviewVersion ? 0 : Math.min(game.moves.length, saved?.cursor ?? 0, previous < 0 ? game.moves.length : previous);
+  const cursor = saved?.analysisVersion !== reviewVersion || saved?.insightsVersion !== insightsVersion ? 0 : Math.min(game.moves.length, saved?.cursor ?? 0, previous < 0 ? game.moves.length : previous);
   const exercises = (saved?.exercises ?? []).filter(exercise => exercise.ply < cursor);
-  const job = { signature, cursor, exercises };
+  const strengths = (saved?.strengths ?? []).filter(item => item.ply < cursor);
+  const job = { signature, cursor, exercises, strengths };
   jobs.set(keyId, job);
   const current = () => key === owner() && jobs.get(keyId) === job;
   const update = status => {
     const record = { analysisVersion: reviewVersion, game, signature, finished: true, cursor: job.cursor,
-      exercises: job.exercises.slice(), date: Date.now(), status };
+      exercises: job.exercises.slice(), strengths: job.strengths.slice(), insightsVersion, date: Date.now(), status };
     const entries = { ...read(key).reviews, [id]: record };
     const reviews = Object.fromEntries(Object.entries(entries).sort((a, b) => b[1].date - a[1].date).slice(0, 40));
     write(key, { reviews });
@@ -160,11 +162,20 @@ export function reviewGame(match, result, retry = false, reviewId) {
           const payload = { state, move: intent(move), practice: true, classification: true };
           const quick = await tools.run("reviewMove", payload);
           const first = quick && assessMove({ ...quick, move }, context);
+          const book = openingBook.get(state.openingKey)?.includes(move.from + move.to + (move.promotion ?? ""));
+          const strongest = quick && first.odds.played && first.odds.loss <= .035 && !book &&
+            (state.board[move.from]?.endsWith("N") || quick.playedScore?.kind === "mate" || quick.playedScore?.kind === "draw" ||
+             first.odds.second && first.odds.played.expected - first.odds.second.expected >= .07);
           const deepen = quick && !quick.avoidableMate && !quick.missedMate && !quick.forced &&
-            (first.odds.loss >= .075 || quick.materialError || quick.skill || quick.uncertain || quick.brilliant ||
+            (strongest && quick.depth != null || first.odds.loss >= .075 || quick.materialError || quick.skill || quick.uncertain || quick.brilliant ||
               (state.board[move.to] && Object.values(state.board).length <= 12));
           const report = deepen ? await analyzeReviewMove(tools, payload) : quick;
           if (!current()) return;
+          const strength = strongDecision(report, state, move, book);
+          const lastStrength = job.strengths.at(-1);
+          if (strength && !(lastStrength?.skill === "king" && lastStrength.forcing && strength.skill === "king" && strength.forcing && ply - lastStrength.ply === 2)) {
+            job.strengths.push({ ...strength, ply });
+          }
           if (report?.best && !report.forced && !report.unavoidableMate) {
             const exact = report.missedMate || report.avoidableMate;
             const assessment = assessMove({ ...report, move }, context);
@@ -193,8 +204,14 @@ export function reviewGame(match, result, retry = false, reviewId) {
               if (!duplicate) {
                 const alternatives = Object.values(report.alternatives ?? {}).filter(option => !sameMove(option, move));
                 if (!alternatives.some(option => sameMove(option, report.best))) alternatives.unshift(report.best);
+                const threat = report.mateReply;
+                const homeRank = game.side === "w" ? "1" : "8";
+                const kingSquare = state.board[move.from] === game.side + "K" ? move.to :
+                  Object.keys(state.board).find(square => state.board[square] === game.side + "K");
+                const backRankThreat = report.avoidableMate && threat?.to?.[1] === homeRank &&
+                  kingSquare?.[1] === homeRank && /[RQ]$/.test(state.board[threat.from] ?? "");
                 job.exercises.push({ id: id + ":" + ply, source: id, goal, state, skill, goalSkill, ply,
-                  labels: graded.tags, badge: graded.badge, baseGrade: graded.baseGrade, severity: graded.odds.loss,
+                  labels: backRankThreat ? [...graded.tags, "Back-rank mate allowed"] : graded.tags, badge: graded.badge, baseGrade: graded.baseGrade, severity: graded.odds.loss,
                   scores: { best: report.bestScore, played: report.playedScore },
                   line: report.playedLine ?? [payload.move, report.mateReply ?? report.materialError?.reply ?? report.reply].filter(Boolean), avoidableMate: report.avoidableMate,
                   opportunity: missedChance ? signature : undefined, verified: true,
@@ -225,7 +242,7 @@ export function reviewGame(match, result, retry = false, reviewId) {
 }
 
 export function reviewSavedGame(record, playerName) {
-  if (record.v !== "chess" || !record.moves || record.result === "aborted") return;
+  if ((record.v && record.v !== "chess") || !record.moves || record.result === "aborted") return;
   let moves;
   try { moves = normalizeRecordedMoves(record.moves); } catch { return; }
   const existing = Object.entries(practiceData().reviews ?? {}).find(([, review]) =>
@@ -235,13 +252,37 @@ export function reviewSavedGame(record, playerName) {
         Math.abs((review.game.startedAt ?? 0) - record.ts) < 86400 &&
         moves.every((move, i) => move.f === review.game.moves[i].f && move.t === review.game.moves[i].t &&
           move.p === review.game.moves[i].p)));
-  if (existing) return existing[0];
+  if (existing) {
+    const [id, entry] = existing;
+    if (entry.insightsVersion !== insightsVersion && !reviewPending(entry.status)) resumeReview(id);
+    return id;
+  }
   const other = record.side === "w" ? "b" : "w";
   return reviewGame({
-    matchId: record.id, startedAt: record.startedAt ?? record.ts, mode: record.mode, setup: record.setup, variant: record.v,
+    matchId: record.id, startedAt: record.startedAt ?? record.ts, mode: record.mode, setup: record.setup, variant: "chess",
     side: record.side, level: record.botRating, players: { [record.side]: playerName, [other]: record.opp },
     state: { history: moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c })) }
   }, { result: record.result }, false, "saved:" + record.id);
+}
+
+// Queue a bounded number of owned, replayable records after profile data arrives.
+export function backfillProfileReviews(records, playerName) {
+  const reviews = practiceData().reviews ?? {};
+  const recent = Array.from(records ?? []).filter(record => (!record.v || record.v === "chess") && record.moves &&
+    ["w", "b"].includes(record.side) && record.result !== "aborted")
+    .sort((a, b) => (b.ts ?? 0) - (a.ts ?? 0)).slice(0, 40);
+  for (const [id, item] of Object.entries(reviews).filter(([id, item]) =>
+    reviewPending(item.status) && !jobs.has(owner() + "/" + id)).slice(0, 3)) resumeReview(id);
+  const pending = Object.values(practiceData().reviews ?? {}).filter(item => reviewPending(item.status)).length;
+  let remaining = Math.max(0, 3 - pending);
+  for (const record of recent) {
+    if (!remaining) break;
+    const known = Object.entries(reviews).find(([id, item]) => id === "saved:" + record.id ||
+      item.game?.side === record.side && record.startedAt != null && item.game.startedAt === record.startedAt)?.[1];
+    if (known?.insightsVersion === insightsVersion || reviewPending(known?.status)) continue;
+    const id = reviewSavedGame(record, playerName);
+    if (id && jobs.has(owner() + "/" + id)) remaining--;
+  }
 }
 
 export function restartPendingReview() {

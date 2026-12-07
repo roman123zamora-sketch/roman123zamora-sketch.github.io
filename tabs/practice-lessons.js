@@ -19,6 +19,14 @@ const backRank = lesson("back-rank", "Back-rank mate",
     mate("promotion-finish", { h1:"wK",g7:"wP",a8:"bK",a7:"bP",b7:"bP" },1,"g7","g8","Bring a new heavy piece onto the back rank to finish.",{promotion:"Q"})
   ]);
 
+const backRankDefense = drill("give-the-king-room", {
+  g1:"wK", f2:"wP", g2:"wP", h2:"wP", a8:"bR", c5:"bB", h8:"bK"
+}, {
+  goal:"pawn", solution:[move("h2","h3")],
+  instruction:"Black threatens ...Ra1 mate. Give your king a safe square before the rook arrives.",
+  feedback:"Moving the g- or h-pawn gives your king a safe square. The f-pawn is pinned by the bishop."
+});
+
 const patterns = { id:"patterns", title:"Checkmate Patterns", lessons: [
   backRank,
   ...verifiedMatePatterns.filter(topic => !["practice-pattern-opera", "practice-pattern-lolli"].includes(topic.id)),
@@ -202,7 +210,9 @@ function expandGroup(group) {
       })) : expandedPracticeExercises[lesson.id] ?? [];
       const seeds = (seedExercises[lesson.id] ?? []).map(exercise =>
         ({ ...exercise, id: "motif-" + exercise.id, instruction: instruction[lesson.id] }));
-      return { ...lesson, exercises: [...lesson.exercises, ...extra, ...seeds].slice(0, 10) };
+      const exercises = [...lesson.exercises, ...extra, ...seeds].slice(0, 10);
+      if (lesson.id === "practice-back-rank") exercises.push(backRankDefense);
+      return { ...lesson, exercises };
     })
   };
 }

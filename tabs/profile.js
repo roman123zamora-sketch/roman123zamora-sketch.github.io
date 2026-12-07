@@ -1,6 +1,8 @@
+import { profileInsights } from "../game/profile-insights.js";
+import { practiceRecommendations } from "./practice-recommendations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { normalizeRecordedMoves } from "../game/game-notation.js";
-import { reviewSavedGame } from "../game/practice.js";
+import { onPracticeChange, practiceData, reviewSavedGame } from "../game/practice.js";
 import { libraryEntries, puzzleElo } from "../game/puzzle-library.js";
 import { loadPractice } from "../game/puzzle-progress.js";
 import { startingElo } from "../game/match-season.js";
@@ -13,7 +15,10 @@ import { createEvaluationBar } from "../ui/evaluation-bar.js";
 import { createBestMoveControl } from "../ui/review-best-move.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
-import { action, playHistoryStepSound, playManualStepSound, session, subscribe } from "../game/session.js";
+import { accountStorageKey, action, readSetting, playHistoryStepSound, playManualStepSound, session, subscribe } from "../game/session.js";
+
+const escapeInsightText = text => String(text).replace(/[&<>"]/g, character =>
+  ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[character]);
 
 export default function profile(content, resetTabOrder, shared) {
   let disposed = false;
@@ -23,6 +28,40 @@ export default function profile(content, resetTabOrder, shared) {
   const panel = document.createElement("section");
   panel.className = "panel page";
   content.append(panel);
+
+  function showInsights() {
+    const region = panel.querySelector("[data-profile-insights]");
+    if (!region) return;
+    const summary = profileInsights(practiceData().reviews);
+    let progress;
+    try { progress = JSON.parse(readSetting(accountStorageKey("exalted-chess-learn-v2")))?.practice; } catch {}
+    const recommendations = practiceRecommendations(summary.mistakes, summary.strengths, progress);
+    const markup = `
+      <div class="profile-insight-columns">
+        ${insightSection("Strengths", "Share of verified strong decisions by category.", summary.strong, "No strong decisions detected yet.")}
+        ${insightSection("Weaknesses", "Share of detected mistakes by category.", summary.weaknesses, "No mistakes detected yet.")}
+      </div>
+      <section class="inset">
+        <h2>What to Practice</h2>
+        ${recommendations.length ? `<ul class="profile-recommendations">${recommendations.map(item => `
+          <li><a href="${item.href}">${escapeInsightText(item.title)}</a>
+            <small>${escapeInsightText(item.path)}</small><p>${escapeInsightText(item.reason)}</p></li>`).join("")}</ul>` :
+          `<p class="help">${summary.games ? "No matching lessons for your detected mistakes yet." : "No analyzed games yet."}</p>`}
+      </section>`;
+    if (region.dataset.content !== markup) {
+      region.dataset.content = markup;
+      region.innerHTML = markup;
+    }
+
+    function insightSection(title, description, rows, empty) {
+      return `<section class="inset">
+        <h2>${title}</h2><p class="help">${description}</p>
+        ${rows.length ? `<dl class="profile-insight-rows">${rows.map(row =>
+          `<div><dt>${escapeInsightText(row.name)}</dt><dd>${row.percent}%</dd></div>`).join("")}</dl>` :
+          `<p class="empty-state">${summary.games ? empty : "No analyzed games yet."}</p>`}
+      </section>`;
+    }
+  }
 
   function history(returnId) {
     panel.classList.remove("profile-replay");
@@ -41,6 +80,7 @@ export default function profile(content, resetTabOrder, shared) {
         <div><dt>Puzzle Elo</dt><dd data-puzzle-elo>Unrated</dd></div>
         <div><dt>All-time pieces captured</dt><dd>${Number(data.allTimeCaptures ?? 0).toLocaleString()}</dd></div>
       </dl>
+      <div class="profile-insights" data-profile-insights></div>
       <div class="replay-heading">
         <h2 tabindex="-1">Game history</h2>
         ${hasBotHistory ? '<button type="button" data-clear-bot-history>Delete bot match history</button>' : ""}
@@ -53,6 +93,7 @@ export default function profile(content, resetTabOrder, shared) {
       </section>`;
     panel.querySelector("[data-reset-tabs]").addEventListener("click", resetTabOrder);
     addAccountControls(panel);
+    showInsights();
     const puzzleRating = panel.querySelector("[data-puzzle-elo]");
     void libraryEntries().then(entries => {
       if (!disposed && puzzleRating.isConnected) puzzleRating.textContent = puzzleElo(entries, loadPractice());
@@ -277,5 +318,6 @@ export default function profile(content, resetTabOrder, shared) {
       }
     }
   });
-  return () => { disposed = true; replayTools?.close(); closeReplay?.(); stop(); };
+  const stopInsights = shared ? () => {} : onPracticeChange(showInsights);
+  return () => { stopInsights(); disposed = true; replayTools?.close(); closeReplay?.(); stop(); };
 }

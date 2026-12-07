@@ -460,7 +460,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   if #legal==1 and legal[1].from==played.from and legal[1].to==played.to and legal[1].promotion==played.promotion then
    if classification and engine.status(engine.apply(state,legal[1]))=="checkmate" then
     local score={kind="mate",side=state.turn,moves=1}
-    return {best=legal[1],bestScore=score,playedScore=score}
+    return {best=legal[1],bestScore=score,playedScore=score,onlyLegal=true}
    end
    local _,details=Bot.choose(engine,state,1000,{timeMs=40,depth=3,nodes=3500})
    local score=details and analysisScore(state,details.score,details.depth)
@@ -751,9 +751,63 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
   end
   return analysisScore(state,score,details.depth)
  end
+ local strongEvidence
+ if practice and deep and details.depth>=3 and details.score-actual<=55 and playedLine and #playedLine>=3 then
+  local child=engine.apply(state,candidate,false)
+  local replyMove,followMove=playedLine[2],playedLine[3]
+  local response=engine.apply(child,replyMove,false)
+  local followPosition=engine.apply(response,followMove,false)
+  local followedCapture=response.board[followMove.to]
+  local gain=followedCapture and exchange(followPosition,followMove.to,4)-original or 0
+  local mover=state.board[candidate.from]
+  if mover==state.turn.."N" and not state.board[candidate.to] and knightChecks(child,candidate.to) and
+     followMove.from==candidate.to and gain>=280 then
+   strongEvidence={skill="tactics",motif="Knight fork",forcing=true}
+  elseif candidate.promotion and actual>=150 and (material(response,state.turn)-original)>=350 then
+   strongEvidence={skill="pawn",motif="Safe promotion"}
+  elseif mover==state.turn.."P" and followMove.from==candidate.to and followMove.promotion and
+     exchange(followPosition,followMove.to,4)>=original+350 and actual>=180 then
+   strongEvidence={skill="pawn",motif="Prepares a safe promotion"}
+  elseif mover==state.turn.."R" and not state.board[candidate.to] and not followedCapture and
+     string.sub(candidate.from,1,1)~=string.sub(candidate.to,1,1) and followMove.from==candidate.to and
+     string.sub(followMove.to,1,1)==string.sub(candidate.to,1,1) and
+     string.sub(followMove.to,2)==(state.turn=="w" and "7" or "2") and actual>=150 and
+     exchange(followPosition,followMove.to,4)>=original-50 then
+   local open=true
+   local file=string.sub(candidate.to,1,1)
+   for rank=1,8 do
+    if string.sub(state.board[file..rank] or "",2,2)=="P" then open=false; break end
+   end
+   if open then strongEvidence={skill="planning",motif="Uses an open file to reach the seventh rank"} end
+  elseif not state.board[candidate.to] and gain>=320 and engine.inCheck(child,child.turn) then
+   strongEvidence={skill="tactics",motif="Forcing material win",forcing=true}
+  elseif state.board[candidate.to] and replyMove.to==candidate.to and child.board[replyMove.to] and
+     string.sub(mover,2,2)=="Q" and string.sub(state.board[candidate.to],2,2)=="Q" and actual>MATE-1000 then
+   strongEvidence={skill="trades",motif="Winning queen exchange"}
+  end
+  if not strongEvidence and not state.board[candidate.to] and (materialValue[string.sub(mover,2,2)] or 0)>=320 and
+     material(response,state.turn)>=original-50 then
+   for _,line in ipairs(details.lines) do
+    local alternativeReply=line.pv and line.pv[2]
+    if line.score<=actual-180 and alternativeReply and alternativeReply.to==candidate.from then
+     local alternative=engine.apply(state,line.move,false)
+     if alternative.board[candidate.from]==mover and
+        exchange(engine.apply(alternative,alternativeReply,false),candidate.from,4)<=original-280 then
+      local kind=string.sub(mover,2,2)
+      local home=state.turn=="w" and "1" or "8"
+      local develops=state.fullmove<=10 and string.sub(candidate.from,2)==home and
+       (kind=="N" or kind=="B") and engine.inCheck(child,child.turn)
+      strongEvidence=develops and {skill="opening",motif="Develops with check to save an attacked piece"} or
+       {skill="safety",motif="Saves a threatened piece"}
+      break
+     end
+    end
+   end
+  end
+ end
  return {best=best,bestScore=scoreFor(best,details.score), depth=details.depth, nodes=details.nodes,
   provisional=details.depth==0, scoreBound=details.depth>0 and "exact" or nil,
-  ranked=ranked,bestLine=bestLine,playedLine=playedLine,
+  ranked=ranked,bestLine=bestLine,playedLine=playedLine,strongEvidence=strongEvidence,
   playedScore=scoreFor(candidate,actual), secondScore=analysisScore(state,second,details.depth),
   materialError=materialError,skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
   reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,

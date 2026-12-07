@@ -152,5 +152,16 @@ export default function learn(content) {
   }
 
   home();
+  const route = location.hash.match(/^#learn\/practice\/([\w-]+)(?:\/([\w-]+))?$/);
+  if (route) {
+    const [, lessonId, exerciseId] = route;
+    const level = practicePages.find(page => page.lessons?.some(lesson => lesson.id === lessonId));
+    const lesson = level?.lessons.find(item => item.id === lessonId);
+    if (lesson) {
+      const step = lesson.exercises.findIndex(item => item.id === exerciseId);
+      closeExercise = openBasics(panel, level, lesson, practice, save, () => { location.hash = "#learn"; },
+        step < 0 ? undefined : step);
+    }
+  }
   return () => closeExercise?.();
 }

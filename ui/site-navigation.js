@@ -8,7 +8,7 @@ import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
 import learn from "../tabs/learn.js";
 import practice from "../tabs/practice.js";
-import { reviewGame, syncPractice } from "../game/practice.js";
+import { backfillProfileReviews, onPracticeChange, reviewGame, syncPractice } from "../game/practice.js";
 
 const pages = new Map([
   ["chess", chess],
@@ -44,7 +44,7 @@ function navigate() {
   if (location.hash === "#puzzles") history.replaceState(history.state, "", "#chess/puzzles");
   if (location.hash === "#chess/guided") history.replaceState(history.state, "", "#practice/guided");
   const hash = location.hash.slice(1);
-  const page = (["rankings", "practice", "tools"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
+  const page = (["rankings", "practice", "tools", "learn"].includes(hash.split("/")[0]) || hash.startsWith("chess/self")) ? hash.split("/")[0] : pages.has(hash) ? hash : "chess";
   for (const link of links) {
     if (link.hash === "#" + page) {
       link.setAttribute("aria-current", "page");
@@ -141,6 +141,7 @@ document.addEventListener("click", event => {
 let previousMatch;
 subscribe((kind, match) => {
   if (kind === "result") reviewGame(session.match, match);
+  if (kind === "profile") scheduleReviewBackfill();
   const viewingRetry = /^#practice\/(?:game|saved)%3A/i.test(location.hash);
   if (kind === "inviteRoom") {
     const page = match.setup ? "#tools/custom" : match.guided ? "#practice/challenge" : "#chess";
@@ -164,10 +165,20 @@ subscribe((kind, match) => {
   const page = "#chess";
   if ((location.hash || "#chess") !== page) location.hash = page;
 });
-window.addEventListener("online", () => syncPractice({ pull: true }));
+let backfillTimer;
+function scheduleReviewBackfill() {
+  clearTimeout(backfillTimer);
+  backfillTimer = setTimeout(() => {
+    if (!document.body.classList.contains("signed-out")) {
+      backfillProfileReviews(Object.values(session.profile.history ?? {}), session.account?.username);
+    }
+  }, 900);
+}
+onPracticeChange(scheduleReviewBackfill);
+window.addEventListener("online", () => void syncPractice({ pull: true }).then(scheduleReviewBackfill));
 function enterGame() {
   tabOrder.load();
-  syncPractice({ pull: true });
+  void syncPractice({ pull: true }).then(scheduleReviewBackfill);
   if (!new URL(location.href).searchParams.has("invite")) restoreBotGame();
   document.body.classList.remove("signed-out");
   document.querySelector("#logout").textContent = session.account ? "Log out" : "Log In";

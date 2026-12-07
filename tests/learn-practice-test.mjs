@@ -27,7 +27,7 @@ const pieceSets = groups.find(group => group.id === "piece-checkmates").lessons;
 assert.deepEqual(pieceSets.map(lesson => lesson.exercises.length), [10,10,10,10,10]);
 let exercises = 0;
 for (const group of groups) for (const lesson of group.lessons) {
-  assert.equal(lesson.exercises.length, 10, lesson.id);
+  assert.equal(lesson.exercises.length, lesson.id === "practice-back-rank" ? 11 : 10, lesson.id);
   assert.equal(new Set(lesson.exercises.map(exercise => exercise.id)).size, lesson.exercises.length, lesson.id);
   const positions = new Set();
   for (const exercise of lesson.exercises) {

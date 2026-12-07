@@ -66,3 +66,32 @@
 .game-history > .history-entry { padding: .85rem 1rem; }
 .profile-stats dd { font-size: clamp(1.3rem, 1rem + .5vw, 1.65rem); }
 .history-entry, .profile-stats div { border-color: color-mix(in srgb, var(--stroke) 72%, transparent); }
+
+.profile-insights, .profile-insight-columns {
+  display: grid;
+  gap: .85rem;
+  margin-block-end: .85rem;
+}
+.profile-insight-columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  margin-block-end: 0;
+}
+.profile-insight-rows { margin: .65rem 0 0; }
+.profile-insight-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: .75rem;
+  padding-block: .4rem;
+  border-top: 1px solid var(--stroke);
+}
+.profile-insight-rows dd {
+  margin: 0;
+  color: var(--ice);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+}
+.profile-recommendations { margin: .65rem 0 0; padding-inline-start: 1.2rem; }
+.profile-recommendations > li + li { margin-block-start: .65rem; }
+.profile-recommendations small { display: block; color: var(--muted); }
+.profile-recommendations p { margin: .2rem 0 0; }
