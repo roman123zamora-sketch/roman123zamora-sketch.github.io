@@ -35,12 +35,12 @@ export default function learn(content) {
       ${(group.groups ?? []).map(practiceGroup).join("")}
       ${(group.lessons ?? []).map(lesson => {
         const topic = "learn-topic-" + lesson.id;
-        const completed = practice[lesson.id] ?? [];
+        const completed = (practice[lesson.id] ?? []).filter(id => lesson.exercises.some(exercise => exercise.id === id));
         return `<details class="puzzle-menu learn-practice-topic" data-section="${topic}" ${expanded[topic] ? "open" : ""}>
           <summary><span>${lesson.title}</span><span class="movement-count">${completed.length}/${lesson.exercises.length}</span></summary>
           <div class="practice-exercise-picker">
             <button type="button" class="learn-row" data-practice-lesson="${lesson.id}">
-              <strong>${completed.length ? "Continue" : "Start lesson"}</strong><span aria-hidden="true">→</span>
+              <strong>${completed.length === lesson.exercises.length ? "Replay lesson" : completed.length ? "Continue" : "Start lesson"}</strong><span aria-hidden="true">→</span>
             </button>
             <div class="action-row">${lesson.exercises.map((exercise, index) => `
               <button type="button" data-practice-lesson="${lesson.id}" data-practice-step="${index}"

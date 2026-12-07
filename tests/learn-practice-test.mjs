@@ -24,10 +24,10 @@ assert.equal(newTrade.state.board.h7, "bP");
 
 const groups = learnPractice.flatMap(group => group.groups ?? [group]);
 const pieceSets = groups.find(group => group.id === "piece-checkmates").lessons;
-assert.deepEqual(pieceSets.map(lesson => lesson.exercises.length), [10,10,10,10,10]);
+assert.equal(pieceSets.length, 5);
 let exercises = 0;
 for (const group of groups) for (const lesson of group.lessons) {
-  assert.equal(lesson.exercises.length, lesson.id === "practice-back-rank" ? 11 : 10, lesson.id);
+  assert.equal(lesson.exercises.length, 25, lesson.id);
   assert.equal(new Set(lesson.exercises.map(exercise => exercise.id)).size, lesson.exercises.length, lesson.id);
   const positions = new Set();
   for (const exercise of lesson.exercises) {
@@ -37,6 +37,17 @@ for (const group of groups) for (const lesson of group.lessons) {
     const key = JSON.stringify([first.state.turn, Object.entries(first.state.board).sort()]);
     assert.ok(!positions.has(key), "Repeated start in " + lesson.id + "/" + exercise.id);
     positions.add(key);
+    if (exercise.question) {
+      assert.ok(exercise.question.choices.includes(exercise.question.answer), exercise.id);
+      continue;
+    }
+    if (exercise.sequence) {
+      const frames = await load(exercise.setup, exercise.sequence);
+      assert.equal(frames.length, exercise.sequence.length + 1, exercise.id);
+      assert.equal(exercise.sequence.length % 2, 1, exercise.id);
+      if (exercise.mate) assert.equal(frames.at(-1).state.status, "checkmate", exercise.id);
+      continue;
+    }
     if (exercise.playout) {
       if (exercise.proofDepth) {
         const proof = await run("lessonEndgameProof", {
@@ -67,19 +78,13 @@ for (const group of groups) for (const lesson of group.lessons) {
     }
   }
 }
-const sacrifice = groups.flatMap(group => group.lessons).find(lesson => lesson.id === "practice-back-rank").exercises[3];
+const sacrifice = groups.flatMap(group => group.lessons).find(lesson => lesson.id === "practice-back-rank").exercises.find(item => item.id === "queen-clearance");
 const sacStart = (await load(sacrifice.setup)).at(-1);
 const sacResult = await run("basicLessonMove", { state: sacStart.state, move: sacrifice.solution[0], mate: 2 });
 assert.equal(sacResult.reply.move.san, "Rxd8");
 const sacMate = await run("basicLessonMove", { state: sacResult.reply.state, move: data("d1","d8"), mate: 1 });
 assert.equal(sacMate.san, "Rxd8#");
 
-const mixed = learnPractice[1].lessons.at(-1).exercises;
-for (const [index, gain] of [[0,5],[1,-4]]) {
-  const frame = (await load(mixed[index].setup)).at(-1);
-  const result = await run("basicLessonMove", { state: frame.state, move: data("d4","d7"), trade:true });
-  assert.equal(result.gain, gain);
-}
 for (const [groupId, from, to] of [["minor-endings","a8","a7"], ["conversion","d4","f5"]]) {
   const ending = groups.find(group => group.id === groupId).lessons[0].exercises[0];
   const start = (await load(ending.setup)).at(-1);

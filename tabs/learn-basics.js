@@ -27,7 +27,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
           <div class="action-row">
             <button type="button" data-retry hidden>Try again</button>
             <button type="button" data-replay-decision hidden>Replay last decision</button>
-            <button type="button" class="primary" data-next hidden>Continue</button>
+            <button type="button" class="primary" data-replay hidden>Replay lesson</button>
           </div>
         </div>
         <div class="movement-list" aria-label="${level.title} lessons"></div>
@@ -45,12 +45,13 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   const status = $(".learn-feedback");
   const retry = $("[data-retry]");
   const replayDecision = $("[data-replay-decision]");
-  const next = $("[data-next]");
+  const replay = $("[data-replay]");
   const answers = $(".learn-answers");
   const tools = createPositionTools();
   const boardSide = addBoardFlip(slot, draw);
   let lesson, index, exercise, frame, selected, placement, remaining, mate, promotion, tacticalReply, lastDecision;
-  let generation = 0, timer, busy = false, finished = false;
+  let sequenceFrames, sequencePly;
+  let generation = 0, timer, advanceTimer, busy = false, finished = false;
   const rows = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -116,6 +117,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   function start(entry, step) {
     const current = ++generation;
     clearTimeout(timer);
+    clearTimeout(advanceTimer);
     timer = undefined;
     drag.cancel();
     promotion = undefined;
@@ -127,10 +129,12 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     remaining = exercise.captures && new Set(exercise.captures);
     mate = exercise.mate;
     tacticalReply = false;
+    sequenceFrames = undefined;
+    sequencePly = 0;
     busy = true;
     finished = false;
     frame = selected = placement = null;
-    retry.hidden = next.hidden = replayDecision.hidden = true;
+    retry.hidden = replay.hidden = replayDecision.hidden = true;
     lastDecision = undefined;
     slot.replaceChildren();
     slot.setAttribute("aria-busy", "true");
@@ -150,9 +154,13 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       return;
     }
 
-    tools.run("courseLesson", { ...exercise.setup, workbench: true }).then(result => {
+    tools.run("courseLesson", { ...exercise.setup, workbench: true,
+      line: exercise.sequence ?? exercise.setup.line }).then(result => {
       if (generation !== current) return;
-      frame = Object.values(result.frames).at(-1);
+      const frames = Object.values(result.frames);
+      if (exercise.sequence && frames.length !== exercise.sequence.length + 1) throw new Error("Invalid course line");
+      sequenceFrames = exercise.sequence ? frames : undefined;
+      frame = sequenceFrames ? frames[0] : frames.at(-1);
       if (exercise.question) {
         for (const option of exercise.question.choices) {
           const button = document.createElement("button");
@@ -199,9 +207,13 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     report(text, "correct");
     playSound("solved");
     for (const button of answers.children) button.disabled = true;
-    next.hidden = index + 1 >= lesson.exercises.length;
     draw();
-    if (!next.hidden) next.focus({ preventScroll: true });
+    if (index + 1 < lesson.exercises.length) {
+      advanceTimer = setTimeout(() => start(lesson, index + 1), 1600);
+    } else {
+      replay.hidden = false;
+      replay.focus({ preventScroll: true });
+    }
   }
 
   function fail(text) {
@@ -243,7 +255,39 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     return false;
   }
 
+  function playSequence(intent) {
+    const expected = exercise.sequence[sequencePly];
+    selected = null;
+    if (expected.from !== intent.from || expected.to !== intent.to ||
+        (expected.promotion ?? null) !== (intent.promotion ?? null)) {
+      report("That move is legal. Try the continuation that fits this exercise.", "wrong");
+      playSound("wrong");
+      draw();
+      return;
+    }
+    const before = frame.state;
+    frame = sequenceFrames[++sequencePly];
+    playPositionMove(frame.move ?? intent, before, frame.state);
+    if (sequencePly === exercise.sequence.length) {
+      complete(exercise.feedback ?? "You found the full continuation.");
+      return;
+    }
+    busy = true;
+    draw();
+    timer = setTimeout(() => {
+      timer = undefined;
+      const beforeReply = frame.state;
+      const reply = exercise.sequence[sequencePly];
+      frame = sequenceFrames[++sequencePly];
+      playPositionMove(frame.move ?? reply, beforeReply, frame.state);
+      busy = false;
+      report("Find the follow-up.");
+      draw();
+    }, 420);
+  }
+
   async function play(intent) {
+    if (sequenceFrames) return playSequence(intent);
     const current = generation;
     const before = frame.state;
     if (exercise.playout) lastDecision = frame;
@@ -412,13 +456,14 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     draw();
     slot.querySelector("button")?.focus({ preventScroll: true });
   };
-  next.onclick = () => start(lesson, index + 1);
+  replay.onclick = () => start(lesson, 0);
   start(chosen, firstStep);
   $("h1").focus();
 
   return () => {
     generation++;
     clearTimeout(timer);
+    clearTimeout(advanceTimer);
     drag.destroy();
     if (dialog.open) dialog.close();
     tools.close();
