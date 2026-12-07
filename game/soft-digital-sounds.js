@@ -1,16 +1,23 @@
 // Dry impacts layer a brief filtered transient over the short sine body.
 const sampleRate = 48000;
 const tone = (pitch, level, milliseconds, body = 0, texture = 0) => ({ pitch, level, milliseconds, body, texture });
-const tap = tone(765, .38, 44, .19, .66);
+// The tail is the low note of the finish. The start inverts the same fourth.
+const signaturePitch = 988;
+const crestPitch = signaturePitch * 4 / 3;
+const checkPitch = signaturePitch * 1.5;
+const stamp = { edge: .48, echo: .38, tail: .15, delay: 6, tailLength: 19 };
+const boardContact = (pitch, level, length, body, texture) =>
+  ({ ...tone(pitch, level, length, body, texture), stamp });
+const tap = boardContact(745, .38, 43, .15, .78);
 const clockTick = tone(1940, .12, 17, 0, .22);
 const events = {
   move: [[0, tap]],
-  finalImpact: [[0, tone(652, .42, 47, .19, .71)]],
-  capture: [[0, tone(575, .405, 48, .24, .96)]],
-  check: [[0, tone(1490, .23, 32)]],
-  castle: [[0, tap], [.063, { ...tap, level: .29 }]],
-  promote: [[0, tone(860, .17, 45, .08)], [.047, tone(1289, .15, 54, .045)]],
-  mate: [[0, tone(900, .20, 43)], [.053, tone(600, .15, 54)]],
+  finalImpact: [[0, boardContact(638, .42, 47, .20, .85)]],
+  capture: [[0, boardContact(562, .397, 49, .23, 1.08)]],
+  check: [[0, tone(checkPitch, .215, 32)]],
+  castle: [[0, tap], [.063, { ...tap, level: .285 }]],
+  promote: [[0, tone(signaturePitch, .16, 42, .075)], [.047, tone(checkPitch, .145, 51, .04)]],
+  mate: [[0, tone(crestPitch, .20, 43, .045)], [.053, tone(signaturePitch, .175, 57)]],
   clock: [[0, clockTick], [.041, clockTick], [.082, clockTick]],
   lift: [[0, tone(680, .083, 31)]],
   wrong: [[0, tone(449, .12, 43, .08)]],
@@ -19,10 +26,10 @@ const events = {
   "toggle-off": [[0, tone(680, .10, 31)]],
   open: [[0, tone(720, .09, 31)], [.032, tone(915, .065, 32)]],
   close: [[0, tone(605, .10, 37)]],
-  setup: [[0, tone(630, .15, 42)], [.054, tone(890, .14, 48)]],
+  setup: [[0, tone(signaturePitch, .13, 34)], [.043, tone(crestPitch, .115, 39)]],
   ending: [[0, tone(590, .17, 44)], [.052, tone(450, .13, 57)]],
   draw: [[0, tone(555, .14, 45)], [.052, tone(518, .11, 52)]],
-  solved: [[0, tone(780, .15, 39)], [.048, tone(990, .12, 51)]]
+  solved: [[0, tone(signaturePitch * .8, .135, 37)], [.048, tone(signaturePitch, .105, 45)]]
 };
 const badges = {
   "forced-move": 515, "book-move": 635, blunder: 295, bad: 353, inaccuracy: 455,
@@ -36,11 +43,15 @@ export const digitalCueNames = Object.keys(events);
 const tuning = [1, .99, 1.012, .996];
 const cache = new Map();
 
-function pulse({ pitch, level, milliseconds, body, texture }, variant) {
+function pulse({ pitch, level, milliseconds, body, texture, stamp }, variant) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
   const angular = 2 * Math.PI * pitch * tuning[variant] / sampleRate;
   const attackSamples = Math.round(sampleRate * (texture ? .00072 : .0015));
   const sustainSamples = samples.length - attackSamples - 1;
+  const echoOffset = Math.round(sampleRate * .0018);
+  const tailStart = stamp ? stamp.delay * sampleRate / 1000 : 0;
+  const tailSamples = stamp ? stamp.tailLength * sampleRate / 1000 : 1;
+  const tailAngular = 2 * Math.PI * signaturePitch / sampleRate;
   let peak = 0, seed = 46801 + pitch * 37 + variant, smoothed = 0, bodyNoise = 0;
   for (let i = 1; i < samples.length - 1; i++) {
     const attack = Math.sin(Math.PI / 2 * Math.min(1, i / attackSamples)) ** 2;
@@ -50,11 +61,18 @@ function pulse({ pitch, level, milliseconds, body, texture }, variant) {
     let impact = 0;
     if (texture && i < 288) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      smoothed += .39 * (seed / 2147483648 - 1 - smoothed);
+      smoothed += (stamp?.edge ?? .39) * (seed / 2147483648 - 1 - smoothed);
       bodyNoise += .085 * (smoothed - bodyNoise);
-      impact = (smoothed - bodyNoise * .8) * texture * attack * (1 - i / 288) ** 3;
+      const secondary = i - echoOffset;
+      const echo = stamp && secondary > 0 && secondary < 98 ?
+        stamp.echo * Math.sin(Math.PI * secondary / 98) ** 2 : 0;
+      impact = (smoothed - bodyNoise * .8) * texture * attack * ((1 - i / 288) ** 3 + echo);
     }
-    samples[i] = (Math.sin(angular * i) + upper) * envelope + impact;
+    const tailTime = i - tailStart;
+    const tail = stamp && tailTime > 0 && tailTime < tailSamples ?
+      stamp.tail * Math.sin(tailAngular * tailTime) *
+        Math.min(1, tailTime / 68) ** 2 * (1 - tailTime / tailSamples) ** 2 : 0;
+    samples[i] = (Math.sin(angular * i) + upper) * envelope + impact + tail;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   const gain = level / peak;

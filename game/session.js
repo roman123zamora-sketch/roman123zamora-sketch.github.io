@@ -642,8 +642,13 @@ export function playManualStepSound(move, backwards) {
   playSound(backwards ? "lift" : placementCue(move ?? {}), { level: .55 });
 }
 
+let lastHistorySound = -Infinity;
 export function playHistoryStepSound(move) {
-  if (move) playSound(placementCue(move), { level: .55 });
+  if (!move) return;
+  const now = performance.now();
+  const level = now - lastHistorySound < 100 ? .32 : .55;
+  lastHistorySound = now;
+  playSound(placementCue(move), { level });
 }
 
 export function playPositionMove(move, before, after, completion) {

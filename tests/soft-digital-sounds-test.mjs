@@ -85,3 +85,21 @@ assert.equal(tracker.result(match(1, false, 43), { matchId: "match-1", result: "
 assert.equal(tracker.state(match(1, true, 44), played, false), undefined);
 assert.equal(tracker.result(match(1, true, 44), { matchId: "match-1", result: "win" }), undefined);
 console.log("Snapshot duplicates, stale revisions, reconnect, undo, rematch, and terminal cue priority passed.");
+
+const energy = samples => samples.reduce((sum, value) => sum + value * value, 0);
+assert.ok(Math.abs(10 * Math.log10(energy(capture.samples) / energy(move.samples))) < 2,
+  "Capture weight should come from texture, with comparable signal energy");
+const toneStrength = (cue, frequency, start, end) => {
+  const {sampleRate,samples}=digitalSample(cue);
+  let sin=0, cos=0;
+  for (let i=start;i<end;i++) {
+    const phase=2*Math.PI*frequency*i/sampleRate;
+    sin+=samples[i]*Math.sin(phase);
+    cos+=samples[i]*Math.cos(phase);
+  }
+  return Math.hypot(sin,cos);
+};
+for (const [cue, start, end, pitch, other] of [
+  ["mate",0,1300,988*4/3,988],["mate",2544,4100,988,988*4/3],
+  ["setup",0,1300,988,988*4/3],["setup",2064,3470,988*4/3,988]
+]) assert.ok(toneStrength(cue,pitch,start,end) > 2*toneStrength(cue,other,start,end), cue);
