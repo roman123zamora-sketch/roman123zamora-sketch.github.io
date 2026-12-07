@@ -1,11 +1,11 @@
-// Original dry wood synthesis. A short filtered impact excites several
-// inharmonic modes. The higher modes die first, leaving the board's low knock.
+// A compact contact pulse excites two damped resonances in the piece and
+// board. Filtered vibration fills out the body of the knock without room tone.
 const sampleRate = 48000;
 const contact = (pitch, level, decay = .009, hardness = .22) => ({ pitch, level, decay, hardness });
 const events = {
-  move: [[0, contact(400, .40, .009, .40)]],
-  capture: [[0, contact(322, .43, .011, .46)], [.019, contact(510, .19, .006, .38)]],
-  castle: [[0, contact(400, .39, .009, .40)], [.044, contact(355, .25, .009, .35)]],
+  move: [[0, contact(548, .40, .009, .31)]],
+  capture: [[0, contact(474, .43, .0105, .35)], [.009, contact(612, .13, .0055, .24)]],
+  castle: [[0, contact(548, .39, .009, .31)], [.044, contact(497, .25, .009, .29)]],
   lift: [[0, contact(730, .085, .004)]],
   wrong: [[0, contact(290, .13, .006, .12)]],
   button: [[0, contact(770, .105, .0048)]],
@@ -17,9 +17,9 @@ const events = {
   setup: [[0, contact(570, .20)], [.052, contact(825, .17, .010)]],
   ending: [[0, contact(520, .21, .010)], [.061, contact(352, .15, .012)]],
   draw: [[0, contact(482, .17)], [.059, contact(451, .12)]],
-  check: [[0, contact(945, .20, .006, .36)]],
+  check: [[0, contact(1075, .19, .0052, .34)]],
   promote: [[0, contact(875, .19, .008)]],
-  mate: [[0, contact(421, .23, .011)], [.038, contact(315, .14, .013)]],
+  mate: [[0, contact(506, .20, .008)], [.032, contact(412, .11, .009)]],
   solved: [[0, contact(775, .16, .009)], [.034, contact(1024, .14, .011)]]
 };
 const badges = {
@@ -36,28 +36,37 @@ const cache = new Map();
 
 function strike({ pitch, level, decay, hardness }, variant) {
   const samples = new Float32Array(Math.ceil(sampleRate * Math.max(.041, decay * 8)));
-  const modes = [
-    [.69, .32, .66], [1, .49, .57], [1.76, .24, .34], [2.51, .18, .21], [4.21, .075, .14]
-  ].map(([ratio, gain, life]) => [2 * Math.PI * pitch * tuning[variant] * ratio, gain, decay * life]);
-  let seed = 48791 + pitch * 373 + variant * 323;
-  let edge = 0, mid = 0, low = 0, peak = 0;
+  const modes = [[1, .48, .58], [1.91, .27, .32]].map(([ratio, gain, life]) => {
+    const angle = 2 * Math.PI * pitch * tuning[variant] * ratio / sampleRate;
+    const radius = Math.exp(-1 / (sampleRate * decay * life));
+    return { drive: gain * Math.sin(angle), coefficient: 2 * radius * Math.cos(angle),
+      damping: radius * radius, previous: 0, older: 0 };
+  });
+  let seed = 48791 + pitch * 373;
+  let edge = 0, middle = 0, low = 0, dc = 0, peak = 0;
   for (let i = 1; i < samples.length; i++) {
     const t = i / sampleRate;
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    edge += .31 * (seed / 2147483648 - 1 - edge);
-    mid += .19 * (edge - mid);
-    low += .065 * (mid - low);
-    // The contact pulse hits first. Damped low modes and a little board
-    // vibration follow, so the tail drops quickly without a pitched ring.
-    const snap = (edge - mid) * 1.8 * Math.exp(-t / .00145);
-    const knock = (mid - low * .72) * 2.5 * Math.exp(-t / .0036);
-    const impact = (snap + knock) * hardness;
-    let body = 0;
-    for (const [frequency, gain, life] of modes) {
-      body += Math.sin(frequency * t) * gain * Math.exp(-t / life);
+    edge += .32 * (seed / 2147483648 - 1 - edge);
+    middle += .17 * (edge - middle);
+    low += .032 * (middle - low);
+    const vibration = middle - low;
+    const attack = Math.min(1, t / .00038);
+    const pressure = attack * Math.exp(-t / .00086);
+    const impact = (edge - middle) * hardness * pressure;
+    const board = vibration * .78 * attack * Math.exp(-t / (decay * .78));
+    let resonance = 0;
+    for (const mode of modes) {
+      const value = mode.coefficient * mode.previous - mode.damping * mode.older +
+        mode.drive * pressure * (.12 + vibration * .67);
+      mode.older = mode.previous;
+      mode.previous = value;
+      resonance += value;
     }
+    const dry = impact + board + resonance;
+    dc += .019 * (dry - dc);
     const fade = Math.min(1, (samples.length - i - 1) / (sampleRate * .009));
-    samples[i] = (body + impact) * Math.min(1, t / .00028) * fade;
+    samples[i] = (dry - dc) * fade;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   const gain = level / peak;
@@ -73,7 +82,7 @@ export function placementCue(move) {
 export function boardSound(move, after, completion) {
   const name = placementCue(move);
   const accents = [];
-  let next = name === "castle" ? .093 : name === "capture" ? .055 : .043;
+  let next = name === "castle" ? .093 : name === "capture" ? .048 : .041;
   if (move.promotion) {
     accents.push(["promote", next]);
     next += .039;
