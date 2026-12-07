@@ -3,9 +3,9 @@
 const sampleRate = 48000;
 const contact = (pitch, level, decay = .009, hardness = .22) => ({ pitch, level, decay, hardness });
 const events = {
-  move: [[0, contact(468, .40)]],
-  capture: [[0, contact(392, .42, .011, .26)], [.019, contact(632, .17, .006)]],
-  castle: [[0, contact(468, .39)], [.044, contact(423, .25)]],
+  move: [[0, contact(400, .40, .009, .40)]],
+  capture: [[0, contact(322, .43, .011, .46)], [.019, contact(510, .19, .006, .38)]],
+  castle: [[0, contact(400, .39, .009, .40)], [.044, contact(355, .25, .009, .35)]],
   lift: [[0, contact(730, .085, .004)]],
   wrong: [[0, contact(290, .13, .006, .12)]],
   button: [[0, contact(770, .105, .0048)]],
@@ -17,7 +17,7 @@ const events = {
   setup: [[0, contact(570, .20)], [.052, contact(825, .17, .010)]],
   ending: [[0, contact(520, .21, .010)], [.061, contact(352, .15, .012)]],
   draw: [[0, contact(482, .17)], [.059, contact(451, .12)]],
-  check: [[0, contact(1050, .22, .006, .29)]],
+  check: [[0, contact(945, .20, .006, .36)]],
   promote: [[0, contact(875, .19, .008)]],
   mate: [[0, contact(421, .23, .011)], [.038, contact(315, .14, .013)]],
   solved: [[0, contact(775, .16, .009)], [.034, contact(1024, .14, .011)]]
@@ -37,22 +37,27 @@ const cache = new Map();
 function strike({ pitch, level, decay, hardness }, variant) {
   const samples = new Float32Array(Math.ceil(sampleRate * Math.max(.041, decay * 8)));
   const modes = [
-    [.62, .44, .9], [1, .66, 1], [1.71, .29, .59], [2.48, .19, .39], [4.15, .08, .22]
+    [.69, .32, .66], [1, .49, .57], [1.76, .24, .34], [2.51, .18, .21], [4.21, .075, .14]
   ].map(([ratio, gain, life]) => [2 * Math.PI * pitch * tuning[variant] * ratio, gain, decay * life]);
   let seed = 48791 + pitch * 373 + variant * 323;
-  let quick = 0, warm = 0, peak = 0;
+  let edge = 0, mid = 0, low = 0, peak = 0;
   for (let i = 1; i < samples.length; i++) {
     const t = i / sampleRate;
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-    quick += .47 * (seed / 2147483648 - 1 - quick);
-    warm += .13 * (quick - warm);
-    const impact = (quick * .55 + warm * .45) * hardness * Math.exp(-t / .0019);
+    edge += .31 * (seed / 2147483648 - 1 - edge);
+    mid += .19 * (edge - mid);
+    low += .065 * (mid - low);
+    // The contact pulse hits first. Damped low modes and a little board
+    // vibration follow, so the tail drops quickly without a pitched ring.
+    const snap = (edge - mid) * 1.8 * Math.exp(-t / .00145);
+    const knock = (mid - low * .72) * 2.5 * Math.exp(-t / .0036);
+    const impact = (snap + knock) * hardness;
     let body = 0;
     for (const [frequency, gain, life] of modes) {
       body += Math.sin(frequency * t) * gain * Math.exp(-t / life);
     }
     const fade = Math.min(1, (samples.length - i - 1) / (sampleRate * .009));
-    samples[i] = (body + impact) * Math.min(1, t / .00044) * fade;
+    samples[i] = (body + impact) * Math.min(1, t / .00028) * fade;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   const gain = level / peak;
