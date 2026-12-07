@@ -1,5 +1,5 @@
 import { matchSeason, resetPreviousSeason, startingElo } from "./match-season.js";
-import { boardSound, placementCue, preloadDigitalSounds, digitalSample, digitalSampleUrl } from "./soft-digital-sounds.js";
+import { boardSound, createMatchSoundTracker, matchSoundKey, placementCue, preloadDigitalSounds, digitalSample, digitalSampleUrl } from "./soft-digital-sounds.js";
 
 const legacyProfileKey = "exalted-chess-profile-v1";
 const tokenKey = "exalted-account-session";
@@ -56,7 +56,7 @@ let reconnecting = false;
 let commands = Promise.resolve();
 let localGame = false;
 let lastManualStep = -Infinity;
-let resultSoundMatch;
+const matchSounds = createMatchSoundTracker();
 let onlineProfile;
 let localProfile;
 const localHistoryPrefix = "browser:";
@@ -158,7 +158,6 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     const prior = session.match;
     if (prior?.matchId !== data.matchId) {
       session.result = null;
-      resultSoundMatch = undefined;
     }
     if (prior?.matchId !== data.matchId || prior?.revision !== data.revision || data.revision == null) {
       session.legal = null;
@@ -166,14 +165,9 @@ function receive({ kind, data, requestId }, fromWorker = false) {
       session.submittedMove = null;
     }
     const moves = Object.values(data.state.history);
-    if (prior?.matchId !== data.matchId && !moves.length) playSound("setup");
-    if (prior?.matchId === data.matchId && moves.length > Object.values(prior.state.history).length) {
-      const move = moves.at(-1);
-      const state = data.state;
-      if (state.terminal) resultSoundMatch = data.matchId;
-      playBoardSound(move, state);
-    }
-    if (prior?.matchId === data.matchId && moves.length < Object.values(prior.state.history).length) playSound("lift");
+    const cue = matchSounds.state(data, moves, Boolean(prior && matchSoundKey(prior) === matchSoundKey(data)));
+    if (cue === "move") playBoardSound(moves.at(-1), data.state);
+    else if (cue) playSound(cue);
     session.match = data;
     if (fromWorker && data.mode === "bot") {
       persistBot(data.state.terminal ? null : {
@@ -194,10 +188,8 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.submittedMove = null;
     session.result = data;
     if (fromWorker && session.match?.mode === "bot") persistBot(null);
-    if (data.matchId !== resultSoundMatch && data.matchId === session.match?.matchId && data.result !== "aborted") {
-      resultSoundMatch = data.matchId;
-      playSound(data.result === "draw" ? "draw" : "ending");
-    }
+    const cue = matchSounds.result(session.match, data);
+    if (cue) playSound(cue);
   }
   if (kind === "inviteRoom") {
     if (session.result) clearMatch();

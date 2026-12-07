@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { moveBadges } from "../game/winning-odds.js";
-import { boardSound, placementCue, preloadDigitalSounds, digitalCueNames, digitalSample, digitalSampleUrl } from "../game/soft-digital-sounds.js";
+import { boardSound, createMatchSoundTracker, placementCue, preloadDigitalSounds, digitalCueNames, digitalSample, digitalSampleUrl } from "../game/soft-digital-sounds.js";
 
 const peak = samples => samples.reduce((result, value) => Math.max(result, Math.abs(value)), 0);
 const cases = [
@@ -64,3 +64,24 @@ assert.equal(countContacts(digitalSample(checkedCapture.name, 0, checkedCapture.
 const final = boardSound({}, {status:"checkmate",checkedColors:["b"]});
 assert.equal(final.name, "finalImpact");
 assert.deepEqual(final.accents.map(([name])=>name), ["mate"]);
+
+const tracker = createMatchSoundTracker();
+const match = (revision, terminal = false, startedAt = 42) => ({
+  matchId: "match-1", startedAt, revision, state: { terminal }
+});
+const played = [{ from: "e2", to: "e4" }];
+assert.equal(tracker.state(match(1), [], false), "setup");
+assert.equal(tracker.state(match(2), played, true), "move");
+assert.equal(tracker.state(match(2), played, true), undefined);
+assert.equal(tracker.state(match(1), [], true), undefined);
+assert.equal(tracker.state(match(3), played, true), undefined);
+assert.equal(tracker.state(match(4), played, false), undefined);
+assert.equal(tracker.state(match(5), [], true), "lift");
+assert.equal(tracker.state(match(6, true), played, true), "move");
+assert.equal(tracker.result(match(6, true), { matchId: "match-1", result: "win" }), undefined);
+assert.equal(tracker.state(match(1, false, 43), [], false), "setup");
+assert.equal(tracker.result(match(1, false, 43), { matchId: "match-1", result: "draw" }), "draw");
+assert.equal(tracker.result(match(1, false, 43), { matchId: "match-1", result: "draw" }), undefined);
+assert.equal(tracker.state(match(1, true, 44), played, false), undefined);
+assert.equal(tracker.result(match(1, true, 44), { matchId: "match-1", result: "win" }), undefined);
+console.log("Snapshot duplicates, stale revisions, reconnect, undo, rematch, and terminal cue priority passed.");

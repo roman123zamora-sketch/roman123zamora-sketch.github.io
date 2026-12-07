@@ -1,17 +1,17 @@
 // Dry impacts layer a brief filtered transient over the short sine body.
 const sampleRate = 48000;
 const tone = (pitch, level, milliseconds, body = 0, texture = 0) => ({ pitch, level, milliseconds, body, texture });
-const tap = tone(730, .38, 43, .14, .58);
+const tap = tone(765, .38, 44, .19, .66);
 const clockTick = tone(1940, .12, 17, 0, .22);
 const events = {
   move: [[0, tap]],
   finalImpact: [[0, tone(652, .42, 47, .19, .71)]],
-  capture: [[0, tone(545, .41, 49, .25, .92)]],
-  check: [[0, tone(1460, .21, 34)]],
-  castle: [[0, tap], [.065, { ...tap, level: .28 }]],
+  capture: [[0, tone(575, .405, 48, .24, .96)]],
+  check: [[0, tone(1490, .23, 32)]],
+  castle: [[0, tap], [.063, { ...tap, level: .29 }]],
   promote: [[0, tone(860, .17, 45, .08)], [.047, tone(1289, .15, 54, .045)]],
   mate: [[0, tone(900, .20, 43)], [.053, tone(600, .15, 54)]],
-  clock: [[0, clockTick], [.045, clockTick], [.09, clockTick]],
+  clock: [[0, clockTick], [.041, clockTick], [.082, clockTick]],
   lift: [[0, tone(680, .083, 31)]],
   wrong: [[0, tone(449, .12, 43, .08)]],
   button: [[0, tone(875, .10, 29, .06)]],
@@ -19,7 +19,7 @@ const events = {
   "toggle-off": [[0, tone(680, .10, 31)]],
   open: [[0, tone(720, .09, 31)], [.032, tone(915, .065, 32)]],
   close: [[0, tone(605, .10, 37)]],
-  setup: [[0, tone(630, .17, 48)], [.054, tone(840, .15, 53)]],
+  setup: [[0, tone(630, .15, 42)], [.054, tone(890, .14, 48)]],
   ending: [[0, tone(590, .17, 44)], [.052, tone(450, .13, 57)]],
   draw: [[0, tone(555, .14, 45)], [.052, tone(518, .11, 52)]],
   solved: [[0, tone(780, .15, 39)], [.048, tone(990, .12, 51)]]
@@ -33,7 +33,7 @@ for (const [name, pitch] of Object.entries(badges)) {
 }
 
 export const digitalCueNames = Object.keys(events);
-const tuning = [1, .976, 1.024, .992];
+const tuning = [1, .99, 1.012, .996];
 const cache = new Map();
 
 function pulse({ pitch, level, milliseconds, body, texture }, variant) {
@@ -60,6 +60,38 @@ function pulse({ pitch, level, milliseconds, body, texture }, variant) {
   const gain = level / peak;
   for (let i = 0; i < samples.length; i++) samples[i] *= gain;
   return samples;
+}
+
+// The network can resend a committed snapshot during clock sync or reconnect.
+export const matchSoundKey = ({ matchId, startedAt }) => `${matchId}:${startedAt ?? ""}`;
+
+export function createMatchSoundTracker() {
+  const games = new Map();
+  return {
+    state(match, moves, attached) {
+      const key = matchSoundKey(match);
+      const previous = games.get(key);
+      const revision = match.revision;
+      if (previous?.revision != null && revision != null && revision <= previous.revision) return;
+      const entry = { revision: revision ?? previous?.revision, length: moves.length, finished: previous?.finished || (!attached && match.state.terminal) };
+      if (!previous && games.size >= 64) games.delete(games.keys().next().value);
+      games.set(key, entry);
+      if (!previous && !moves.length && !match.state.terminal) return "setup";
+      if (!previous || !attached || previous.finished) return;
+      if (moves.length > previous.length) {
+        if (match.state.terminal) entry.finished = true;
+        return "move";
+      }
+      if (moves.length < previous.length) return "lift";
+    },
+    result(match, result) {
+      if (match?.matchId !== result.matchId || result.result === "aborted") return;
+      const entry = games.get(matchSoundKey(match));
+      if (!entry || entry.finished) return;
+      entry.finished = true;
+      return result.result === "draw" ? "draw" : "ending";
+    }
+  };
 }
 
 export function placementCue(move) {
@@ -103,7 +135,7 @@ export function digitalSample(name, variation = 0, accents = []) {
 
 export function preloadDigitalSounds() {
   for (let variation = 0; variation < tuning.length; variation++) digitalSample("move", variation);
-  for (const cue of ["capture", "castle", "check", "ending", "setup", "clock"]) digitalSample(cue);
+  for (const cue of ["capture", "castle", "check", "ending", "setup", "clock", "finalImpact", "mate", "promote"]) digitalSample(cue);
   for (const move of [{}, {captured:true}, {special:"castleK"}]) {
     const { name, accents } = boardSound(move, {status:"check"});
     digitalSample(name, 0, accents);
