@@ -2,7 +2,8 @@ import { toolIcon } from "../ui/tool-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
 import { openingFamilies } from "./opening-lines.js";
-import { annotationRoute, bindBoardAnnotations } from "../ui/board-annotations.js";
+import { drawBoardCues } from "../ui/board-cues.js";
+import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -148,120 +149,20 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     return new Map(edges.map(edge => [edge, edge === continuation ? currentColor : remainder[next++ % remainder.length]]));
   }
 
-  function drawTeacher(edges, orientation) {
-    teacher.replaceChildren();
-    const overflow = $(".opening-teacher-overflow");
-    overflow.replaceChildren();
-    overflow.hidden = true;
-    if (!edges.length) return;
-    const ns = "http://www.w3.org/2000/svg";
-    const svg = document.createElementNS(ns, "svg");
-    svg.setAttribute("viewBox", "0 0 8 8");
-    const point = square => {
-      const file = square.charCodeAt(0) - 97;
-      const rank = Number(square[1]);
-      return orientation === "b" ? [7.5 - file, rank - .5] : [file + .5, 8.5 - rank];
-    };
-    const tips = document.createElement("div");
-    tips.className = "opening-teacher-tips";
-    tips.setAttribute("aria-label", "Teacher’s directions");
+  function drawTeacher(edges) {
     const palette = cueColors(edges);
-    const placements = [];
-    edges.forEach(edge => {
-      const color = palette.get(edge);
-      const { from, to } = edge.move;
-      let route = annotationRoute(from, to) ?? [from, to];
-      if (route.length === 3 && current().state.board[route[1]]) {
-        const alternate = annotationRoute(to, from).reverse();
-        if (!current().state.board[alternate[1]]) route = alternate;
-      }
-      const points = route.map(point);
-      const [tx, ty] = points.at(-1);
-      const [lastX, lastY] = points.at(-2);
-      const length = Math.hypot(tx - lastX, ty - lastY);
-      const dx = (tx - lastX) / length, dy = (ty - lastY) / length;
-      const endX = tx - dx * .26, endY = ty - dy * .26;
-      const path = document.createElementNS(ns, "path");
-      path.setAttribute("d", "M" + [...points.slice(0, -1), [endX, endY]].map(pair => pair.join(" ")).join(" L"));
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke-linejoin", "round");
-      path.setAttribute("stroke", color);
-      const head = document.createElementNS(ns, "polygon");
-      head.setAttribute("points", `${tx},${ty} ${endX - dy * .18},${endY + dx * .18} ${endX + dy * .18},${endY - dx * .18}`);
-      head.setAttribute("fill", color);
-      svg.append(path, head);
-      const tip = document.createElement("div");
-      tip.className = "opening-teacher-tip";
-      tip.style.setProperty("--cue", color);
-      const label = document.createElement("strong");
+    const cues = edges.map(edge => {
       const next = tree.lines.get(branchChoice(edge).id);
       const move = edge.move.special?.startsWith("castle") ? `Castle to ${edge.move.to}` :
         `Move the ${edge.piece} to ${edge.move.to}`;
-      label.textContent = edges.length > 1 ? `${move} · ${next.title}` : move;
-      const reason = edge.reason.match(/^.*?(?:[.!?](?=\s|$)|$)/)?.[0] || edge.reason;
-      tip.append(label, document.createTextNode(reason));
-      tips.append(tip);
-      placements.push({ tip, points, tx, ty });
+      return {
+        move: edge.move, color: palette.get(edge),
+        title: edges.length > 1 ? `${move} · ${next.title}` : move,
+        reason: edge.reason.match(/^.*?(?:[.!?](?=\s|$)|$)/)?.[0] || edge.reason
+      };
     });
-    svg.setAttribute("aria-hidden", "true");
-    teacher.append(svg, tips);
-    const { width, height } = teacher.getBoundingClientRect();
-    const placed = [];
-    const segments = placements.flatMap(({ points }) => points.slice(1).map((point, i) =>
-      [points[i], point].map(([x, y]) => [x * width / 8, y * height / 8])));
+    drawBoardCues(teacher, $(".opening-teacher-overflow"), cues, slot, current().state);
 
-    function crossesArrow(rect) {
-      // Reserve room for the stroke, arrowhead and bubble shadow.
-      const padding = Math.max(width, height) * .19 / 8 + 5;
-      const min = [rect.left - padding, rect.top - padding];
-      const max = [rect.left + rect.w + padding, rect.top + rect.h + padding];
-      return segments.some(([start, end]) => {
-        let enter = 0, exit = 1;
-        for (const axis of [0, 1]) {
-          const delta = end[axis] - start[axis];
-          if (!delta) {
-            if (start[axis] < min[axis] || start[axis] > max[axis]) return false;
-            continue;
-          }
-          const a = (min[axis] - start[axis]) / delta;
-          const b = (max[axis] - start[axis]) / delta;
-          enter = Math.max(enter, Math.min(a, b));
-          exit = Math.min(exit, Math.max(a, b));
-        }
-        return enter <= exit;
-      });
-    }
-
-    for (const { tip, tx, ty } of placements) {
-      const w = tip.offsetWidth, h = tip.offsetHeight;
-      const x = tx * width / 8, y = ty * height / 8;
-      const candidates = [];
-      for (const offset of [0, .5, 1, 1.5, 2, 3, 4]) {
-        const shift = offset * width / 8;
-        const gap = Math.max(width, height) * .19 / 8 + 8;
-        for (const sign of [-1, 1]) {
-          candidates.push([x + gap, y - h / 2 + sign * shift], [x - w - gap, y - h / 2 + sign * shift],
-            [x - w / 2 + sign * shift, y - h - gap], [x - w / 2 + sign * shift, y + gap]);
-        }
-      }
-      const distance = ({ left, top }) => Math.hypot(
-        x - Math.max(left, Math.min(x, left + w)),
-        y - Math.max(top, Math.min(y, top + h)));
-      const best = candidates.map(([left, top]) => ({
-        left: Math.max(4, Math.min(left, width - w - 4)),
-        top: Math.max(4, Math.min(top, height - h - 4)), w, h
-      })).sort((a, b) => distance(a) - distance(b)).find(rect =>
-        w + 8 <= width && h + 8 <= height && !crossesArrow(rect) && !placed.some(other =>
-          rect.left < other.left + other.w + 6 && rect.left + w + 6 > other.left &&
-          rect.top < other.top + other.h + 6 && rect.top + h + 6 > other.top));
-      if (best) {
-        Object.assign(tip.style, { left: best.left + "px", top: best.top + "px" });
-        placed.push(best);
-      } else {
-        overflow.hidden = false;
-        overflow.append(tip);
-      }
-    }
   }
 
   function viewPly(target) {
@@ -300,7 +201,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       canDrag: interactive ? square => frame.state.board[square]?.[0] === frame.state.turn : undefined
     });
     if (slot.firstElementChild !== frameNode) slot.replaceChildren(frameNode);
-    drawTeacher(cues, orientation);
+    drawTeacher(cues);
     const players = $(".opening-players");
     if (players.lastElementChild.dataset.player !== orientation) players.append(players.firstElementChild);
     for (const player of panel.querySelectorAll("[data-player]")) {

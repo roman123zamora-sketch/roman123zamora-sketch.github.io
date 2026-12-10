@@ -27,6 +27,30 @@ export function annotationRoute(from, to, isSquare = () => true, waypoints = [])
   return [from, to];
 }
 
+export function arrowShape(points, edge, color) {
+  const width = edge / 5;
+  const tip = points.at(-1);
+  const direction = vector(points.at(-2), tip);
+  const base = shifted(tip, direction, -.3 * edge / Math.max(Math.abs(direction.x), Math.abs(direction.y)));
+  const start = shifted(points[0], vector(points[0], points[1]), .3 * edge);
+  const group = document.createElementNS(NS, "g");
+  const line = document.createElementNS(NS, "polyline");
+  const polygon = document.createElementNS(NS, "polygon");
+  const pointString = ({ x, y }) => `${x},${y}`;
+  line.setAttribute("points", [start, ...points.slice(1, -1), base].map(pointString).join(" "));
+  line.setAttribute("stroke-width", width);
+  const normal = { x: -direction.y, y: direction.x };
+  polygon.setAttribute("points", [tip, shifted(base, normal, width), shifted(base, normal, -width)].map(pointString).join(" "));
+  if (color) {
+    line.setAttribute("stroke", color);
+    line.setAttribute("fill", "none");
+    line.setAttribute("stroke-linejoin", "round");
+    polygon.setAttribute("fill", color);
+  }
+  group.append(line, polygon);
+  return group;
+}
+
 export function bindBoardAnnotations(slot, { onRightClick } = {}) {
   const controller = new AbortController();
   const arrows = new Map();
@@ -58,21 +82,7 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
     }
     if (points.some(point => !point)) return;
     const edge = first.getBoundingClientRect().width;
-    const width = edge / 5;
-    const tip = points.at(-1);
-    const direction = vector(points.at(-2), tip);
-    const base = shifted(tip, direction, -.3 * edge / Math.max(Math.abs(direction.x), Math.abs(direction.y)));
-    const start = shifted(points[0], vector(points[0], points[1]), .3 * edge);
-    const group = document.createElementNS(NS, "g");
-    const line = document.createElementNS(NS, "polyline");
-    const polygon = document.createElementNS(NS, "polygon");
-    const pointString = ({ x, y }) => `${x},${y}`;
-    line.setAttribute("points", [start, ...points.slice(1, -1), base].map(pointString).join(" "));
-    line.setAttribute("stroke-width", width);
-    const normal = { x: -direction.y, y: direction.x };
-    polygon.setAttribute("points", [tip, shifted(base, normal, width), shifted(base, normal, -width)].map(pointString).join(" "));
-    group.append(line, polygon);
-    overlay.append(group);
+    overlay.append(arrowShape(points, edge));
   }
 
   function routeTo(to) {

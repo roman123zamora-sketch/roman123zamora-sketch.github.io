@@ -100,8 +100,9 @@ export default function puzzles(content, { embedded = false } = {}) {
   const listeners = { signal: controller.signal };
   let selected;
   let promotion;
-  let puzzleTools;
+  let puzzleTools = createPositionTools({ puzzleOnly: true });
   let checkingMove = false;
+  const verifiedAlternatives = new WeakMap();
   let generation = 0;
   let disposed = false;
   let generating = false;
@@ -144,7 +145,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     layout.dataset.idle = String(!puzzle);
     const hearts = active?.hearts ?? finished?.hearts ?? 0;
     const position = animationPosition ?? (active ? currentPosition(active) : finished?.position);
-    const hintMove = active?.hint && active.puzzle.steps[active.step].move;
+    const hintMove = !showSolution && active?.hint && active.puzzle.steps[active.step]?.move;
     const focused = slot.contains(document.activeElement) ? document.activeElement.dataset.square : null;
     const theme = getTheme();
     const draggable = canMove() ? new Set(Object.values(active.puzzle.steps[active.step].legal ?? {})
@@ -158,7 +159,9 @@ export default function puzzles(content, { embedded = false } = {}) {
       select: draggable ? select : undefined,
       canDrag: draggable ? square => draggable.has(square) : undefined,
       wrong,
-      marks: hintMove ? new Set(active.hint === 1 ? [hintMove.from] : [hintMove.from, hintMove.to]) : undefined
+      marks: hintMove && active.hint === 1 ? new Set([hintMove.from]) : undefined,
+      bestMove: hintMove && active.hint === 2 && !showSolution ? hintMove : undefined,
+      hintAfter: active?.puzzle.steps[active.step]?.afterMove ?? active?.puzzle.steps[active.step]?.position
     });
     if (nextFrame !== slot.firstElementChild) slot.replaceChildren(nextFrame);
     if (focused) slot.querySelector(`[data-square="${focused}"]`)?.focus({ preventScroll: true });
@@ -429,10 +432,16 @@ export default function puzzles(content, { embedded = false } = {}) {
 
   function animateHeartBreak() {
     clearTimeout(heartTimer);
-    heartBreak.hidden = true;
-    // Restart the short animation even if mistakes are made quickly.
-    void heartBreak.offsetWidth;
     heartBreak.hidden = false;
+    heartBreak.getAnimations().forEach(animation => animation.cancel());
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      heartBreak.animate([
+        { opacity: 1, scale: ".88", offset: 0 },
+        { opacity: 1, scale: "1", offset: .16 },
+        { opacity: 1, scale: "1", offset: .58 },
+        { opacity: 0, scale: "1.08", offset: 1 }
+      ], { duration: 440, easing: "ease-out" });
+    }
     heartTimer = setTimeout(() => { heartBreak.hidden = true; }, 440);
   }
 
@@ -463,13 +472,13 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   function incorrectMove(active, from, reason) {
-    playSound("wrong");
     wrong = from;
     clearTimeout(wrongTimer);
     outcome = "wrong";
     message = reason;
     active.hearts--;
     animateHeartBreak();
+    playSound("wrong");
     if (!active.hearts) {
       pauseAttemptClock(false);
       finished = { puzzle: active.puzzle, hearts: 0, position: currentPosition(active) };
@@ -492,6 +501,12 @@ export default function puzzles(content, { embedded = false } = {}) {
     selected = null;
     let accepted = puzzleChoice(step, move);
     if (!accepted) {
+      const key = move.from + move.to + (move.promotion ?? "");
+      const verified = verifiedAlternatives.get(step) ?? new Set();
+      if (verified.has(key)) {
+        incorrectMove(active, move.from, "Incorrect move.");
+        return;
+      }
       const request = generation;
       checkingMove = true;
       message = "Checking this line…";
@@ -516,6 +531,10 @@ export default function puzzles(content, { embedded = false } = {}) {
         message = "Couldn’t verify that line. No heart lost.";
         render();
         return;
+      }
+      if (proof.status === "wrong") {
+        verified.add(key);
+        verifiedAlternatives.set(step, verified);
       }
       accepted = proof.branch;
     }

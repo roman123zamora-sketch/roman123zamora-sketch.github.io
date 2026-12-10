@@ -177,7 +177,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   const bestMove = createBestMoveControl(reviewControls.querySelector("[data-best-move]"),
     reviewControls.querySelector(".best-move-status"), drawBoard);
   const hint = createBestMoveControl(content.querySelector(".match-hint"),
-    content.querySelector(".match-hint-status"), drawBoard);
+    content.querySelector(".match-hint-status"), drawBoard, { staged: true });
   const reviewAnalysis = content.querySelector(".review-analysis");
   const gradeStatus = content.querySelector(".move-grade-status");
   const resultGrade = resultDialog.querySelector(".result-grade");
@@ -468,6 +468,10 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       grade: !submitted && (!preview.destinations || browsing ||
         (coaching(data) && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
+      hintAfter: review && bestMove.move && review.moves[review.ply]?.from === bestMove.move.from &&
+        review.moves[review.ply]?.to === bestMove.move.to && review.moves[review.ply]?.promotion === bestMove.move.promotion
+        ? review.positions[review.ply + 1] : undefined,
+      marks: !browsing && hint.origin ? new Set([hint.origin]) : undefined,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
       select: active() && !browsing ? select : undefined
     });
@@ -529,7 +533,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
       const grades = await prepareReviewGrades(worker, positions, history, data, loader.progress);
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
-      review = { positions, grades, ply: positions.length - 1 };
+      review = { moves: history, positions, grades, ply: positions.length - 1 };
       drawReview();
       drawBoard();
       drawControls();

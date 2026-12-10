@@ -258,7 +258,13 @@ return function(op, time, id, first, second)
    state.positions=state.analysis.positions
   end
   local status=engine.status(state)
-  return {move=(status=="playing" or status=="check") and modules.BotEngine.reviewHint(engine,state) or nil}
+  local move=(status=="playing" or status=="check") and modules.BotEngine.reviewHint(engine,state) or nil
+  if move then
+   state.history=state.history or {}
+   local after=engine.applyRecorded(state,move)
+   move=after.history[#after.history]
+  end
+  return {move=move}
  end
  if op=="botPreview" then
   local bot=modules.BotRoster[first.botId]

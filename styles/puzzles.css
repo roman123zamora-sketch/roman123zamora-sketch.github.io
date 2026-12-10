@@ -120,12 +120,6 @@
   pointer-events: none;
   z-index: 3;
 }
-.puzzle-heart-break:not([hidden]) { animation: puzzle-heart-break 440ms ease-out both; }
-@keyframes puzzle-heart-break {
-  0% { opacity: 0; scale: .8; }
-  25%, 55% { opacity: 1; scale: 1; }
-  100% { opacity: 0; scale: 1.08; }
-}
 .puzzle-message[data-outcome="wrong"], .puzzle-message[data-outcome="failed"] { color: var(--warning-text); }
 .puzzle-message[data-outcome="correct"], .puzzle-message[data-outcome="solved"] { color: var(--good-text); }
 .square.puzzle-wrong { box-shadow: inset 0 0 0 3px var(--warning-line); }

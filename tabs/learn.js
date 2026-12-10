@@ -16,7 +16,7 @@ export default function learn(content) {
   try { saved = JSON.parse(readSetting(key)); } catch { /* Start with a fresh view. */ }
   saved ??= {};
   const openings = saved.openings ?? {};
-  const expanded = saved.expanded ?? {};
+  const expanded = saved.learnMenuVersion === 1 ? saved.expanded ?? {} : {};
   const movement = saved.movement ?? {};
   const basics = saved.basics ?? {};
   const practice = saved.practice ?? {};
@@ -27,11 +27,11 @@ export default function learn(content) {
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(key, JSON.stringify({ ...saved, openings, expanded, movement, basics, practice, view }));
+  const save = () => writeSetting(key, JSON.stringify({ ...saved, learnMenuVersion: 1, openings, expanded, movement, basics, practice, view }));
 
   function practiceGroup(group) {
     const key = "learn-practice-" + group.id;
-    return `<details class="learn-section puzzle-menu" data-section="${key}" ${expanded[key] ? "open" : ""}>
+    return `<details class="learn-section puzzle-menu" data-section="${key}" ${(expanded[key] ?? group.id === "root") ? "open" : ""}>
       <summary><h2>${group.title}</h2></summary>
       <div class="learn-basics-sections">
       ${(group.groups ?? []).map(practiceGroup).join("")}
@@ -74,7 +74,7 @@ export default function learn(content) {
       <details class="learn-section puzzle-menu learn-basics" data-section="basics" ${expanded.basics !== false ? "open" : ""}>
         <summary><h2>Basics</h2></summary>
         <div class="learn-basics-sections">
-      <details class="learn-section puzzle-menu" data-section="movement" ${expanded.movement !== false ? "open" : ""}>
+      <details class="learn-section puzzle-menu" data-section="movement" ${expanded.movement === true ? "open" : ""}>
         <summary><h2>Piece Movement</h2></summary>
         <ul>${movementLessons.map((piece, index) => {
           const completed = piece.exercises.filter((_, step) => movement.completed?.includes(movementExerciseId(piece, step))).length;
@@ -96,7 +96,7 @@ export default function learn(content) {
         </div>
       </details>
       ${practiceGroup({ id: "root", title: "Practice", groups: learnPractice })}
-      <details class="learn-section puzzle-menu learn-openings" data-section="openings" ${expanded.openings ? "open" : ""}>
+      <details class="learn-section puzzle-menu learn-openings" data-section="openings" ${expanded.openings !== false ? "open" : ""}>
         <summary><h2>Openings</h2></summary>
         <p class="help opening-group-note">Grouped by the side that usually chooses the opening. You can practice either side.</p>
         ${[["w", "White openings"], ["b", "Black defenses"]].map(([side, title]) => `

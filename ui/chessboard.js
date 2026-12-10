@@ -1,3 +1,4 @@
+import { drawBoardCues, moveCue } from "./board-cues.js";
 import { moveBadges } from "../game/winning-odds.js";
 import { createChessPiece, pieceName } from "./chess-pieces.js";
 
@@ -7,6 +8,48 @@ const previewPosition = { a4: "bR", b4: "bN", c1: "wN", d1: "wR" };
 const boardLayouts = new WeakMap();
 const boardOptions = new WeakMap();
 const squareVisuals = new WeakMap();
+const guidanceByBoard = new WeakMap();
+
+function updateGuidance(frame, element, options) {
+  let guidance = guidanceByBoard.get(element);
+  if (!options.bestMove || !options.state?.board) {
+    if (guidance) {
+      guidance.layer.remove();
+      guidance.overflow.remove();
+      guidanceByBoard.delete(element);
+    }
+    return;
+  }
+  if (!guidance) {
+    const layer = document.createElement("div");
+    layer.className = "opening-teacher position-board-cues";
+    const overflow = document.createElement("div");
+    overflow.className = "opening-teacher-overflow";
+    overflow.hidden = true;
+    frame.classList.add("board-frame-with-cues");
+    frame.append(layer, overflow);
+    guidance = { layer, overflow };
+    guidanceByBoard.set(element, guidance);
+  }
+  const cue = moveCue(options.state, options.bestMove, options.hintAfter);
+  guidance.draw = () => {
+    if (!element.isConnected) return;
+    const { layer, overflow } = guidance;
+    Object.assign(layer.style, {
+      left: element.offsetLeft + "px", top: element.offsetTop + "px",
+      width: element.offsetWidth + "px", height: element.offsetHeight + "px"
+    });
+    drawBoardCues(layer, overflow, [cue], element, options.state);
+  };
+  queueMicrotask(() => guidance.draw());
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("resize", () => {
+    for (const frame of document.querySelectorAll(".board-frame-with-cues")) guidanceByBoard.get(frame.firstElementChild)?.draw();
+  });
+}
+
 function startingPosition() {
   const squares = new Map();
   const place = (row, column, type, side) => squares.set(`${row},${column}`, { type, side });
@@ -214,13 +257,14 @@ export function board(theme, sample = false, options = {}) {
     }
   }
   if (sample) return element;
-  if (reuse) return existing;
+  if (reuse) { updateGuidance(existing, element, options); return existing; }
   if (options.select) bindKeyboardMoves(element, size);
 
   const frame = document.createElement("div");
   frame.className = "board-frame";
   frame.append(element);
   boardLayouts.set(frame, layout);
+  updateGuidance(frame, element, options);
   return frame;
 }
 

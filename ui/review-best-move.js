@@ -3,13 +3,15 @@ import { createPositionTools } from "../game/position-tools.js";
 const colors = { w: "White", b: "Black" };
 const pieces = { Q: "queen", R: "rook", B: "bishop", N: "knight" };
 
-export function createBestMoveControl(button, status, redraw) {
+export function createBestMoveControl(button, status, redraw, { staged = false } = {}) {
   let tools;
   let state;
   let variant;
   let recommendation;
   let request = 0;
   let move;
+  let revealed = false;
+  const initialLabel = button.textContent;
 
   function update(position, mode, reviewedBest) {
     if (state === position && variant === mode && recommendation === reviewedBest) return;
@@ -22,6 +24,8 @@ export function createBestMoveControl(button, status, redraw) {
     variant = mode;
     recommendation = reviewedBest;
     move = undefined;
+    revealed = false;
+    button.textContent = initialLabel;
     button.hidden = !position;
     button.disabled = false;
     button.removeAttribute("aria-busy");
@@ -30,6 +34,13 @@ export function createBestMoveControl(button, status, redraw) {
 
   async function show() {
     if (!state || button.disabled) return;
+    if (staged && move) {
+      revealed = true;
+      button.disabled = true;
+      status.textContent = "";
+      redraw();
+      return;
+    }
     const current = ++request;
     button.disabled = true;
     button.setAttribute("aria-busy", "true");
@@ -41,8 +52,9 @@ export function createBestMoveControl(button, status, redraw) {
       move = response.move;
       const side = colors[state.turn];
       status.textContent = move
-        ? `${side}’s best move: ${move.from} → ${move.to}${move.promotion ? `, promote to ${pieces[move.promotion]}` : ""}`
+        ? staged ? "Move the highlighted piece." : `${side}’s best move: ${move.from} → ${move.to}${move.promotion ? `, promote to ${pieces[move.promotion]}` : ""}`
         : `No move is available for ${side} in this position.`;
+      if (staged && move) button.textContent = "Show Destination";
       redraw();
     } catch {
       if (current === request) status.textContent = "Best move unavailable. Try again.";
@@ -57,7 +69,8 @@ export function createBestMoveControl(button, status, redraw) {
   button.addEventListener("click", show);
   return {
     update,
-    get move() { return move; },
+    get move() { return !staged || revealed ? move : undefined; },
+    get origin() { return staged && !revealed ? move?.from : undefined; },
     close() {
       update(undefined, undefined);
       tools?.close();
