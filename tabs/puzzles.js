@@ -1,3 +1,5 @@
+import { glidePiece } from "../ui/piece-glide.js";
+import { starDisplay } from "../ui/training-stars.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
@@ -13,9 +15,7 @@ import { board } from "../ui/chessboard.js";
 
 const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
-const puzzleStar = filled =>
-  `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${filled}"><path d="M8 1.6l1.98 4.1 4.52.64-3.28 3.17.78 4.49L8 11.86 4 14l.78-4.49L1.5 6.34l4.52-.64z"/></svg>`;
-const starDisplay = (filled = 0) => Array.from({ length: 3 }, (_, index) => puzzleStar(index < filled)).join("");
+
 
 export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
@@ -31,7 +31,7 @@ export default function puzzles(content, { embedded = false } = {}) {
           <p class="puzzle-hearts"></p>
           <div class="action-row">
             <button type="button" data-hint>Hint</button>
-            <button type="button" data-solution aria-expanded="false">See solution</button>
+            <button type="button" data-solution>See solution</button>
             <button type="button" data-skip>Skip</button>
           </div>
         </div>
@@ -40,7 +40,6 @@ export default function puzzles(content, { embedded = false } = {}) {
           <button type="button" data-practice>Keep Practicing</button>
           <button type="button" class="primary" data-next-level>Try Next Level</button>
         </div>
-        <ol class="puzzle-solution" hidden></ol>
       </section>
       <aside class="panel puzzle-library-panel">
         <h1>Puzzles</h1>
@@ -82,7 +81,6 @@ export default function puzzles(content, { embedded = false } = {}) {
   const skip = content.querySelector("[data-skip]");
   const hint = content.querySelector("[data-hint]");
   const solution = content.querySelector("[data-solution]");
-  const instructions = content.querySelector(".puzzle-solution");
   const layout = content.querySelector(".puzzle-library-layout");
   const picker = content.querySelector(".puzzle-picker");
   const pickerNotice = picker.querySelector(".picker-notice");
@@ -197,22 +195,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     hint.disabled = !canMove() || active?.hint === 2;
     hint.textContent = active?.hint === 1 ? "Show destination" : "Hint";
     solution.disabled = !puzzle || Boolean(transition || generating);
-    solution.setAttribute("aria-expanded", String(showSolution));
-    instructions.hidden = !showSolution;
-    instructions.replaceChildren();
-    if (showSolution && puzzle) {
-      const names = { K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
-      for (const [index, step] of Object.values(puzzle.steps).entries()) {
-        const start = index ? puzzle.steps[index - 1].position : puzzle.origin;
-        const { from, to, promotion } = step.move;
-        const item = document.createElement("li");
-        item.textContent = `Move your ${names[start.board[from]?.[1]] ?? "piece"} from ${from} to ${to}${promotion ? ` and promote to ${names[promotion]}` : ""}.`;
-        if (step.response && (index < puzzle.steps.length - 1 || puzzle.category === "material")) {
-          item.textContent += ` Reply: ${step.response.from}–${step.response.to}.`;
-        }
-        instructions.append(item);
-      }
-    }
+    solution.textContent = showSolution ? "Playing solution…" : "See solution";
     skip.disabled = !active || Boolean(transition || generating);
   }
 
@@ -630,14 +613,43 @@ export default function puzzles(content, { embedded = false } = {}) {
     render();
   }, listeners);
   solution.addEventListener("click", () => {
-    showSolution = !showSolution;
-    if (showSolution && practice.active && !practice.active.solutionCharged) {
-      practice.active.solutionCharged = true;
-      practice.active.hintsUsed = (practice.active.hintsUsed ?? 0) + 2;
-      message = "Solution shown. Counts as two hints.";
-      if (practice.active.hintsUsed >= 4) message += " This attempt can no longer earn stars.";
+    if (transition || checkingMove || promotion || generating) return;
+    const active = playable();
+    const puzzle = active?.puzzle ?? finished?.puzzle;
+    if (!puzzle) return;
+    if (active && !active.solutionCharged) {
+      active.solutionCharged = true;
+      active.hintsUsed = (active.hintsUsed ?? 0) + 2;
       savePractice(practice);
     }
+    clearTimeout(advanceTimer);
+    advanceTimer = undefined;
+    showSolution = true;
+    selected = null;
+    message = "";
+    outcome = null;
+    animationPosition = puzzle.origin;
+    const moves = puzzle.steps.flatMap(step => [
+      [step.move, step.afterMove ?? step.position],
+      ...(step.response && step.afterMove ? [[step.response, step.position]] : [])
+    ]);
+    let ply = 0;
+    function advance() {
+      if (ply === moves.length) {
+        showSolution = false;
+        transition = undefined;
+        animationPosition = null;
+        render();
+      } else {
+        const [move, position] = moves[ply++];
+        playPositionMove(move, animationPosition, position);
+        animationPosition = position;
+        render();
+        const glide = glidePiece(slot, move);
+        transition = setTimeout(advance, 1000 + (glide?.effect.getTiming().duration ?? 0));
+      }
+    }
+    transition = setTimeout(advance, 1000);
     render();
   }, listeners);
   skip.addEventListener("click", () => {

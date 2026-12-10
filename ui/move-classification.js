@@ -18,7 +18,7 @@ function gradeReport(move, report, previous, prior, book) {
   if (!report) return;
   const priorOdds = prior && !prior.provisional && previous && reviewOdds(prior, context(previous.color));
   const { badge, baseGrade, tags, odds } = assessMove({ ...report, move }, context(move.color), { book, prior: priorOdds });
-  if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags, best: report.best,
+  if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags, best: report.best, played: move, bestEval: report.bestScore, playedEval: report.playedScore,
     odds: { ...odds, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
       unavoidableMate: report.unavoidableMate, missedMate: report.missedMate, provisional: report.provisional } };
 }
@@ -196,5 +196,6 @@ export function describeGrade(name, odds) {
   const { best, played } = odds ?? {};
   if (!best || !played) return name;
   if (odds.missedMate) return `${name} · A checkmate in one was available.`;
-  return `${name} · Estimated score ${Math.round(played.expected * 100)}% (${Math.round(best.expected * 100)}% with the best move). A draw counts as half a point.`;
+  if (odds.exactDraw) return `${name} · Estimated score ${Math.round(played.expected * 100)}% (${Math.round(best.expected * 100)}% with the best move). A draw counts as half a point.`;
+  return `${name} · Estimated win chance ${Math.round(odds.playedWin * 100)}% (${Math.round(odds.bestWin * 100)}% with the best move).`;
 }

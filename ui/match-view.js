@@ -1,3 +1,5 @@
+import { glidePiece } from "./piece-glide.js";
+import { timeIcon } from "./time-control-art.js";
 import { addBoardFlip, bindHistoryWheel } from "./board-controls.js";
 import { bots, botById } from "../game/bot-roster.js";
 import { currentAvatar, playerAvatar } from "./player-avatar.js";
@@ -63,6 +65,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   let targetRequest;
   let dragSource;
   let dragMove;
+  let animatedSubmission;
   let resetting = false;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let queued = false;
@@ -242,9 +245,9 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       action("claimDraw", move);
       drawControls();
     } else {
-      action("move", move);
+      action("move", queuedMove ? { ...move, premove: true } : move);
     }
-    dragMove = dragged || session.submittedMove ? move : undefined;
+    dragMove = dragged ? move : undefined;
     clearSelection();
     drawBoard();
     drawStatus();
@@ -254,7 +257,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const target = currentTargets().find(move => move.to === to);
     dropped = null;
     if (!target) {
-      playSound("wrong");
+      playSound("illegal");
       clearSelection();
       drawBoard();
       status.textContent = "That move is not legal.";
@@ -282,7 +285,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     if (data.state.turn !== data.side) {
       const move = premoveIntent(plannedBoard().board, from, to, data.side);
       if (!move) {
-        playSound("wrong");
+        playSound("illegal");
         return false;
       }
       if (move.needsPromotion) {
@@ -444,8 +447,9 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         preview.board = projected;
       }
     }
-    const move = animateMove ? match()?.state.lastMove : null;
-    const origin = move && slot.querySelector(`[data-square="${move.from}"]`)?.getBoundingClientRect();
+    const optimistic = submitted && !premoveInFlight && !browsing && submitted !== animatedSubmission && !dragMove;
+    const move = optimistic ? submitted : animateMove ? match()?.state.lastMove : null;
+    if (optimistic) animatedSubmission = submitted;
     const focused = document.activeElement?.dataset.square;
     const data = match();
     hint.update(!browsing && !dialog.open && boardAcceptsInput() && hasLiveCoaching(data) && data.state.turn === data.side
@@ -468,17 +472,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       select: active() && !browsing ? select : undefined
     });
     if (nextFrame !== slot.firstElementChild) slot.replaceChildren(nextFrame);
-    if (origin) {
-      const destination = slot.querySelector(`[data-square="${move.to}"]`);
-      const piece = destination?.querySelector(".chess-piece");
-      if (piece && !preview.destinations?.has(move.to) && !reduceMotion.matches) {
-        const bounds = destination.getBoundingClientRect();
-        piece.animate([
-          { translate: `${origin.left - bounds.left}px ${origin.top - bounds.top}px` },
-          { translate: "0 0" }
-        ], { duration: 120, easing: "ease-out" });
-      }
-    }
+    if (move && !preview.destinations?.has(move.to)) glidePiece(slot, move);
     if (focused) slot.querySelector(`[data-square="${focused}"]`)?.focus({ preventScroll: true });
   }
 
@@ -627,6 +621,15 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       const clock = document.createElement("span");
       clock.className = timed ? "clock match-clock" : "clock";
       clock.dataset.side = side;
+      if (timed) {
+        const icon = document.createElement("span");
+        icon.className = "match-clock-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = timeIcon("Rapid");
+        const value = document.createElement("span");
+        value.className = "match-clock-value";
+        clock.append(icon, value);
+      }
       item.classList.toggle("turn", data?.state.turn === side && !result());
       item.append(label, clock);
       const captured = captures[side].sort((first, second) => value(second) - value(first) ||
@@ -675,11 +678,18 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       } else {
         const elapsed = side === data?.state.turn && !result()
           ? Math.max(0, serverNow() - data.turnStarted) : 0;
-        const remaining = Math.max(0, Math.ceil(seconds - elapsed));
+        const remaining = Math.max(0, seconds - elapsed);
+        const base = data?.baseSeconds ?? lobby()?.baseSeconds ?? 180;
+        const urgent = remaining <= (base <= 120 ? 10 : base <= 300 ? 30 : 60);
+        clock.classList.toggle("clock-urgent", urgent);
         if (data?.clocks && side === data.side && !result() &&
             remaining > 0 && remaining <= 10 && data.state.turn === side) warnLowTime(data);
-        const label = Math.floor(remaining / 60) + ":" + String(remaining % 60).padStart(2, "0");
-        if (clock.textContent !== label) clock.textContent = label;
+        const hundredths = Math.floor(remaining * 100);
+        const whole = urgent ? Math.floor(hundredths / 100) : Math.ceil(remaining);
+        const label = Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0") +
+          (urgent ? "." + String(hundredths % 100).padStart(2, "0") : "");
+        const value = clock.querySelector(".match-clock-value") ?? clock;
+        if (value.textContent !== label) value.textContent = label;
       }
     }
   }
@@ -978,7 +988,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       return;
     }
     switch (button.dataset.action) {
-      case "selfPlay": location.hash = "#chess/self?" + new URLSearchParams({ time: preferences.control }); break;
+      case "selfPlay": location.hash = "#chess/self"; break;
       case "backPuzzles":
         resultDialog.close();
         if (!idlePuzzles) { location.hash = "#chess/puzzles"; break; }
@@ -1213,8 +1223,10 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         premoveInFlight = undefined;
         premoveNotice = "Premove played.";
       }
-      animateMove = !newMatch && moveCount === lastMoveCount + 1 && !justDragged && !confirmedPremove && !wasBrowsing;
+      animateMove = !newMatch && moveCount === lastMoveCount + 1 && !justDragged && !(animatedSubmission && lastMove?.color === data?.side &&
+        lastMove.from === animatedSubmission.from && lastMove.to === animatedSubmission.to) && !wasBrowsing;
       dragMove = undefined;
+      animatedSubmission = undefined;
       lastMoveCount = moveCount;
       if (newMatch || data?.revision !== lastRevision) {
         const keepDrag = !newMatch && dragSource && active() &&
@@ -1274,7 +1286,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     }
     if (["undoState", "leave", "result", "reject", "error"].includes(kind)) {
       clearBoardInput();
-      if (kind === "reject" && (session.notice === "Illegal move" || premoves.length)) playSound("wrong");
+      if (kind === "reject" && (session.notice === "Illegal move" || premoves.length)) playSound("illegal");
       clearPremoves();
       premoveNotice = "";
       claiming = false;
@@ -1311,7 +1323,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   });
   reportTimePresence();
   if (coaching(match())) classifier.warm();
-  const clock = setInterval(updateClocks, 250);
+  const clock = setInterval(() => { if (match()?.clocks && !result()) updateClocks(); }, 16);
   drawControls();
   drawBoard();
   drawPlayers();

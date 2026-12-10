@@ -785,6 +785,15 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
      string.sub(mover,2,2)=="Q" and string.sub(state.board[candidate.to],2,2)=="Q" and actual>MATE-1000 then
    strongEvidence={skill="trades",motif="Winning queen exchange"}
   end
+  if not strongEvidence and gain>=300 and not state.board[candidate.to] and
+     material(response,state.turn)>=original-110 then
+   strongEvidence={skill="tactics",motif="Sets up a material win",forcing=true}
+  end
+  if not strongEvidence and state.board[candidate.to] and replyMove.to==candidate.to and
+     followMove.to==candidate.to and material(followPosition,state.turn)>=original+180 and
+     exchange(followPosition,candidate.to,4)>=original+150 then
+   strongEvidence={skill="trades",motif="Wins material after a recapture"}
+  end
   if not strongEvidence and not state.board[candidate.to] and (materialValue[string.sub(mover,2,2)] or 0)>=320 and
      material(response,state.turn)>=original-50 then
    for _,line in ipairs(details.lines) do

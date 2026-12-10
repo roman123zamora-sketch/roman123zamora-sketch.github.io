@@ -62,7 +62,7 @@ for (const live of [true, false]) {
   const report = await call("reviewMove", { state: knightTrap, move: knightMove, classification: true, deep: true, live });
   const assessment = assessMove({ ...report, move: knightMove }, { side: "w" });
   assert.equal(report.materialError.reply.to, "b5");
-  assert.equal(assessment.badge, "Bad");
+  assert.equal(assessment.badge, "Excellent");
 }
 const closerBoard = { ...knightTrap.board, e8: "bR" };
 delete closerBoard.g1;
@@ -139,3 +139,9 @@ assert.deepEqual(await prepareReviewGrades(replayTools, frames, moves, reviewMat
 assert.equal(replaySearches, 1, "Reopening the same review reuses its completed analysis");
 delete globalThis.Worker;
 console.log("Live grades reuse one worker, skip superseded positions, keep recent reports and ignore stale badges.");
+
+const saturated = assessMove({ ...choices, bestScore: cp(850), playedScore: cp(750) }, { side: "w" });
+const balanced = assessMove({ ...choices, bestScore: cp(60), playedScore: cp(-40) }, { side: "w" });
+assert.equal(saturated.baseGrade, "Excellent");
+assert.equal(balanced.baseGrade, "Mistake");
+assert.ok(Math.abs(balanced.odds.winLoss - .14) < .01);

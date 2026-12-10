@@ -5,21 +5,22 @@ const tone = (pitch, level, milliseconds, body = 0, texture = 0) => ({ pitch, le
 const signaturePitch = 988;
 const crestPitch = signaturePitch * 4 / 3;
 const checkPitch = signaturePitch * 1.5;
-const stamp = { edge: .48, echo: .38, tail: .15, delay: 6, tailLength: 19 };
+const stamp = { edge: .32, echo: .30, tail: .15, delay: 6, tailLength: 19 };
 const boardContact = (pitch, level, length, body, texture) =>
   ({ ...tone(pitch, level, length, body, texture), stamp });
-const tap = boardContact(745, .38, 43, .15, .78);
+const tap = boardContact(745, .39, 45, .16, .60);
 const clockTick = tone(1940, .12, 17, 0, .22);
 const events = {
   move: [[0, tap]],
   finalImpact: [[0, boardContact(638, .42, 47, .20, .85)]],
-  capture: [[0, boardContact(562, .397, 49, .23, 1.08)]],
+  capture: [[0, boardContact(562, .41, 50, .23, .83)]],
   check: [[0, tone(checkPitch, .215, 32)]],
   castle: [[0, tap], [.063, { ...tap, level: .285 }]],
   promote: [[0, tone(signaturePitch, .16, 42, .075)], [.047, tone(checkPitch, .145, 51, .04)]],
   mate: [[0, tone(crestPitch, .20, 43, .045)], [.053, tone(signaturePitch, .175, 57)]],
   clock: [[0, clockTick], [.041, clockTick], [.082, clockTick]],
   lift: [[0, tone(680, .083, 31)]],
+  illegal: [[0, tone(608, .15, 28, .08)], [.029, tone(438, .11, 37)]],
   wrong: [[0, tone(449, .12, 43, .08)]],
   button: [[0, tone(875, .10, 29, .06)]],
   "toggle-on": [[0, tone(1040, .105, 31)]],

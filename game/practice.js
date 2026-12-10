@@ -164,10 +164,11 @@ export function reviewGame(match, result, retry = false, reviewId) {
           const first = quick && assessMove({ ...quick, move }, context);
           const book = openingBook.get(state.openingKey)?.includes(move.from + move.to + (move.promotion ?? ""));
           const strongest = quick && first.odds.played && first.odds.loss <= .035 && !book &&
-            (state.board[move.from]?.endsWith("N") || quick.playedScore?.kind === "mate" || quick.playedScore?.kind === "draw" ||
+            (quick.strongEvidence || quick.playedScore?.kind === "cp" && Object.keys(state.board).length <= 12 ||
+             state.board[move.from]?.endsWith("N") || quick.playedScore?.kind === "mate" || quick.playedScore?.kind === "draw" ||
              first.odds.second && first.odds.played.expected - first.odds.second.expected >= .07);
           const deepen = quick && !quick.avoidableMate && !quick.missedMate && !quick.forced &&
-            (strongest && quick.depth != null || first.odds.loss >= .075 || quick.materialError || quick.skill || quick.uncertain || quick.brilliant ||
+            (strongest && quick.depth != null || first.odds.expectedLoss >= .075 || quick.materialError || quick.skill || quick.uncertain || quick.brilliant ||
               (state.board[move.to] && Object.values(state.board).length <= 12));
           const report = deepen ? await analyzeReviewMove(tools, payload) : quick;
           if (!current()) return;
@@ -184,9 +185,9 @@ export function reviewGame(match, result, retry = false, reviewId) {
                 !(report.bestScore?.kind === "mate" && report.bestScore.side !== game.side)) ||
               (report.playedScore?.kind === "draw" && report.bestScore?.kind === "mate" && report.bestScore.side === game.side));
             if (exact || (deepen && assessment.verified && report.depth >= 2 &&
-                (assessment.odds.loss >= .10 || report.materialError || decisive))) {
+                (assessment.odds.expectedLoss >= .10 || report.materialError || decisive))) {
               let prior;
-              if (ply > 0 && assessment.odds.loss >= .10 && !exact) {
+              if (ply > 0 && assessment.odds.expectedLoss >= .10 && !exact) {
                 const previous = moves[ply - 1];
                 const before = await analyzeReviewMove(tools, { state: frames[ply - 1], move: intent(previous) });
                 if (before && !before.provisional) prior = reviewOdds(before, { side: previous.color });

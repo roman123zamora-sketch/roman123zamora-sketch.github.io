@@ -922,7 +922,22 @@ function Puzzle.lessonEndgameProof(engine,state,solver,goal,depth)
  return prove(state,depth)
 end
 
-function Puzzle.lessonMateReply(engine,state,moves,attacking)
+function Puzzle.lessonMateReply(engine,state,moves,attacking,bounded)
+ if bounded then
+  local ok,line=pcall(mateProof,engine,state,moves,attacking==true,limit(os.clock()+.35,40000),false)
+  return ok and line or nil
+ end
  return mateProof(engine,state,moves,attacking==true,function() end,false)
+end
+
+function Puzzle.lessonMaterialLine(engine,bot,state,move,gain,maxMoves)
+ local target=balance(state,state.turn)+gain
+ local stop=limit(os.clock()+.35,40000)
+ local ok,value,tail=pcall(defense,engine,state,move,state.turn,stop,target,true)
+ if not ok or value<target or value==math.huge or math.ceil((#tail+1)/2)>maxMoves then return nil end
+ local child=engine.apply(state,move,false)
+ local estimate=bot.analyze(engine,child,false)
+ if estimate and estimate.kind=="mate" then return nil end
+ return prepend(move,tail)
 end
 return Puzzle

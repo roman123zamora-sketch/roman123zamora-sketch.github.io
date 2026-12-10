@@ -1,7 +1,8 @@
+import { starDisplay, efficiencyStars } from "../ui/training-stars.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bindBoardDrag } from "../game/board-drag.js";
-import { movementLessons, movementTargets } from "../game/piece-movement.js";
-import { playPositionMove } from "../game/session.js";
+import { movementLessons, movementTargets, shortestAppleRoute } from "../game/piece-movement.js";
+import { playPositionMove, playSound } from "../game/session.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { getTheme } from "../ui/board-themes.js";
 import { createChessPiece, showPromotionChoices } from "../ui/chess-pieces.js";
@@ -18,14 +19,14 @@ export function openMovement(panel, progress, save, home) {
         <p data-description></p>
       </header>
       <section class="learn-position board-stage" aria-label="Movement exercise board">
-        <p class="learn-turn" data-remaining></p>
+        <div class="puzzle-caption"><p class="learn-turn" data-remaining></p><span class="puzzle-stars" data-stars role="img"></span></div>
         <div class="board-slot"></div>
       </section>
       <section class="learn-practice panel" aria-label="Piece exercises">
         <div class="movement-exercise">
           <h2 data-exercise></h2>
           <p data-instruction></p>
-          <p class="learn-feedback" role="status"></p>
+          <p class="learn-feedback" role="status"></p><button type="button" data-retry hidden>Try again</button>
 
         </div>
         <div class="movement-list"></div>
@@ -46,7 +47,8 @@ export function openMovement(panel, progress, save, home) {
   const buttons = [];
   const completed = new Set(progress.completed ?? []);
   let piece = 0, index = 0, square, type, color, apples, selected, promotion;
-  let exercise;
+  let exercise, movesPlayed, target;
+  const scores = progress.scores ??= {};
   let destroyed = false;
 
   let advanceTimer;
@@ -87,6 +89,10 @@ export function openMovement(panel, progress, save, home) {
     });
     if (frame !== slot.firstElementChild) slot.replaceChildren(frame);
     const remaining = `${apples.length} ${apples.length === 1 ? "apple" : "apples"} to collect`;
+    const best = scores[id(piece, index)] ?? 0;
+    const stars = $("[data-stars]");
+    stars.innerHTML = starDisplay(best);
+    stars.setAttribute("aria-label", `Personal best: ${best} of 3 stars`);
     $("[data-remaining]").textContent = apples.length ? remaining : "All apples collected";
   }
 
@@ -101,6 +107,9 @@ export function openMovement(panel, progress, save, home) {
     exercise = lesson.exercises[index];
     color = exercise.color ?? "w";
     const saved = restore && progress.board;
+    target = shortestAppleRoute(exercise.start, lesson.type, color, exercise.apples);
+    movesPlayed = saved?.movesPlayed ?? 0;
+    $("[data-retry]").hidden = true;
     square = saved?.square ?? exercise.start;
     type = saved?.type ?? lesson.type;
     apples = saved?.apples ?? [...exercise.apples];
@@ -119,7 +128,7 @@ export function openMovement(panel, progress, save, home) {
     progress.piece = piece;
     progress.exercise = index;
     progress.completed = [...completed];
-    progress.board = { square, type, apples };
+    progress.board = { square, type, apples, movesPlayed };
     for (const [p, button] of buttons.entries()) {
       const lesson = movementLessons[p];
       const total = lesson.exercises.length;
@@ -135,12 +144,25 @@ export function openMovement(panel, progress, save, home) {
 
   function apply(move, promoted) {
     const before = slot.contains(document.activeElement);
+    movesPlayed++;
     square = move.to;
     if (promoted) type = promoted;
     if (move.capture) apples = apples.filter(apple => apple !== move.capture);
     selected = false;
     if (!apples.length) {
-      completed.add(id(piece, index));
+      const stars = efficiencyStars(movesPlayed, target);
+      if (!stars) {
+        status.textContent = "0 stars. Try a shorter route.";
+        status.dataset.outcome = "wrong";
+        $("[data-retry]").hidden = false;
+        delete progress.board;
+        save();
+        draw();
+        return;
+      }
+      const key = id(piece, index);
+      scores[key] = Math.max(scores[key] ?? 0, stars);
+      completed.add(key);
       status.textContent = "Exercise complete!";
       status.dataset.outcome = "correct";
       playPositionMove({ captured: move.capture, promotion: promoted }, undefined, undefined, "solved");
@@ -166,6 +188,7 @@ export function openMovement(panel, progress, save, home) {
     if (!playable() || from !== square || from === to) return false;
     const move = targets().find(option => option.to === to);
     if (!move) {
+      playSound("illegal");
       status.textContent = "That piece can’t move there. Try a highlighted square.";
       status.dataset.outcome = "wrong";
       return false;
@@ -201,6 +224,7 @@ export function openMovement(panel, progress, save, home) {
     }
   };
   $("[data-course]").onclick = home;
+  $("[data-retry]").onclick = () => start(piece, index);
   if (progress.version !== 2 && movementLessons[progress.piece]?.type === "P") {
     const translated = [0, 0, 0, 1, 1, 2, 3][progress.exercise] ?? 0;
     if (![0, 3, 5, 6].includes(progress.exercise)) delete progress.board;

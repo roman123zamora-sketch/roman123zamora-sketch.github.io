@@ -65,7 +65,7 @@
   rotate: 45deg;
   transition: rotate 140ms ease;
 }
-.puzzle-menu[open] summary::after { rotate: 225deg; }
+.puzzle-menu[open] > summary::after { rotate: 225deg; }
 @media (hover: hover) { .puzzle-menu > summary:hover { background: var(--button-hover); } }
 .puzzle-menu > summary:focus-visible { outline-offset: -2px; }
 .puzzle-levels { display: grid; gap: .35rem; padding: 0 .45rem .45rem; font-size: .85rem; color: var(--muted); }

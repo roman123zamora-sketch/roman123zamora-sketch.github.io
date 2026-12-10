@@ -1,8 +1,9 @@
+import { glidePiece } from "../ui/piece-glide.js";
 import { toolIcon } from "../ui/tool-art.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { parsePgn } from "../game/game-notation.js";
 import { bindBoardDrag } from "../game/board-drag.js";
-import { action, playHistoryStepSound, playManualStepSound, session, subscribe } from "../game/session.js";
+import { action, playHistoryStepSound, playManualStepSound, playSound, session, subscribe } from "../game/session.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -26,13 +27,22 @@ const customFeatures = [
   ["undo", "Request to undo"], ["reset", "Request to reset the game"],
   ["hide", "Request to hide the evaluation bar"], ["hideGrades", "Request to hide move classifications"]
 ];
-let customDraft;
+const workspaces = new Map();
+const workspaceKey = () => session.account?.id ?? "guest";
+export const selfGameActive = () => Boolean(workspaces.get(workspaceKey())?.selfGame);
 
-export default function tools(content, { self = false, control = "3 | 0" } = {}) {
-  if (!self && location.hash === "#tools/custom") {
+export default function tools(content, { self = false } = {}) {
+  const activeCustom = session.invite?.setup || (session.match?.setup && !session.result);
+  if (!self && (location.hash === "#tools/custom" || activeCustom)) {
+    if (location.hash !== "#tools/custom") history.replaceState(history.state, "", "#tools/custom");
     return renderMatch(content, { title: "Custom Game", custom: true });
   }
-  let mode = self ? "self" : "analysis";
+  const key = workspaceKey();
+  if (!workspaces.has(key)) workspaces.set(key, {});
+  const saved = workspaces.get(key);
+  const initialMode = self ? "self" : saved.mode ?? "analysis";
+  let mode;
+  let selfGame = saved.selfGame;
   const title = self ? "Play Yourself" : "Tools";
   content.innerHTML = `
     <div class="board-layout match chess-workbench">
@@ -93,16 +103,15 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
   const annotations = bindBoardAnnotations(slot);
   const evaluation = createEvaluationBar($(".bot-eval"));
   const bestMove = createBestMoveControl($("[data-best]"), $("[data-best-status]"), draw);
-  const [minutes, increment] = control.split("|").map(Number);
-  const clock = { w: minutes * 60000, b: minutes * 60000 };
-  let clockStart, clockSide, flagged;
+
   let initial, editor, selected, promotion, grade, dragPiece, paletteSelection;
-  let importedResult;
-  const layouts = { custom: customDraft?.board };
+  let importedResult = saved.importedResult;
+  const customDraft = saved.customDraft;
+  const layouts = saved.layouts ?? { custom: customDraft?.board };
   let creatingInvite = false;
   const playerName = session.account?.username || session.profile?.name || "Guest";
   let frames = [], ply = 0, busy = false, generation = 0;
-  const separate = {};
+  const separate = saved.separate ?? {};
   const classifier = createMoveClassification((result, odds) => {
     grade = result;
     gradeLabel.textContent = describeGrade(result.name, odds);
@@ -120,6 +129,7 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     const output = document.createElement("output");
     output.className = "clock";
     output.dataset.side = side;
+    output.hidden = true;
     const captures = document.createElement("span");
     captures.className = "captures";
     row.dataset.player = side;
@@ -127,27 +137,9 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     $(".players").append(row);
   }
 
-  function updateClock() {
-    const now = performance.now();
-    for (const side of ["w", "b"]) {
-      const remaining = self ? Math.max(0, clock[side] - (clockSide === side ? now - clockStart : 0)) : null;
-      const output = $(`.clock[data-side="${side}"]`);
-      if (remaining === null) { output.hidden = true; continue; }
-      const seconds = Math.ceil(remaining / 1000);
-      output.textContent = Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
-      if (remaining === 0 && clockSide === side && !flagged) {
-        flagged = side;
-        clockSide = undefined;
-        clock[side] = 0;
-        status.textContent = sideName(side) + " ran out of time.";
-        draw();
-      }
-    }
-  }
-
   const request = input => worker.run("courseLesson", { opening: true, workbench: true, ...input });
   const editing = () => mode === "editor" || mode === "custom";
-  const playable = () => ["analysis", "self"].includes(mode) && !busy && !flagged &&
+  const playable = () => ["analysis", "self"].includes(mode) && !busy &&
     ply === frames.length - 1 && Boolean(Object.values(frames[ply]?.legal ?? {}).length);
   const moves = () => frames.slice(1).map((frame, index) => ({
     ...frame.move, captured: frame.move.captured ?? frames[index].state.board[frame.move.to] ??
@@ -180,7 +172,7 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
       const row = $(`[data-player="${side}"]`);
       const name = self ? playerName + " · " + sideName(side) : sideName(side);
       if (row.querySelector("[data-name]").textContent !== name) row.querySelector("[data-name]").textContent = name;
-      row.classList.toggle("turn", state?.turn === side && !flagged && !editing());
+      row.classList.toggle("turn", state?.turn === side && !editing());
       const strip = row.querySelector(".captures");
       strip.replaceChildren(...captured[side].sort((a, b) => captureValues[b[1]] - captureValues[a[1]])
         .map(piece => createChessPiece(piece[1], sideName(piece[0]).toLowerCase())));
@@ -196,7 +188,6 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     for (const button of content.querySelectorAll("[data-step]")) {
       button.disabled = busy || (button.dataset.step === "-1" ? ply === 0 : ply >= history.length);
     }
-    updateClock();
   }
 
   function classify(sound) {
@@ -218,11 +209,9 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     draw();
   }
 
-  async function apply(move) {
+  async function apply(move, dragged = false) {
     if (!playable()) return;
     const current = ++generation;
-    const playedBy = frames[ply].state.turn;
-    const started = performance.now();
     busy = true;
     selected = undefined;
     draw();
@@ -230,17 +219,15 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
       const next = { from: move.from, to: move.to, promotion: move.promotion };
       const result = await worker.run("workbenchMove", { state: frames[ply].state, move: next });
       if (!result) throw new Error("Illegal move.");
-      if (generation !== current || flagged) return;
+      if (generation !== current) return;
       frames = [...frames, result];
       ply = frames.length - 1;
-      if (self) {
-        clock[playedBy] += increment * 1000 - (clockSide === playedBy ? started - clockStart : 0);
-        clockSide = Object.values(frames[ply].legal).length ? frames[ply].state.turn : undefined;
-        clockStart = performance.now();
-      }
+      if (self) saved.selfGame = selfGame = Object.values(result.legal).length ? { frames, ply } : undefined;
       status.textContent = frames[ply].state.status === "checkmate" ? "Checkmate." :
         ["draw", "stalemate"].includes(frames[ply].state.status) ? "Draw." : "";
       playManualStepSound(move, false);
+      draw();
+      if (!dragged) glidePiece(slot, result.move);
       classify(true);
     } catch {
       if (generation === current) status.textContent = "That move could not be played. Try again.";
@@ -249,7 +236,8 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     }
   }
 
-  function drop(from, to) {
+  let promotionDragged = false;
+  function drop(from, to, dragged = false) {
     if (from === to) return false;
     if (editing() && editor?.[from]) {
       editor[to] = editor[from];
@@ -260,17 +248,18 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     }
     if (!playable()) return false;
     const candidates = Object.values(frames[ply].legal).filter(move => move.from === from && move.to === to);
-    if (!candidates.length) return false;
+    if (!candidates.length) { playSound("illegal"); return false; }
     if (candidates.some(move => move.promotion)) {
       promotion = candidates;
+      promotionDragged = dragged;
       showPromotionChoices(dialog, frames[ply].state.turn);
-    } else void apply(candidates[0]);
+    } else void apply(candidates[0], dragged);
     return true;
   }
   dialog.onclose = () => {
     const move = promotion?.find(option => option.promotion === dialog.returnValue);
     promotion = undefined;
-    if (move) void apply(move);
+    if (move) void apply(move, promotionDragged);
   };
 
   function select(square) {
@@ -286,7 +275,7 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
   }
   const drag = bindBoardDrag(slot, {
     begin: square => editing() ? Boolean(editor?.[square]) : playable() && frames[ply].state.board[square]?.[0] === frames[ply].state.turn,
-    drop, end() {}
+    drop: (from, to) => drop(from, to, true), end() {}
   });
   bindHistoryWheel(slot, direction => !editing() && !busy && (direction < 0 ? ply > 0 : ply < frames.length - 1),
     direction => {
@@ -365,9 +354,9 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     generation++;
     if (dialog.open) dialog.close();
     if (editing()) layouts[mode] = editor;
-    else if (!self) separate[mode] = { frames, ply };
+    else if (!self && mode) separate[mode] = { frames, ply };
     mode = next;
-    ({ frames = next === "import" || !initial ? [] : [initial], ply = 0 } = self ? {} : separate[next] ?? {});
+    ({ frames = next === "import" || !initial ? [] : [initial], ply = 0 } = self ? selfGame ?? {} : separate[next] ?? {});
     if (editing()) editor = layouts[mode] ?? (initial ? { ...initial.state.board } : undefined);
     busy = false;
     selected = paletteSelection = undefined;
@@ -378,16 +367,11 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
     $("[data-custom]").hidden = mode !== "custom";
     $("[data-history]").hidden = editing();
     $("[data-import]").hidden = mode !== "import";
-    if (self) {
-      clock.w = clock.b = minutes * 60000;
-      flagged = undefined;
-      clockSide = initial ? "w" : undefined;
-      clockStart = performance.now();
-    }
     classify(false);
     draw();
   }
 
+  $("[data-import] textarea").value = saved.pgn ?? "";
   $("[data-import]").onsubmit = async event => {
     event.preventDefault();
     const current = ++generation;
@@ -453,28 +437,34 @@ export default function tools(content, { self = false, control = "3 | 0" } = {})
   };
   if (self) {
     $("[data-reset]").onclick = () => {
+      saved.selfGame = selfGame = undefined;
       switchMode("self");
+      saved.selfGame = selfGame = { frames, ply };
     };
-    $("[data-leave]").onclick = () => { location.hash = "#chess"; };
+    $("[data-leave]").onclick = () => { saved.selfGame = selfGame = undefined; location.hash = "#chess"; };
   }
-  const interval = self ? setInterval(updateClock, 100) : null;
-  switchMode(mode);
+  switchMode(initialMode);
+  if (self) saved.selfGame = selfGame ??= { frames, ply };
   request({}).then(result => {
     if (events.signal.aborted) return;
     initial = Object.values(result.frames)[0];
-    if (self) { clockSide = "w"; clockStart = performance.now(); }
     if (editing()) editor ??= { ...initial.state.board };
     else if (mode !== "import" && !frames.length) frames = [initial];
+    if (self && selfGame) saved.selfGame = selfGame = { frames, ply };
     draw();
   }).catch(() => { if (!events.signal.aborted) status.textContent = "The chess engine could not load."; });
 
   return () => {
     generation++;
-    if (!self) customDraft = { board: mode === "custom" ? editor : layouts.custom,
-      turn: inviteForm.elements.turn.value, hostSide: inviteForm.elements.hostSide.value, features: readFeatures() };
+    if (!self) {
+      if (editing()) layouts[mode] = editor;
+      else separate[mode] = { frames, ply };
+      Object.assign(saved, { mode, layouts, separate, importedResult, pgn: $("[data-import] textarea").value });
+      saved.customDraft = { board: layouts.custom, turn: inviteForm.elements.turn.value,
+        hostSide: inviteForm.elements.hostSide.value, features: readFeatures() };
+    }
     events.abort();
     unsubscribe();
-    clearInterval(interval);
     clearDrag();
     drag.destroy();
     annotations.destroy();

@@ -7,6 +7,7 @@ import { movementTargets } from "../game/piece-movement.js";
 const runtime = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
 const run = (op, input) => runtime(op, 0, 0, input);
 for (const level of basicLevels) for (const lesson of level.lessons) for (const exercise of lesson.exercises) {
+  assert.equal(exercise.question, undefined, exercise.instruction);
   if (exercise.placement) {
     const { board, targets } = exercise.placement;
     for (const { from, to } of exercise.solution) {
@@ -21,12 +22,12 @@ for (const level of basicLevels) for (const lesson of level.lessons) for (const 
     assert(!Object.values(frame.legal).some(move => move.from === "e1" && move.to === exercise.deny), exercise.instruction);
     continue;
   }
-  if (exercise.question) {
-    if (lesson.id === "stalemate") assert.equal(frame.state.status, exercise.question.answer.toLowerCase());
-    else assert(!Object.values(frame.legal).some(move => move.special === "enpassant"));
+  if (exercise.deniedMove) {
+    const { from, to } = exercise.deniedMove;
+    assert(!Object.values(frame.legal).some(move => move.from === from && move.to === to));
     continue;
   }
-  if (exercise.mate) {
+  if (exercise.mate > 1) {
     for (const candidate of Object.values(frame.legal)) {
       const short = await run("basicLessonMove", { state: frame.state, move: candidate, mate: exercise.mate - 1 });
       assert.equal(short?.forcesMate, false, "Advertised mate should be shortest: " + exercise.instruction);

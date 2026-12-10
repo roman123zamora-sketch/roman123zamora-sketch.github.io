@@ -1,3 +1,6 @@
+import { glidePiece } from "../ui/piece-glide.js";
+import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
+import { openingFamilies } from "./opening-lines.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
@@ -19,32 +22,30 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       <header class="learn-context panel">
         <button type="button" data-course>← Course</button>
         <h1 tabindex="-1"></h1>
-        <label>Play as <select data-side><option value="w">Play White</option>
-          <option value="b">Play Black</option><option value="both">Play both sides</option></select></label>
-        <p class="learn-task"></p>
+        <div class="opening-sidebar"></div>
       </header>
       <section class="learn-position board-stage" aria-label="Opening board">
-        <p class="learn-turn"></p><div class="board-slot" aria-busy="true"></div>
-        <details class="opening-notation" hidden><summary>Move notation</summary>
-          <ol class="inset move-list opening-moves" aria-label="Opening move history"></ol>
-        </details>
-      </section>
-      <section class="learn-practice panel" aria-label="Opening controls">
-        <div class="opening-explanation"><h2>Why that move?</h2><p class="learn-feedback" role="status">Loading opening…</p></div>
-        <div class="opening-choices" hidden><h2>Other moves here</h2><p class="help opening-comparison"></p></div>
-        <p class="help opening-cue-note" hidden></p>
-        <div class="action-row opening-continue">
-          <button class="primary" type="button" data-reply hidden></button>
-          <button type="button" data-return hidden>Return to lesson</button>
-          <button type="button" data-explore hidden>Explore position</button>
+        <p class="learn-turn" aria-live="polite"></p>
+        <div class="opening-board-wrap board-and-eval">
+          <div class="board-slot" aria-busy="true"></div>
+          <div class="opening-teacher"></div>
         </div>
+        <p class="learn-feedback" role="status">Loading opening…</p>
         <div class="action-row learn-next">
           <button type="button" data-back>Back</button>
           <button type="button" data-replay>Replay</button>
-          <button type="button" data-hint>Show hint</button>
+          <button type="button" data-decision hidden>Back to decision</button>
+          <button type="button" data-return hidden>Return to lesson</button>
+          <button type="button" data-explore hidden>Explore position</button>
         </div>
-        <label class="opening-branch" hidden>Try another move <select data-branch></select></label>
-        <button type="button" data-decision hidden>Go back to the key move</button>
+      </section>
+      <section class="match-info panel" aria-label="Players and move history">
+        <ul class="players opening-players" aria-label="Players">
+          <li data-player="b"><span class="player-name"></span><span class="help">Black</span></li>
+          <li data-player="w"><span class="player-name"></span><span class="help">White</span></li>
+        </ul>
+        <h2>Move history</h2>
+        <ol class="inset move-list opening-moves" aria-label="Opening move history"></ol>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece"><form method="dialog"><div class="action-row">
@@ -56,15 +57,39 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   const annotations = bindBoardAnnotations(slot);
   const boardSide = addBoardFlip(slot, render);
   const feedback = $(".learn-feedback");
-  const modeControl = $("[data-side]");
+  const teacher = $(".opening-teacher");
+  const sidebar = $(".opening-sidebar");
+  for (const family of openingFamilies) {
+    const group = document.createElement("details");
+    group.className = "puzzle-menu";
+    group.open = family.id === lesson.family;
+    group.dataset.family = family.id;
+    const heading = document.createElement("summary");
+    heading.textContent = family.title;
+    group.append(heading);
+    for (const line of family.lines) {
+      const button = document.createElement("button");
+      button.className = "learn-row";
+      button.textContent = line.title;
+      button.dataset.line = line.id;
+      button.onclick = () => {
+        if (!tree || busy || promotion.open) return;
+        active = line.id;
+        group.open = true;
+        reset(selectedLine().jump ?? 0);
+      };
+      group.append(button);
+    }
+    sidebar.append(group);
+  }
   const promotion = $("dialog");
   const tools = createPositionTools();
   let disposed = false;
-  let tree, frames, selected, pending, promotionMoves, notice = "", hint = 0;
+  let tree, frames, selected, pending, promotionMoves, notice = "";
   let busy = true;
   let active = lesson.id;
   const stored = start === undefined ? progress[lesson.id] : null;
-  let side = progress[lesson.id]?.side ?? "both";
+  const side = progress[lesson.id]?.side === "b" ? "b" : "w";
   let trail = [];
   let floor = 0;
   let viewedPly;
@@ -89,10 +114,77 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   }
 
   const root = () => tree.positions.get(current()?.key);
-  function lineEdge() {
-    const node = root();
-    for (const edge of node?.edges.values() ?? []) {
-      if (edge.choices.some(choice => choice.id === active)) return edge;
+  const familyEdges = () => [...(root()?.edges.values() ?? [])]
+    .filter(edge => edge.choices.some(choice => tree.lines.get(choice.id).family === selectedLine().family));
+  const lineEdge = () => familyEdges().find(edge => edge.choices.some(choice => choice.id === active));
+
+  function drawTeacher(edges, orientation) {
+    teacher.replaceChildren();
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 8 8");
+    const point = square => {
+      const file = square.charCodeAt(0) - 97;
+      const rank = Number(square[1]);
+      return orientation === "b" ? [7.5 - file, rank - .5] : [file + .5, 8.5 - rank];
+    };
+    const tips = document.createElement("div");
+    tips.className = "opening-teacher-tips";
+    tips.setAttribute("aria-label", "Teacher’s directions");
+    const colors = ["#176455", "#54408c", "#8c451a", "#234e88", "#8c3359"];
+    const placements = [];
+    edges.forEach((edge, index) => {
+      const color = colors[index % colors.length];
+      const [x, y] = point(edge.move.from);
+      const [tx, ty] = point(edge.move.to);
+      const length = Math.hypot(tx - x, ty - y);
+      const dx = (tx - x) / length, dy = (ty - y) / length;
+      const endX = tx - dx * .26, endY = ty - dy * .26;
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute("d", `M${x} ${y} L${endX} ${endY}`);
+      path.setAttribute("stroke", color);
+      const head = document.createElementNS(ns, "polygon");
+      head.setAttribute("points", `${tx},${ty} ${endX - dy * .18},${endY + dx * .18} ${endX + dy * .18},${endY - dx * .18}`);
+      head.setAttribute("fill", color);
+      svg.append(path, head);
+      const tip = document.createElement("div");
+      tip.className = "opening-teacher-tip";
+      tip.style.setProperty("--cue", color);
+      const label = document.createElement("strong");
+      const next = tree.lines.get(branchChoice(edge).id);
+      const move = edge.move.special?.startsWith("castle") ? `Castle to ${edge.move.to}` :
+        `Move the ${edge.piece} to ${edge.move.to}`;
+      label.textContent = edges.length > 1 ? `${move} · ${next.title}` : move;
+      const reason = edge.reason.match(/^.*?(?:[.!?](?=\s|$)|$)/)?.[0] || edge.reason;
+      tip.append(label, document.createTextNode(reason));
+      tips.append(tip);
+      placements.push({ tip, x, y, tx, ty, dx, dy });
+    });
+    svg.setAttribute("aria-hidden", "true");
+    teacher.append(svg, tips);
+    const { width, height } = teacher.getBoundingClientRect();
+    const placed = [];
+    for (const { tip, tx, ty, dx, dy } of placements) {
+      const w = tip.offsetWidth, h = tip.offsetHeight;
+      const x = tx * width / 8, y = ty * height / 8;
+      const candidates = [[x + 14, y - h / 2], [x - w - 14, y - h / 2],
+        [x - w / 2, y - h - 18], [x - w / 2, y + 18],
+        [x + dx * 30 - w / 2, y + dy * 30 - h / 2], [4, 4], [width - w - 4, 4],
+        [4, height - h - 4], [width - w - 4, height - h - 4]];
+      const visible = candidates.map(([left, top]) => [Math.max(4, Math.min(left, width - w - 4)), Math.max(4, Math.min(top, height - h - 4))]);
+      const score = ([left, top]) => placed.reduce((total, b) => total +
+        Math.max(0, Math.min(left + w + 4, b.left + b.w) - Math.max(left - 4, b.left)) *
+        Math.max(0, Math.min(top + h + 4, b.top + b.h) - Math.max(top - 4, b.top)), 0) +
+        placements.reduce((total, target) => {
+          const covers = (file, rank) => {
+            const px = file * width / 8, py = rank * height / 8;
+            return px >= left - 6 && px <= left + w + 6 && py >= top - 6 && py <= top + h + 6;
+          };
+          return total + w * h * (Number(covers(target.tx, target.ty)) + Number(covers(target.x, target.y)));
+        }, 0);
+      const [left, top] = visible.reduce((best, point) => score(point) < score(best) ? point : best);
+      Object.assign(tip.style, { left: left + "px", top: top + "px" });
+      placed.push({ left, top, w, h });
     }
   }
 
@@ -114,129 +206,92 @@ export function openOpening(panel, lesson, progress, save, home, start) {
 
   function render() {
     $("h1").textContent = tree ? selectedLine().title : lesson.title;
-    modeControl.value = side;
-    for (const selector of ["[data-back]", "[data-replay]", "[data-hint]"]) $(selector).disabled = busy;
+    for (const selector of ["[data-back]", "[data-replay]"]) $(selector).disabled = busy;
     if (!current()) return;
     const frame = viewedPly === undefined ? current() : frames[viewedPly];
     const edge = lineEdge();
-    const reply = !busy && !pending && exploring === null && edge && side !== "both" && side !== frame.state.turn;
-    const humanTurn = side === "both" || side === frame.state.turn;
+    const options = familyEdges();
+    const teaching = viewedPly === undefined && !pending && exploring === null;
+    const cues = teaching ? options : [];
     const interactive = viewedPly === undefined && !busy && !pending && !promotion.open &&
-      (exploring !== null || (humanTurn && root()?.edges.size));
-    const legal = Object.values(frame.legal);
-    const targets = interactive && selected ? legal.filter(move => move.from === selected) : [];
-    const last = trail.at(-1);
-    const previous = frames.at(-2);
-    const past = last && tree.positions.get(previous?.key)?.edges.get(moveKey(last));
-    const endpointPlan = !edge && selectedLine().plan;
-    const showLastCue = hint && past;
-    const fromTo = hint && edge ? [edge.move.from, edge.move.to] : [];
-    const marks = new Set(fromTo);
+      (exploring !== null || options.length > 0);
+    const targets = interactive && selected ? Object.values(frame.legal).filter(move => move.from === selected) : [];
+    const orientation = boardSide(side);
     const frameNode = board(getTheme(), false, {
-      frame: slot.firstElementChild, state: frame.state, side: boardSide(side === "b" ? "b" : "w"),
-      selected, targets, marks, select: interactive ? select : undefined,
+      frame: slot.firstElementChild, state: frame.state, side: orientation,
+      selected, targets, select: interactive ? select : undefined,
       canDrag: interactive ? square => frame.state.board[square]?.[0] === frame.state.turn : undefined
     });
     if (slot.firstElementChild !== frameNode) slot.replaceChildren(frameNode);
-    const immediate = showLastCue ? past.immediate : [];
-    const plans = hint ? endpointPlan || (showLastCue ? past.plan : []) : [];
-    for (const cell of frameNode.querySelectorAll(".square")) {
-      const square = cell.getAttribute("aria-label")?.split(",")[0];
-      cell.classList.toggle("opening-immediate", immediate.includes(square));
-      cell.classList.toggle("opening-plan", plans.includes(square));
+    drawTeacher(cues, orientation);
+    const players = $(".opening-players");
+    if (players.lastElementChild.dataset.player !== orientation) players.append(players.firstElementChild);
+    for (const player of panel.querySelectorAll("[data-player]")) {
+      const you = player.dataset.player === side;
+      const name = player.querySelector(".player-name");
+      if (!name.childNodes.length) name.append(playerAvatar(you ? currentAvatar() : "guest"), you ? "You" : "Teacher");
+      player.classList.toggle("turn", player.dataset.player === frame.state.turn);
     }
-
-    const status = frame.state.status;
-    $(".learn-turn").textContent = `${recognition()} · ${["checkmate", "stalemate", "draw"].includes(status)
-      ? ({ checkmate: "Checkmate", stalemate: "Stalemate", draw: "Draw" })[status] : colors[frame.state.turn] + " to move"}`;
-    $(".learn-task").textContent = viewedPly !== undefined ? "Viewing move history. Scroll forward to return to the lesson." : pending ? "You can play that move, but it is outside this lesson." :
-      exploring !== null ? "Try any legal move from here." :
-      edge ? reply ? `${colors[frame.state.turn]} will move the ${edge.piece} to ${edge.move.to}.` : edge.instruction :
-      root()?.edges.size ? "Choose another move to keep going." : "You finished this line.";
-    feedback.textContent = notice || (past ? past.reason : "Play the move to see why it helps.");
-    $(".opening-explanation h2").hidden = Boolean(notice) || !past;
-    $(".opening-notation").hidden = frames.length < 2;
+    for (const button of sidebar.querySelectorAll("[data-line]")) {
+      if (button.dataset.line === active) button.setAttribute("aria-current", "step");
+      else button.removeAttribute("aria-current");
+    }
+    $(".learn-turn").textContent = `${recognition()} · ${colors[frame.state.turn]} to move`;
+    feedback.textContent = notice || (pending ? "That move is outside this line." :
+      viewedPly !== undefined ? "Viewing move history." :
+      exploring !== null ? "Explore any legal move." :
+      !options.length ? "Line complete. Replay it or try another variation." : "");
     drawMoveList($(".opening-moves"), frames.slice(1).map((entry, index) => ({
       ...entry.move, san: entry.san, color: frames[index].state.turn, number: frames[index].state.fullmove
     })), viewedPly ?? ply(), viewPly);
-    $(".opening-comparison").textContent = root()?.comparison ?? "";
-    $(".opening-choices").hidden = !root()?.comparison;
-    const cueNote = $(".opening-cue-note");
-    cueNote.textContent = hint ? [
-      fromTo.length ? `Start on ${fromTo[0]}. Move to ${fromTo[1]}.` : "",
-      immediate.length ? `Squares this move affects: ${immediate.join(", ")}.` : "",
-      plans.length ? `Squares to watch later: ${plans.join(", ")}.` : ""
-    ].filter(Boolean).join(" ") : "";
-    cueNote.hidden = !cueNote.textContent;
-    $("[data-reply]").hidden = !reply || viewedPly !== undefined;
-    $("[data-reply]").textContent = `Play ${colors[frame.state.turn]}’s reply`;
     $("[data-back]").disabled = busy || (viewedPly !== undefined ? viewedPly === 0 : ply() === floor && !pending);
-    $("[data-hint]").disabled = busy || !(edge || past || endpointPlan);
-    $("[data-hint]").setAttribute("aria-pressed", String(Boolean(hint)));
     $("[data-return]").hidden = !pending && exploring === null;
     $("[data-explore]").hidden = !pending;
     $("[data-decision]").hidden = busy || Boolean(edge) || !selectedLine().decision || exploring !== null;
-    renderBranches(edge);
-  }
-
-  function renderBranches(preferred) {
-    const select = $("[data-branch]");
-    const branches = [...(root()?.edges.values() ?? [])].filter(edge => edge !== preferred);
-    const key = branches.map(edge => moveKey(edge.move)).join("|") + active;
-    select.parentElement.hidden = busy || pending || exploring !== null || branches.length === 0;
-    if (select.dataset.key === key) return;
-    select.dataset.key = key;
-    select.replaceChildren(new Option("Choose a move", ""));
-    for (const edge of branches) {
-      const line = tree.lines.get(branchChoice(edge).id);
-      select.add(new Option(`${edge.piece[0].toUpperCase() + edge.piece.slice(1)} from ${edge.move.from} to ${edge.move.to} · ${line.title}`, moveKey(edge.move)));
-    }
   }
 
   function branchChoice(edge) {
     return edge.choices.find(choice => choice.id === active) ??
-      edge.choices.find(choice => !choice.id.endsWith("-main")) ?? edge.choices[0];
+      edge.choices.find(choice => tree.lines.get(choice.id).family === selectedLine().family && !choice.id.endsWith("-main")) ??
+      edge.choices.find(choice => tree.lines.get(choice.id).family === selectedLine().family);
   }
 
-  function append(frame, move, edge) {
+  function append(frame, move, edge, dragged) {
     viewedPly = undefined;
     const focus = document.activeElement;
-    const replyButton = $("[data-reply]");
     if (edge && exploring === null) active = branchChoice(edge).id;
     playPositionMove(move, current().state, frame.state);
     trail = [...trail, move];
     frames = [...frames, frame];
     selected = undefined;
     notice = "";
-    hint = 0;
     remember();
     render();
-    if (slot.contains(focus) || focus === replyButton) {
+    if (!dragged) glidePiece(slot, move);
+    if (slot.contains(focus)) {
       const next = lineEdge();
       const destination = next && slot.querySelector(`[data-square="${next.move.from}"]`);
-      const control = !replyButton.hidden ? replyButton : destination;
-      control?.focus({ preventScroll: true });
+      destination?.focus({ preventScroll: true });
     }
   }
 
-  async function chooseMove(move, automatic = false) {
-    const edge = root()?.edges.get(moveKey(move));
+  async function chooseMove(move, dragged = false) {
+    const edge = familyEdges().find(option => moveKey(option.move) === moveKey(move));
     if (edge) {
       const choice = branchChoice(edge);
       const line = tree.lines.get(choice.id);
       if (choice.index === trail.length && trail.every((played, index) => moveKey(played) === moveKey(line.edges[index].move))) {
-        append(line.frames[choice.index + 1], move, edge);
+        append(line.frames[choice.index + 1], move, edge, dragged);
         return;
       }
     }
-    if (automatic && !edge) return;
     busy = true;
     render();
     try {
       const model = await tools.run("courseLesson", { opening: true, line: [...trail, move] });
       if (disposed) return;
       const frame = Object.values(model.frames).at(-1);
-      if (edge || exploring !== null) append(frame, move, edge);
+      if (edge || exploring !== null) append(frame, move, edge, dragged);
       else pending = { frame, move, san: frame.san };
     } catch {
       if (!disposed) notice = "That move couldn’t be loaded. Try again.";
@@ -245,19 +300,21 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     }
   }
 
-  function drop(from, to) {
+  let promotionDragged = false;
+  function drop(from, to, dragged = false) {
     if (viewedPly !== undefined || busy || pending || from === to) return false;
     const moves = Object.values(current()?.legal ?? {}).filter(move => move.from === from && move.to === to);
     if (!moves.length) {
       notice = "That piece can’t move there. Try the move shown above.";
-      playSound("wrong");
+      playSound("illegal");
       render();
       return false;
     }
     if (moves[0].promotion) {
       promotionMoves = moves;
+      promotionDragged = dragged;
       showPromotionChoices(promotion, current().state.turn);
-    } else void chooseMove(moves[0]);
+    } else void chooseMove(moves[0], dragged);
     return true;
   }
 
@@ -279,30 +336,18 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     exploring = null;
     selected = undefined;
     notice = "";
-    hint = 0;
     remember();
     render();
   }
 
-  const drag = bindBoardDrag(slot, { begin: () => !busy && !pending, end() {}, drop });
+  const drag = bindBoardDrag(slot, { begin: () => !busy && !pending, end() {}, drop: (from, to) => drop(from, to, true) });
   promotion.onclose = () => {
     const choice = promotionMoves?.find(move => move.promotion === promotion.returnValue);
     promotionMoves = undefined;
-    if (choice && !disposed) void chooseMove(choice);
+    if (choice && !disposed) void chooseMove(choice, promotionDragged);
     else if (!disposed) render();
   };
   $("[data-course]").onclick = home;
-  modeControl.onchange = () => { side = modeControl.value; selected = undefined; if (tree && frames) remember(); render(); };
-  $("[data-reply]").onclick = () => { const edge = lineEdge(); if (edge) void chooseMove(edge.move, true); };
-  $("[data-branch]").onchange = event => {
-    const edge = root()?.edges.get(event.target.value);
-    if (!edge) return;
-    active = branchChoice(edge).id;
-    selected = undefined;
-    hint = 0;
-    remember();
-    render();
-  };
   $("[data-back]").onclick = () => {
     if (viewedPly !== undefined) return viewPly(viewedPly - 1);
     if (pending) pending = undefined;
@@ -313,17 +358,11 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     }
     selected = undefined;
     notice = "";
-    hint = 0;
     remember();
     render();
   };
   $("[data-replay]").onclick = () => reset(0);
   $("[data-decision]").onclick = () => reset(selectedLine().decision);
-  $("[data-hint]").onclick = () => {
-    hint = !hint;
-    notice = "";
-    render();
-  };
   $("[data-return]").onclick = () => {
     pending = undefined;
     if (exploring !== null) {
@@ -344,11 +383,17 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     append(frame, move);
   };
 
+  let width;
+  const resize = new ResizeObserver(([entry]) => {
+    if (width === entry.contentRect.width) return;
+    width = entry.contentRect.width;
+    render();
+  });
+  resize.observe(slot);
   render();
   (async () => {
     tree = cachedTree ??= await buildOpeningTree(tools);
     if (disposed) return;
-    busy = false;
     slot.setAttribute("aria-busy", "false");
     if (stored?.trail?.length && tree.lines.has(stored.active)) {
       try {
@@ -359,6 +404,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
         const model = await tools.run("courseLesson", { opening: true, line: trail });
         if (disposed) return;
         frames = Object.values(model.frames);
+        busy = false;
         render();
         return;
       } catch {
@@ -366,12 +412,13 @@ export function openOpening(panel, lesson, progress, save, home, start) {
         active = lesson.id;
       }
     }
+    busy = false;
     reset(start === "decision" ? lesson.jump : 0);
   })().catch(() => {
     if (disposed) return;
     slot.setAttribute("aria-busy", "false");
-    feedback.textContent = "The opening couldn’t load. Return to the course and try again.";
+    feedback.textContent = "Opening unavailable. Return to the course and try again.";
   });
   $("h1").focus();
-  return () => { disposed = true; annotations.destroy(); drag.destroy(); promotion.close(); tools.close(); };
+  return () => { disposed = true; resize.disconnect(); annotations.destroy(); drag.destroy(); promotion.close(); tools.close(); };
 }

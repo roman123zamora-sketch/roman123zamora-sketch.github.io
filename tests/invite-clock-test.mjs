@@ -30,7 +30,14 @@ const moved = states(await action(white.user, "move", { from: "e2", to: "e4" }))
 assert.equal(moved.length, 2);
 assert.deepEqual(moved[0].data.clocks, { w: 56, b: 60 });
 assert.equal(moved[0].data.turnStarted, time);
-time += 60;
+const fast = states(await action(black.user, "move", { from: "e7", to: "e5", premove: true }));
+assert.equal(fast[0].data.clocks.b, 61.9);
+const slow = states(await (async () => {
+  time += 1;
+  return action(white.user, "move", { from: "g1", to: "f3", premove: true });
+})());
+assert.equal(slow[0].data.clocks.w, 57);
+time += 62;
 const flagged = (await call("tick")).filter(event => event.kind === "result");
 assert.equal(flagged.find(event => event.user === black.user).data.reason, "Timeout");
 assert.equal(flagged[0].data.clocks.b, 0);

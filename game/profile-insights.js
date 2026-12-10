@@ -1,7 +1,7 @@
 import { practiceCategories, practiceCategory } from "./practice-categories.js";
 import { reviewOdds, sameMove } from "./move-review.js";
 
-export const insightsVersion = 1;
+export const insightsVersion = 2;
 const categories = Object.keys(practiceCategories);
 const identity = (id, game) => game?.startedAt != null ? `${game.side}:${game.startedAt}` : game?.matchRef ?? id;
 
@@ -57,10 +57,9 @@ export function strongDecision(report, state, move, book) {
     !sameMove(line.move, move) && line.score);
   const inferior = alternatives.some(line => {
     const { played: odds } = reviewOdds({ bestScore: actual, playedScore: line.score }, { side });
-    return odds && played.expected - odds.expected >= .10;
+    return odds && played.expected - odds.expected >= (report.strongEvidence ? .06 : .10);
   });
-  if (!inferior) return;
-  if (mate) return report.strongEvidence ?? { skill: "king", motif: "Forced mate", forcing: true };
+  if (mate && inferior) return report.strongEvidence ?? { skill: "king", motif: "Forced mate", forcing: true };
   const opponent = side === "w" ? "b" : "w";
   const losesMate = alternatives.some(({ score }) => score.kind === "mate" && score.side === opponent);
   if (losesMate && played.expected >= .42) return { skill: "king", motif: "Stops forced mate" };
@@ -69,7 +68,13 @@ export function strongDecision(report, state, move, book) {
     const { played: odds } = reviewOdds({ bestScore: actual, playedScore: score }, { side });
     return odds && odds.expected < .34;
   })) return { skill: endgame ? "endgames" : "practical", motif: "Secures a draw" };
-  if (report.strongEvidence && played.expected >= .35) return report.strongEvidence;
+  if (inferior && report.strongEvidence && played.expected >= .35) return report.strongEvidence;
+  if (!endgame || !inferior) return;
+  const yieldsWin = played.expected >= .80 && alternatives.every(({ score }) =>
+    reviewOdds({ playedScore: score }, { side }).played.expected < .75);
+  const holds = played.expected >= .45 && played.expected <= .58 && alternatives.every(({ score }) =>
+    reviewOdds({ playedScore: score }, { side }).played.expected < .38);
+  if (yieldsWin || holds) return { skill: "endgames", motif: yieldsWin ? "Keeps the winning ending" : "Holds a difficult ending" };
 }
 
 export function profileInsights(reviews) {

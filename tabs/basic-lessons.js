@@ -82,14 +82,14 @@ export const basicLevels = [
       { setup: position({ e5: "wP", d7: "bP" }, { turn: "b", line: [move("d7", "d5")] }), goal: "enpassant", instruction: "Black just moved from d7 to d5. Capture that pawn by landing on d6.", solution: [move("e5", "d6")] },
       { setup: position({ d4: "bP", e2: "wP" }, { line: [move("e2", "e4")] }), goal: "enpassant", black: true, instruction: "Play Black. White just moved from e2 to e4. Capture en passant on e3.", solution: [move("d4", "e3")] },
       { setup: position({ e5: "wP", d7: "bP" }, { turn: "b", line: [move("d7","d5"),move("a1","a2"),move("h8","h7")] }),
-        question: { choices: ["Yes", "No"], answer: "No" }, instruction: "White made another move after ...d5. Can White still capture en passant?", feedback: "The chance expired when White moved its king." }
+        deniedMove: move("e5", "d6"), instruction: "Try the en passant capture on d6 after White has already played another move.", feedback: "The chance expired when White moved its king." }
     ] },
     { id: "stalemate", title: "Stalemate", description: "Stalemate is a draw. The player to move has no legal move, and their king is safe from check.", exercises: [
-      { setup: { board: { f6: "wK", f7: "wQ", h8: "bK" }, turn: "b" }, question: { choices: ["Checkmate", "Stalemate"], answer: "Stalemate" },
-        instruction: "Black has no legal moves. Is this checkmate or stalemate?", feedback: "The king is safe where it stands, so the result is stalemate." },
+      { setup: { board: { f6: "wK", e7: "wQ", h8: "bK" } }, goal: "stalemate",
+        instruction: "Move the queen to leave Black without a legal move or check.", solution: [move("e7", "f7")], feedback: "The king is safe but has no legal move. That’s stalemate." },
       { setup: { board: { f6: "wK", g6: "wQ", h8: "bK" } }, goal: "stalemate", instruction: "Move the queen so the black king has no legal moves and is out of check.", solution: [move("g6", "f7")] },
-      { setup: { board: { f6: "wK", g7: "wQ", h8: "bK" }, turn: "b" }, question: { choices: ["Checkmate", "Stalemate"], answer: "Checkmate" },
-        instruction: "Black has no legal moves again. Is this checkmate or stalemate?", feedback: "The queen attacks the king’s square this time, so it is checkmate." }
+      { setup: { board: { f6: "wK", g6: "wQ", h8: "bK" } }, mate: 1,
+        instruction: "This time checkmate in one move. Make sure the king is in check.", solution: [move("g6", "g7")], feedback: "The queen gives check and Black has no escape." }
     ] }
   ]},
   { id: "advanced", title: "Advanced", lessons: [

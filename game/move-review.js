@@ -1,14 +1,29 @@
 import { gradeLoss, winningOdds } from "./winning-odds.js";
 
-export const reviewVersion = 4;
+export const reviewVersion = 5;
 export const sameMove = (a, b) => Boolean(a && b && a.from === b.from && a.to === b.to &&
   (a.promotion || null) === (b.promotion || null));
+
+// Chess grades use a position-only estimate. The WDL model below also
+// tracks expected score for draw-saving decisions and Profile analysis.
+export function estimatedWinChance(score, side) {
+  if (score?.kind === "mate") return Number(score.side === side);
+  if (score?.kind === "draw") return 0;
+  if (score?.kind !== "cp" || !Number.isFinite(score.value)) return null;
+  return 1 / (1 + Math.exp(-.0056 * score.value * (side === "b" ? -1 : 1)));
+}
 
 export function reviewOdds(report, context) {
   const best = winningOdds(report.bestScore, context);
   const played = winningOdds(report.playedScore, context);
   const second = winningOdds(report.secondScore, context);
-  return { best, played, second, loss: best && played ? gradeLoss(best, played) : 0 };
+  const exactDraw = report.bestScore?.kind === "draw" || report.playedScore?.kind === "draw";
+  const bestWin = estimatedWinChance(report.bestScore, context.side);
+  const playedWin = estimatedWinChance(report.playedScore, context.side);
+  const winLoss = bestWin == null || playedWin == null ? 0 : Math.max(0, bestWin - playedWin);
+  const expectedLoss = best && played ? gradeLoss(best, played) : 0;
+  return { best, played, second, bestWin, playedWin, winLoss, exactDraw, expectedLoss,
+    loss: exactDraw ? expectedLoss : winLoss };
 }
 
 export function lossGrade(points) {
@@ -48,9 +63,7 @@ export function assessMove(report, context, { book = false, prior } = {}) {
   const isBest = Boolean(verified && best && played &&
     (sameMove(report.best, report.move) || sameScore(ideal, actual)));
   const materialError = verified && report.materialError;
-  const ordinaryGrade = materialError && loss < .20
-    ? (played.expected < .46 ? "Blunder" : "Bad")
-    : lossGrade(loss * 100);
+  const ordinaryGrade = lossGrade(loss * 100);
   const quality = report.avoidableMate ? "Blunder" : immediate || isBest ? "Best Move" :
     best && played && (verified || report.unavoidableMate) ? ordinaryGrade : null;
   const tags = [

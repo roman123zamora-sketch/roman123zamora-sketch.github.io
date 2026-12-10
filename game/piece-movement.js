@@ -87,3 +87,21 @@ export function movementTargets(from, type, color, apples) {
   }
   return moves;
 }
+
+export function shortestAppleRoute(square, type, color, apples) {
+  const queue = [{ square, type, apples, moves: 0 }];
+  const seen = new Set();
+  for (const state of queue) {
+    if (!state.apples.length) return state.moves;
+    const key = [state.square, state.type, ...state.apples].join(":");
+    if (seen.has(key)) continue;
+    seen.add(key);
+    for (const move of movementTargets(state.square, state.type, color, state.apples)) {
+      const remaining = state.apples.filter(apple => apple !== move.capture);
+      for (const piece of move.promotion ? ["Q", "R", "B", "N"] : [state.type]) {
+        queue.push({ square: move.to, type: piece, apples: remaining, moves: state.moves + 1 });
+      }
+    }
+  }
+  return Infinity;
+}

@@ -50,8 +50,9 @@ export function premoveIntent(board, from, to, side) {
   }
   const straight = !dx || !dy;
   const diagonal = ax === ay;
+  // Sliding intentions are allowed through blockers. The actual move still has to be legal on its turn.
   if (((type === "Q" && (straight || diagonal)) || (type === "R" && straight) ||
-      (type === "B" && diagonal)) && clearLine(to)) return move;
+      (type === "B" && diagonal))) return move;
 }
 
 // The resulting board is only for display and entering intentions.

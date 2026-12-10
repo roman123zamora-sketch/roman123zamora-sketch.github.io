@@ -1,3 +1,5 @@
+import { glidePiece } from "../ui/piece-glide.js";
+import { starDisplay, efficiencyStars } from "../ui/training-stars.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { movementTargets } from "../game/piece-movement.js";
@@ -9,7 +11,7 @@ import { board } from "../ui/chessboard.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
 import { lessonResult, moveOptions } from "./basic-lessons.js";
 
-export function openBasics(panel, level, chosen, progress, save, home, firstStep) {
+export function openBasics(panel, level, chosen, progress, save, home, firstStep, onStep) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
@@ -18,12 +20,11 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
         <h1 tabindex="-1"></h1><p data-description></p>
       </header>
       <section class="learn-position board-stage" aria-label="Lesson board">
-        <p class="learn-turn" data-turn></p><div class="board-slot" aria-busy="true"></div>
+        <div class="puzzle-caption"><p class="learn-turn" data-turn></p><span class="puzzle-stars" data-stars role="img"></span></div><div class="board-slot" aria-busy="true"></div>
       </section>
       <section class="learn-practice panel" aria-label="Lesson exercises">
         <div class="movement-exercise">
           <h2 data-number></h2><p data-instruction></p>
-          <div class="action-row learn-answers" role="group" aria-label="Answers"></div>
           <p class="learn-feedback" role="status"></p>
           <div class="action-row">
             <button type="button" data-retry hidden>Try again</button>
@@ -48,12 +49,16 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   const retry = $("[data-retry]");
   const replayDecision = $("[data-replay-decision]");
   const replay = $("[data-replay]");
-  const answers = $(".learn-answers");
   const tools = createPositionTools();
   const boardSide = addBoardFlip(slot, draw);
   let lesson, index, exercise, frame, selected, placement, remaining, mate, promotion, tacticalReply, lastDecision;
   let sequenceFrames, sequencePly;
   let generation = 0, timer, advanceTimer, busy = false, finished = false;
+  let movesPlayed, decisionMoves, sequenceTarget;
+  const values = { P: 100, N: 320, B: 330, R: 500, Q: 900, K: 0 };
+  const material = (state, side) => Object.values(state.board).reduce((sum, piece) =>
+    sum + values[piece[1]] * (piece[0] === side ? 1 : -1), 0);
+  const scores = progress.scores ??= {};
   const rows = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -62,22 +67,52 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     button.type = "button";
     button.className = "basics-lesson-row";
     const label = document.createElement("span");
-    label.textContent = entry.title;
+    label.textContent = "Resume";
     const count = document.createElement("span");
     count.className = "movement-count";
-    button.append(label, count);
+    button.append(label);
     button.onclick = () => start(entry);
-    $(".movement-list").append(button);
-    rows.set(entry.id, button);
+    const group = document.createElement("details");
+    group.className = "puzzle-menu";
+    const heading = document.createElement("summary");
+    const title = document.createElement("span");
+    title.textContent = entry.title;
+    heading.append(title, count);
+    const steps = document.createElement("div");
+    steps.className = "action-row learn-exercise-steps";
+    entry.exercises.forEach((_, step) => {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.onclick = () => start(entry, step);
+      steps.append(choice);
+    });
+    group.append(heading, button, steps);
+    $(".movement-list").append(group);
+    rows.set(entry.id, { button, group, steps });
   }
   const exerciseKey = (entry, step) => entry.exercises[step].id ?? step;
 
+  const best = (entry, step) => scores[entry.id]?.[exerciseKey(entry, step)] ?? 0;
   function updateRows() {
+    const stars = $("[data-stars]");
+    stars.innerHTML = starDisplay(best(lesson, index));
+    stars.setAttribute("aria-label", `Personal best: ${best(lesson, index)} of 3 stars`);
     for (const entry of level.lessons) {
-      const row = rows.get(entry.id);
+      const { button: row, group, steps } = rows.get(entry.id);
+      if (entry === lesson && !group.dataset.visited) {
+        group.open = true;
+        group.dataset.visited = "true";
+      }
+      [...steps.children].forEach((button, step) => {
+        const stars = best(entry, step);
+        button.innerHTML = `Exercise ${step + 1} <span class="puzzle-stars">${starDisplay(stars)}</span>`;
+        button.setAttribute("aria-label", `Exercise ${step + 1}, ${stars} of 3 stars`);
+        if (entry === lesson && step === index) button.setAttribute("aria-current", "step");
+        else button.removeAttribute("aria-current");
+      });
       const complete = entry.exercises.filter((_, i) => progress[entry.id]?.includes(exerciseKey(entry, i))).length;
-      row.querySelector(".movement-count").textContent = `${complete}/${entry.exercises.length}`;
-      row.classList.toggle("movement-complete", complete === entry.exercises.length);
+      group.querySelector(".movement-count").textContent = `${complete}/${entry.exercises.length}`;
+      group.classList.toggle("movement-complete", complete === entry.exercises.length);
       if (entry === lesson) row.setAttribute("aria-current", "step");
       else row.removeAttribute("aria-current");
     }
@@ -88,7 +123,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     status.dataset.outcome = outcome;
   }
 
-  const playable = () => Boolean(frame && !busy && !finished && !promotion && !exercise.question);
+  const playable = () => Boolean(frame && !busy && !finished && !promotion);
   const moves = () => Object.values(frame?.legal ?? {});
   function targets(from) {
     if (placement) {
@@ -127,12 +162,15 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     lesson = entry;
     const first = entry.exercises.findIndex((_, i) => !progress[entry.id]?.includes(exerciseKey(entry, i)));
     index = step ?? Math.max(0, first);
+    onStep?.(entry.id, index);
     exercise = entry.exercises[index];
+    movesPlayed = 0;
     remaining = exercise.captures && new Set(exercise.captures);
     mate = exercise.mate;
     tacticalReply = false;
     sequenceFrames = undefined;
     sequencePly = 0;
+    sequenceTarget = exercise.sequence && Math.ceil(exercise.sequence.length / 2);
     busy = true;
     finished = false;
     frame = selected = placement = null;
@@ -144,7 +182,6 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     $("[data-description]").textContent = entry.description;
     $("[data-number]").textContent = `Exercise ${index + 1} of ${entry.exercises.length}`;
     $("[data-instruction]").textContent = exercise.instruction;
-    answers.replaceChildren();
     report("");
     updateRows();
 
@@ -163,19 +200,6 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       if (exercise.sequence && frames.length !== exercise.sequence.length + 1) throw new Error("Invalid course line");
       sequenceFrames = exercise.sequence ? frames : undefined;
       frame = sequenceFrames ? frames[0] : frames.at(-1);
-      if (exercise.question) {
-        for (const option of exercise.question.choices) {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.textContent = option;
-          button.onclick = () => {
-            if (finished) return;
-            if (option === exercise.question.answer) complete(exercise.feedback);
-            else { report("Look again at what the king can do.", "wrong"); playSound("wrong"); }
-          };
-          answers.append(button);
-        }
-      }
       if (exercise.spawn && !reduced.matches) {
         draw();
         for (const [file, name] of [..."abcdefgh"].entries()) {
@@ -203,12 +227,18 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     finished = true;
     busy = false;
     selected = null;
+    const target = sequenceTarget ?? exercise.mate ?? exercise.targetMoves ?? (
+      exercise.placement?.from.length ?? exercise.solution?.length ?? 1);
+    const stars = exercise.playout && !exercise.targetMoves ? 3 : efficiencyStars(movesPlayed, target);
+    if (!stars) { fail("0 stars. Try a shorter solution."); return; }
+    const saved = scores[lesson.id] ??= {};
+    const key = exerciseKey(lesson, index);
+    saved[key] = Math.max(saved[key] ?? 0, stars);
     progress[lesson.id] = [...new Set([...(progress[lesson.id] ?? []), exerciseKey(lesson, index)])];
     save();
     updateRows();
     report(text, "correct");
     playSound("solved");
-    for (const button of answers.children) button.disabled = true;
     draw();
     if (index + 1 < lesson.exercises.length) {
       advanceTimer = setTimeout(() => start(lesson, index + 1), 1600);
@@ -257,7 +287,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     return false;
   }
 
-  function playSequence(intent) {
+  function playSequence(intent, dragged) {
     const expected = exercise.sequence[sequencePly];
     selected = null;
     if (expected.from !== intent.from || expected.to !== intent.to ||
@@ -267,15 +297,19 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       draw();
       return;
     }
+    movesPlayed++;
     const before = frame.state;
     frame = sequenceFrames[++sequencePly];
     playPositionMove(frame.move ?? intent, before, frame.state);
     if (sequencePly === exercise.sequence.length) {
+      draw();
+      if (!dragged) glidePiece(slot, intent);
       complete(exercise.feedback ?? "You found the full continuation.");
       return;
     }
     busy = true;
     draw();
+    if (!dragged) glidePiece(slot, intent);
     timer = setTimeout(() => {
       timer = undefined;
       const beforeReply = frame.state;
@@ -283,24 +317,85 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       frame = sequenceFrames[++sequencePly];
       playPositionMove(frame.move ?? reply, beforeReply, frame.state);
       busy = false;
-      report("Find the follow-up.");
-      draw();
-    }, 420);
+      if (sequencePly === exercise.sequence.length) complete(exercise.feedback ?? "You won material.");
+      else { report("Find the follow-up."); draw(); }
+      glidePiece(slot, reply);
+    }, 150);
   }
 
-  async function play(intent) {
-    if (sequenceFrames) return playSequence(intent);
+  async function play(intent, dragged = false) {
+    let verified;
+    if (sequenceFrames) {
+      const planned = exercise.sequence[sequencePly];
+      const same = planned.from === intent.from && planned.to === intent.to &&
+        (planned.promotion ?? null) === (intent.promotion ?? null);
+      if (same) return playSequence(intent, dragged);
+      const current = generation;
+      const final = sequenceFrames.at(-1).state;
+      const side = frame.state.turn;
+      const extra = Math.max(0, sequenceTarget + 2 - movesPlayed);
+      const specialMate = ["practice-castling-mate", "practice-en-passant-mate", "practice-pattern-promotion"].includes(lesson.id);
+      busy = true;
+      try {
+        if (final.status === "checkmate" && !specialMate && extra > 0) {
+          const limit = Math.min(extra, 4);
+          const result = await tools.run("basicLessonMove", { state: frame.state, move: intent, mate: limit, bounded: true });
+          if (generation !== current) return;
+          if (result?.forcesMate) {
+            exercise = { ...exercise, mate: sequenceTarget };
+            mate = limit;
+            sequenceFrames = undefined;
+            verified = result;
+          }
+        } else if (final.status !== "checkmate" && extra > 0) {
+          const gain = material(final, side) - material(frame.state, side);
+          if (gain >= 100) {
+            const result = await tools.run("basicLessonMove", { state: frame.state, move: intent, materialGain: gain, moveLimit: extra });
+            if (generation !== current) return;
+            const line = Object.values(result?.materialLine ?? {});
+            if (line.length) {
+              const prefix = exercise.sequence.slice(0, sequencePly);
+              const sequence = [...prefix, ...line];
+              const replay = await tools.run("courseLesson", { ...exercise.setup, workbench: true, line: sequence });
+              if (generation !== current) return;
+              const frames = Object.values(replay.frames);
+              if (frames.length === sequence.length + 1) {
+                exercise = { ...exercise, sequence };
+                sequenceFrames = frames;
+              }
+            }
+          }
+        }
+      } catch {
+        if (generation !== current) return;
+      } finally {
+        if (generation === current) busy = false;
+      }
+      if (sequenceFrames) return playSequence(intent, dragged);
+    }
     const current = generation;
     const before = frame.state;
-    if (exercise.playout) lastDecision = frame;
+    if (exercise.playout) { lastDecision = frame; decisionMoves = movesPlayed; }
     busy = true;
     selected = null;
     draw();
     try {
-      const result = await tools.run("basicLessonMove", { state: before, move: intent, ...moveOptions(exercise, mate),
-        follow: tacticalReply ? undefined : exercise.follow });
+      const payload = { state: before, move: intent, ...moveOptions(exercise, mate),
+        follow: tacticalReply ? undefined : exercise.follow };
+      let result = verified ?? await tools.run("basicLessonMove", payload);
+      if (generation !== current) return;
+      if (result && exercise.mate && !result.forcesMate) {
+        const allowed = (sequenceTarget ?? exercise.mate) + 2 - movesPlayed;
+        if (allowed > (mate ?? 0) && allowed <= 4) {
+          const alternative = await tools.run("basicLessonMove", { ...payload, mate: allowed, bounded: true });
+          if (generation !== current) return;
+          if (alternative?.forcesMate) { result = alternative; mate = allowed; }
+        }
+      }
       if (generation !== current) return;
       if (!result) { report("That move isn’t available here.", "wrong"); return; }
+
+      movesPlayed++;
       if (exercise.follow) {
         if (tacticalReply) {
           if (result.move.to === exercise.follow.to && result.move.captured) {
@@ -324,7 +419,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
           busy = false;
           report(`The defender played ${result.reply.move.san}. Take the exposed piece.`);
           draw();
-        }, 420);
+        }, 150);
         return;
       }
       if (exercise.playout) {
@@ -348,7 +443,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
             report(`The defender played ${result.reply.move.san}.`);
             draw();
           }
-        }, 420);
+        }, 150);
         return;
       }
       if (exercise.goal === "combat") {
@@ -362,7 +457,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
             playPositionMove(result.reply.move, result.state, result.reply.state);
             frame = result.reply;
             fail(`Black played ${result.reply.move.san} and won material. Try keeping your pieces protected.`);
-          }, 420);
+          }, 150);
           return;
         }
         if (!remaining.size) { complete(); return; }
@@ -379,9 +474,14 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       }
       frame = result;
       playPositionMove(result.move, before, result.state);
-      if (outcome === "complete" && exercise.goal !== "trade") { complete(exercise.feedback); return; }
+      if (outcome === "complete" && exercise.goal !== "trade") {
+        complete(exercise.feedback);
+        if (!dragged) glidePiece(slot, result.move);
+        return;
+      }
       if (result.reply) {
         draw();
+        if (!dragged) glidePiece(slot, result.move);
         timer = setTimeout(() => {
             timer = undefined;
           playPositionMove(result.reply.move, result.state, result.reply.state);
@@ -391,10 +491,11 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
           } else {
             mate--;
             busy = false;
-            report(`The defender played ${result.reply.move.san}. Find mate in ${mate}.`);
+            report("Keep looking for mate.");
             draw();
+            glidePiece(slot, result.reply.move);
           }
-        }, 420);
+        }, 150);
       } else if (exercise.goal === "trade") {
         complete(`You gained ${result.gain} ${result.gain === 1 ? "point" : "points"}.`);
       } else {
@@ -411,16 +512,19 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     }
   }
 
-  function drop(from, to) {
+  let promotionDragged = false;
+  function drop(from, to, dragged = false) {
     if (!playable() || from === to || !canMove(from)) return false;
-    if (exercise.deny && frame.state.board[from] === "wK" && from === "e1" && to === exercise.deny &&
+    const denied = exercise.deniedMove ?? (exercise.deny && { from: "e1", to: exercise.deny });
+    if (denied && from === denied.from && to === denied.to &&
         !moves().some(move => move.from === from && move.to === to)) {
       complete(exercise.feedback);
       return true;
     }
     const choices = targets(from).filter(move => move.to === to);
-    if (!choices.length) { report("That move isn’t available here.", "wrong"); return false; }
+    if (!choices.length) { playSound("illegal"); report("That move isn’t available here.", "wrong"); return false; }
     if (placement) {
+      movesPlayed++;
       const pieces = frame.state.board;
       pieces[to] = pieces[from];
       delete pieces[from];
@@ -431,8 +535,9 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       else { playSound("move"); draw(); }
     } else if (choices[0].promotion) {
       promotion = choices;
+      promotionDragged = dragged;
       showPromotionChoices(dialog, frame.state.turn);
-    } else void play(choices[0]);
+    } else void play(choices[0], dragged);
     return true;
   }
 
@@ -441,17 +546,18 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     selected = selected !== square && canMove(square) ? square : null;
     draw();
   }
-  const drag = bindBoardDrag(slot, { begin: from => playable() && canMove(from), drop, end() {} });
+  const drag = bindBoardDrag(slot, { begin: from => playable() && canMove(from), drop: (from, to) => drop(from, to, true), end() {} });
   dialog.onclose = () => {
     const move = promotion?.find(option => option.promotion === dialog.returnValue);
     promotion = undefined;
-    if (move) void play(move);
+    if (move) void play(move, promotionDragged);
   };
   $("[data-course]").onclick = home;
   retry.onclick = () => start(lesson, index);
   replayDecision.onclick = () => {
     if (!lastDecision) return;
     frame = lastDecision;
+    movesPlayed = decisionMoves;
     finished = busy = false;
     replayDecision.hidden = retry.hidden = true;
     report("");

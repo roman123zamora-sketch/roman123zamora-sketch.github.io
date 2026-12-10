@@ -182,7 +182,8 @@ function selectData(kind, data) {
     case "claimDraw":
     case "move":
       if (kind === "claimDraw" && data == null) return undefined;
-      return { ...context, from: address(input.from), to: address(input.to), promotion: ["Q", "R", "B", "N"].includes(input.promotion) ? input.promotion : undefined };
+      return { ...context, from: address(input.from), to: address(input.to), promotion: ["Q", "R", "B", "N"].includes(input.promotion) ? input.promotion : undefined,
+        premove: kind === "move" && input.premove === true };
     case "legal": return { ...context, from: address(input.from), requestId: number(input.requestId) };
     case "avatar": return typeof input.avatar === "string" && /^(?:guest|[wb][PNBRQK])$/.test(input.avatar) ? input.avatar : undefined;
     case "bot": return { botId: botById.has(input.botId) ? input.botId : undefined, side: input.side === "b" ? "b" : "w", rating: rating(input.rating), botMode: input.botMode === "guided" ? "guided" : "play" };

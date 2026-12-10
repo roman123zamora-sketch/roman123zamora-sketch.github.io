@@ -416,7 +416,7 @@ local function requestMove(p,data)
  if not chosen then send(p,"reject",{reason="Illegal move"}); return end
  local to=chosen.to
  if m.clocks and m.mode=="online" then
-  local now=workspace:GetServerTimeNow(); local elapsed=math.max(0,now-m.turnStarted); local remaining=m.clocks[side]-elapsed
+  local now=workspace:GetServerTimeNow(); local elapsed=math.max(0,now-m.turnStarted); local remaining=m.clocks[side]-(data.premove==true and math.max(.1,elapsed) or elapsed)
   if remaining<=0 then
    finish(m,side=="w" and "b" or "w","Timeout")
    return
