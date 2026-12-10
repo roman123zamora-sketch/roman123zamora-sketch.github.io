@@ -1,6 +1,6 @@
 import { createChessPiece } from "../ui/chess-pieces.js";
 
-export function bindBoardDrag(board, { begin, end: finish, drop }) {
+export function bindBoardDrag(board, { begin, end: finish, drop, captureIntent }) {
   let gesture;
   let returning;
   let frame = 0;
@@ -56,6 +56,7 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
     const piece = square.querySelector(".chess-piece");
     gesture = {
       id: event.pointerId, from: square.dataset.square, art: square.matches(".drag-enabled") ? piece?.dataset.art : undefined,
+      intent: captureIntent?.(),
       x: event.clientX, y: event.clientY, size: piece?.getBoundingClientRect().width
     };
   }, options);
@@ -78,7 +79,7 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
       gesture.floatX = gesture.x;
       gesture.floatY = gesture.y;
       gesture.lastFrame = performance.now() - 16;
-      if (!begin(gesture.from)) { clear(); return; }
+      if (!begin(gesture.from, gesture.intent)) { clear(); return; }
       board.querySelector(`[data-square="${gesture.from}"]`)?.setAttribute("data-drag-origin", "");
     }
     gesture.targetX = event.clientX;
@@ -89,7 +90,7 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
 
   function end(event) {
     if (gesture?.id !== event.pointerId) return;
-    const { from, ghost, id, x, y } = gesture;
+    const { from, ghost, id, x, y, intent } = gesture;
     const destination = event.type === "pointerup"
       ? document.elementFromPoint(event.clientX, event.clientY)?.closest("button[data-square]")
       : null;
@@ -108,7 +109,7 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
     gesture = null;
     clearOrigin();
     if (board.hasPointerCapture(id)) board.releasePointerCapture(id);
-    const accepted = destination && board.contains(destination) && drop(from, destination.dataset.square);
+    const accepted = destination && board.contains(destination) && drop(from, destination.dataset.square, intent);
     const reseat = !destination || !board.contains(destination) || destination.dataset.square === from;
     if (accepted || reducedMotion.matches || !ghost.animate) {
       ghost.remove();
@@ -141,6 +142,8 @@ export function bindBoardDrag(board, { begin, end: finish, drop }) {
     event.stopPropagation();
   }, { ...options, capture: true });
   return {
+    get source() { return gesture?.art ? gesture.from : undefined; },
+    get intent() { return gesture?.intent; },
     cancel: clear,
     destroy() { clear(); controller.abort(); }
   };

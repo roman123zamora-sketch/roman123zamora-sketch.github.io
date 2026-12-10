@@ -64,6 +64,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   let scrollFrame;
   let targetRequest;
   let dragSource;
+  let selectedPremove = false;
   let dragMove;
   let animatedSubmission;
   let resetting = false;
@@ -233,6 +234,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   function clearSelection() {
+    selectedPremove = false;
     selected = null;
     dropped = null;
   }
@@ -279,10 +281,11 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     return true;
   }
 
-  function chooseDestination(from, to, dragged = false) {
+  function chooseDestination(from, to, dragged = false, startedPremove = false) {
     const data = match();
-    if (!boardAcceptsInput() || !from || from === to || !to) return false;
-    if (data.state.turn !== data.side) {
+    const canFinishPremove = startedPremove && active() && !review && historyPly === null && !resetting && !promotion;
+    if ((!canFinishPremove && !boardAcceptsInput()) || !from || from === to || !to) return false;
+    if (startedPremove || data.state.turn !== data.side) {
       const move = premoveIntent(plannedBoard().board, from, to, data.side);
       if (!move) {
         playSound("illegal");
@@ -292,10 +295,16 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         promotion = { preview: move, matchId: data.matchId };
         hint.update(undefined, variant);
         showPromotionChoices(dialog, data.side);
-      } else queuePremove(move);
+      } else {
+        queuePremove(move);
+        checkPremove(data);
+      }
       return true;
     }
-    if (selected !== from) requestTargets(from);
+    if (selected !== from || selectedPremove) {
+      selectedPremove = false;
+      requestTargets(from);
+    }
     if (targetsReady()) return finishDestination(from, to, dragged);
     dropped = { to, dragged };
     return true;
@@ -315,28 +324,33 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   function select(address) {
-    if (!boardAcceptsInput() || review) return;
+    if ((!boardAcceptsInput() && !selectedPremove) || review || !active() || historyPly !== null) return;
     const data = match();
     const planning = data.state.turn !== data.side;
-    if (!planning && selected && currentTargets().some(move => move.to === address)) {
-      chooseDestination(selected, address);
+    if (!planning && !selectedPremove && selected && currentTargets().some(move => move.to === address)) {
+      chooseDestination(selected, address, false, selectedPremove);
       return;
     }
     const projected = plannedBoard().board;
-    if (planning && selected && projected[address]?.[0] === data.side &&
+    if ((planning || selectedPremove) && selected && projected[address]?.[0] === data.side &&
         premoveIntent(projected, selected, address, data.side)?.requiresCapture) {
-      chooseDestination(selected, address);
+      chooseDestination(selected, address, false, selectedPremove);
       return;
     }
     if (projected[address]?.[0] === data.side) {
       dropped = null;
       if (selected === address) clearSelection();
       else {
-        if (planning) selected = address;
-        else requestTargets(address);
+        if (planning) {
+          selected = address;
+          selectedPremove = true;
+        } else if (boardAcceptsInput()) {
+          selectedPremove = false;
+          requestTargets(address);
+        }
       }
     } else if (selected) {
-      chooseDestination(selected, address);
+      chooseDestination(selected, address, false, selectedPremove);
       return;
     }
     drawBoard();
@@ -1143,11 +1157,13 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   content.addEventListener("click", click);
   content.addEventListener("change", change);
   const drag = bindBoardDrag(slot, {
-    begin(from) {
-      if (!boardAcceptsInput()) return false;
+    captureIntent: () => Boolean(active() && match().state.turn !== match().side),
+    begin(from, startedPremove) {
+      if (startedPremove ? !active() || plannedBoard().board?.[from]?.[0] !== match().side : !boardAcceptsInput()) return false;
       dragSource = from;
       dropped = null;
-      if (match()?.state.turn === match()?.side) {
+      if (!startedPremove && match()?.state.turn === match()?.side) {
+        selectedPremove = false;
         premoveNotice = "";
         requestTargets(from);
       }
@@ -1158,12 +1174,12 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       dragSource = null;
       drawBoard();
     },
-    drop: (from, to) => chooseDestination(from, to, true)
+    drop: (from, to, startedPremove) => chooseDestination(from, to, true, startedPremove)
   });
   const annotations = bindBoardAnnotations(slot, { onRightClick: () => cancelPremoves() });
   document.addEventListener("contextmenu", cancelPremovesOnRightClick, true);
-  function clearBoardInput(keepDrag = false, keepPromotion = false) {
-    clearSelection();
+  function clearBoardInput(keepDrag = false, keepPromotion = false, keepSelection = false) {
+    if (!keepSelection) clearSelection();
     if (!keepDrag) dragSource = null;
     if (!keepPromotion) {
       promotion = null;
@@ -1233,9 +1249,11 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       animatedSubmission = undefined;
       lastMoveCount = moveCount;
       if (newMatch || data?.revision !== lastRevision) {
-        const keepDrag = !newMatch && dragSource && active() &&
-          data.state.turn !== data.side && plannedBoard().board?.[dragSource]?.[0] === data.side;
-        clearBoardInput(keepDrag, !newMatch && active() && Boolean(promotion?.preview));
+        const canKeepInput = !newMatch && !wasBrowsing && active();
+        const projected = canKeepInput && plannedBoard().board;
+        const keepDrag = canKeepInput && drag.intent && projected?.[drag.source]?.[0] === data.side;
+        const keepSelection = canKeepInput && selectedPremove && projected?.[selected]?.[0] === data.side;
+        clearBoardInput(keepDrag, canKeepInput && Boolean(promotion?.preview), keepSelection);
         premoveRequest = undefined;
         claiming = false;
       }
