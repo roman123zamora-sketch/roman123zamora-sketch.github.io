@@ -27,27 +27,38 @@ export function annotationRoute(from, to, isSquare = () => true, waypoints = [])
   return [from, to];
 }
 
-export function arrowShape(points, edge, color) {
-  const width = edge / 5;
+export function arrowOutline(points, edge) {
+  const halfShaft = edge / 10;
+  const halfHead = edge / 5;
   const tip = points.at(-1);
-  const direction = vector(points.at(-2), tip);
-  const base = shifted(tip, direction, -.3 * edge / Math.max(Math.abs(direction.x), Math.abs(direction.y)));
-  const start = shifted(points[0], vector(points[0], points[1]), .3 * edge);
-  const group = document.createElementNS(NS, "g");
-  const line = document.createElementNS(NS, "polyline");
-  const polygon = document.createElementNS(NS, "polygon");
-  const pointString = ({ x, y }) => `${x},${y}`;
-  line.setAttribute("points", [start, ...points.slice(1, -1), base].map(pointString).join(" "));
-  line.setAttribute("stroke-width", width);
-  const normal = { x: -direction.y, y: direction.x };
-  polygon.setAttribute("points", [tip, shifted(base, normal, width), shifted(base, normal, -width)].map(pointString).join(" "));
-  if (color) {
-    line.setAttribute("stroke", color);
-    line.setAttribute("fill", "none");
-    line.setAttribute("stroke-linejoin", "round");
-    polygon.setAttribute("fill", color);
+  const initial = vector(points[0], points[1]);
+  const final = vector(points.at(-2), tip);
+  const start = shifted(points[0], initial, .3 * edge);
+  const base = shifted(tip, final, -.3 * edge);
+  const normal = direction => ({ x: -direction.y, y: direction.x });
+  function shaftSide(sign) {
+    const offset = sign * halfShaft;
+    const side = [shifted(start, normal(initial), offset)];
+    // Knight arrows have one right-angle bend. The two offsets meet at its corner.
+    if (points.length === 3) {
+      const elbow = shifted(points[1], normal(initial), offset);
+      side.push(shifted(elbow, normal(final), offset));
+    }
+    side.push(shifted(base, normal(final), offset));
+    return side;
   }
-  group.append(line, polygon);
+  return [
+    ...shaftSide(1), shifted(base, normal(final), halfHead), tip,
+    shifted(base, normal(final), -halfHead), ...shaftSide(-1).reverse()
+  ];
+}
+
+export function arrowShape(points, edge, color) {
+  const group = document.createElementNS(NS, "g");
+  const polygon = document.createElementNS(NS, "polygon");
+  polygon.setAttribute("points", arrowOutline(points, edge).map(({ x, y }) => `${x},${y}`).join(" "));
+  if (color) polygon.setAttribute("fill", color);
+  group.append(polygon);
   return group;
 }
 
