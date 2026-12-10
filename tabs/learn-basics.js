@@ -238,7 +238,6 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     save();
     updateRows();
     report(text, "correct");
-    playSound("solved");
     draw();
     if (index + 1 < lesson.exercises.length) {
       advanceTimer = setTimeout(() => start(lesson, index + 1), 1600);
@@ -253,7 +252,6 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     busy = false;
     selected = null;
     report(text, "wrong");
-    playSound("wrong");
     retry.hidden = false;
     replayDecision.hidden = !exercise.playout || !lastDecision;
     draw();
@@ -293,7 +291,6 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     if (expected.from !== intent.from || expected.to !== intent.to ||
         (expected.promotion ?? null) !== (intent.promotion ?? null)) {
       report("That move is legal. Try the continuation that fits this exercise.", "wrong");
-      playSound("wrong");
       draw();
       return;
     }
@@ -469,7 +466,6 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       const outcome = lessonResult(exercise, before, result);
       if (outcome === "retry") {
         report(exercise.mate ? "That move doesn’t force mate in the moves left. Try another move." : "That move is legal. Look for a move that meets the goal.", "wrong");
-        playSound("wrong");
         return;
       }
       frame = result;
@@ -531,8 +527,9 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       placement.from.delete(from);
       delete placement.targets[to];
       selected = null;
+      playSound("move");
       if (!placement.from.size) complete();
-      else { playSound("move"); draw(); }
+      else draw();
     } else if (choices[0].promotion) {
       promotion = choices;
       promotionDragged = dragged;
@@ -542,7 +539,8 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   }
 
   function select(square) {
-    if (selected && selected !== square && drop(selected, square)) return;
+    const friendly = frame.state.board[square]?.[0] === frame.state.turn;
+    if (selected && !friendly && drop(selected, square)) return;
     selected = selected !== square && canMove(square) ? square : null;
     draw();
   }

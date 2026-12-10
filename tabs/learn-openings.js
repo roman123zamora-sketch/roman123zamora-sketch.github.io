@@ -36,7 +36,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
               <span class="opening-completion-medal" aria-hidden="true">${toolIcon("completion")}</span>
               <h2 id="opening-completion-title">Opening complete!</h2>
               <p id="opening-completion-line"></p>
-              <button type="button" class="primary" data-dismiss-completion>Keep studying</button>
+              <button type="button" class="primary" data-dismiss-completion>Continue</button>
             </section>
           </div>
         </div>

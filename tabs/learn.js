@@ -6,10 +6,9 @@ import { accountStorageKey, readSetting, writeSetting } from "../game/session.js
 import { movementLessons } from "../game/piece-movement.js";
 import { openingFamilies, openingLines } from "./opening-lines.js";
 import { openOpening } from "./learn-openings.js";
-import { openMovement } from "./learn-movement.js";
+import { movementExerciseId, openMovement } from "./learn-movement.js";
 
 const progressKey = "exalted-chess-learn-v2";
-const movementCount = movementLessons.reduce((count, lesson) => count + lesson.exercises.length, 0);
 
 export default function learn(content) {
   const key = accountStorageKey(progressKey);
@@ -77,11 +76,13 @@ export default function learn(content) {
         <div class="learn-basics-sections">
       <details class="learn-section puzzle-menu" data-section="movement" ${expanded.movement !== false ? "open" : ""}>
         <summary><h2>Piece Movement</h2></summary>
-        <div class="learn-summary">
-          <progress max="${movementCount}" value="${movement.completed?.length ?? 0}" aria-label="Movement exercise completion"></progress>
-          <span>${movement.completed?.length ?? 0} of ${movementCount} exercises complete</span>
-          <button type="button" class="primary" data-movement>${movement.board ? "Continue exercises" : "Start exercises"}</button>
-        </div>
+        <ul>${movementLessons.map((piece, index) => {
+          const completed = piece.exercises.filter((_, step) => movement.completed?.includes(movementExerciseId(piece, step))).length;
+          return `<li><button type="button" class="learn-row" data-movement="${index}">
+            <strong>${piece.name}</strong><span>${completed}/${piece.exercises.length}</span>
+            <span aria-hidden="true">→</span>
+          </button></li>`;
+        }).join("")}</ul>
       </details>
       ${basicLevels.map(level => `
         <details class="learn-section puzzle-menu" data-section="${level.id}" ${expanded[level.id] ? "open" : ""}>
@@ -123,15 +124,15 @@ export default function learn(content) {
     }
     for (const button of panel.querySelectorAll("[data-opening], [data-basic], [data-practice-lesson], [data-movement]")) {
       button.onclick = () => {
-        const { opening, basic, practiceLesson, practiceStep, start } = button.dataset;
+        const { opening, basic, practiceLesson, practiceStep, movement: piece, start } = button.dataset;
         openView(opening ? { opening } : basic ? { basic } :
-          practiceLesson ? { practiceLesson, practiceStep } : { movement: true }, start);
+          practiceLesson ? { practiceLesson, practiceStep } : { movement: true }, start, piece === undefined ? undefined : Number(piece));
       };
     }
     if (focus) panel.querySelector("h1").focus();
   }
 
-  function openView(next, start) {
+  function openView(next, start, firstPiece) {
     if (!next) return;
     const { opening, basic, practiceLesson, practiceStep, movement: movementView } = next;
     const pages = basic ? basicLevels : practicePages;
@@ -142,7 +143,7 @@ export default function learn(content) {
     view = next;
     save();
     if (opening) closeExercise = openOpening(panel, lesson, openings, save, exitExercise, start);
-    else if (movementView) closeExercise = openMovement(panel, movement, save, exitExercise);
+    else if (movementView) closeExercise = openMovement(panel, movement, save, exitExercise, firstPiece);
     else closeExercise = openBasics(panel, level, lesson, basic ? basics : practice, save, exitExercise,
       practiceStep === undefined ? undefined : Number(practiceStep), (entryId, step) => {
         view = { ...(basic ? { basic: entryId } : { practiceLesson: entryId }), practiceStep: step };

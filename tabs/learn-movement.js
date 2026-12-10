@@ -8,7 +8,11 @@ import { getTheme } from "../ui/board-themes.js";
 import { createChessPiece, showPromotionChoices } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
 
-export function openMovement(panel, progress, save, home) {
+export function movementExerciseId(piece, index) {
+  return piece.type + "-" + (piece.type === "P" ? [1, 4, 6, 7][index] : index + 1);
+}
+
+export function openMovement(panel, progress, save, home, firstPiece) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
@@ -52,7 +56,7 @@ export function openMovement(panel, progress, save, home) {
   let destroyed = false;
 
   let advanceTimer;
-  const id = (p, i) => movementLessons[p].type + "-" + (movementLessons[p].type === "P" ? [1, 4, 6, 7][i] : i + 1);
+  const id = (p, i) => movementExerciseId(movementLessons[p], i);
   const nextUnfinished = p => movementLessons[p].exercises.findIndex((_, i) => !completed.has(id(p, i)));
 
   for (const [p, lesson] of movementLessons.entries()) {
@@ -149,6 +153,7 @@ export function openMovement(panel, progress, save, home) {
     if (promoted) type = promoted;
     if (move.capture) apples = apples.filter(apple => apple !== move.capture);
     selected = false;
+    playPositionMove({ captured: move.capture, promotion: promoted });
     if (!apples.length) {
       const stars = efficiencyStars(movesPlayed, target);
       if (!stars) {
@@ -165,7 +170,6 @@ export function openMovement(panel, progress, save, home) {
       completed.add(key);
       status.textContent = "Exercise complete!";
       status.dataset.outcome = "correct";
-      playPositionMove({ captured: move.capture, promotion: promoted }, undefined, undefined, "solved");
       const next = following(piece, index);
       if (next) advanceTimer = setTimeout(() => {
         const restoreFocus = document.activeElement === buttons[piece];
@@ -175,7 +179,6 @@ export function openMovement(panel, progress, save, home) {
     } else {
       status.textContent = move.capture ? "Apple collected." : "";
       status.dataset.outcome = "";
-      playPositionMove({ captured: move.capture, promotion: promoted });
     }
     updateProgress();
     draw();
@@ -235,7 +238,8 @@ export function openMovement(panel, progress, save, home) {
   const restoredExercise = movementLessons[restoredPiece].exercises[progress.exercise] ? progress.exercise : 0;
   const resume = restoredPiece === progress.piece && restoredExercise === progress.exercise;
   const next = resume && progress.board?.apples?.length === 0 && following(restoredPiece, restoredExercise);
-  if (next) start(...next);
+  if (movementLessons[firstPiece] && (firstPiece !== restoredPiece || !resume || !progress.board?.apples?.length)) start(firstPiece, Math.max(0, nextUnfinished(firstPiece)));
+  else if (next) start(...next);
   else start(restoredPiece, restoredExercise, resume);
   $("h1").focus();
 
