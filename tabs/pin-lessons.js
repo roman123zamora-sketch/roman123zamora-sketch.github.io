@@ -1,18 +1,18 @@
 const move = (from, to) => ({ from, to });
 const position = (id, board, instruction, feedback, fields) =>
   ({ id, setup: { board }, instruction, feedback, ...fields });
+const relativePin = {f6:"wK",e5:"wB",b8:"bQ",h7:"bK",c7:"bN"};
 const play = (id, board, from, to, instruction, feedback) =>
-  position(id, board, instruction, feedback, { goal: "land", target: to, solution: [move(from, to)] });
-const question = (id, board, instruction, choices, answer, feedback) =>
-  position(id, board, instruction, feedback, { question: { choices, answer } });
-
+  position(id, board, instruction, feedback, { goal: "land", from, target: to, solution: [move(from, to)] });
 export const pinExercises = [
-  question("identify-anchor", {a1:"wK",d1:"wR",d5:"bN",d8:"bK"},
-    "What stops Black’s knight from jumping away?", ["It would expose its king", "It would expose its queen"], "It would expose its king",
-    "The rook would give check up the d-file. That makes this an absolute pin."),
-  question("relative-permission", {a1:"wK",e3:"wB",b8:"bQ",h8:"bK",c7:"bN"},
-    "Can the knight on c7 legally jump to e8?", ["Yes", "No"], "Yes",
-    "It would uncover an attack on the queen, but Black’s king is safe. A relative pin does not make the move illegal."),
+  play("identify-anchor", {a1:"wK",c1:"wR",d5:"bN",d8:"bK"}, "c1","d1",
+    "Move your rook onto the d-file to pin Black’s knight to its king.",
+    "The knight cannot jump away because it would expose its king to your rook."),
+  position("relative-permission", relativePin,
+    "Play Black. The bishop pins your knight to the queen. Jump to e8 with check.",
+    "The knight can move because its own king is safe. White has to answer the check before taking the queen.",
+    { setup: { board: relativePin, turn: "b" },
+      black: true, goal: "land", from: "c7", target: "e8", solution: [move("c7","e8")] }),
   position("king-pin", {a1:"wK",c1:"wR",b4:"wB",c8:"bK",d6:"bN",c7:"bP"},
     "Capture the knight that looks defended by a pawn.",
     "The c7-pawn cannot capture on d6 because it would expose its king to your rook.",
@@ -21,7 +21,7 @@ export const pinExercises = [
     "Your rook is pinned. Use it to capture the attacker without exposing your king.",
     "The rook stayed on the e-file the whole time and removed the pinning rook."),
   play("move-the-king", {e1:"wK",e2:"wN",e8:"bR",a8:"bK"}, "e1","f1",
-    "Move the king to f1 to free the knight. Why can’t the knight jump first?",
+    "Move the king to f1 to free the knight.",
     "The king is off the e-file. The knight can now leave the file without exposing check."),
   play("pin-the-knight", {a1:"wK",e2:"wB",c6:"bN",e8:"bK",h7:"bP"}, "e2","b5",
     "Put your bishop on the diagonal through Black’s knight and king.",

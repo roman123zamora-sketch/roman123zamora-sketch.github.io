@@ -37,10 +37,8 @@ for (const group of groups) for (const lesson of group.lessons) {
     const key = JSON.stringify([first.state.turn, Object.entries(first.state.board).sort()]);
     assert.ok(!positions.has(key), "Repeated start in " + lesson.id + "/" + exercise.id);
     positions.add(key);
-    if (exercise.question) {
-      assert.ok(exercise.question.choices.includes(exercise.question.answer), exercise.id);
-      continue;
-    }
+    assert.equal(exercise.question, undefined, lesson.id + "/" + exercise.id);
+    assert.ok(!exercise.instruction.endsWith("?"), exercise.instruction);
     if (exercise.sequence) {
       const frames = await load(exercise.setup, exercise.sequence);
       assert.equal(frames.length, exercise.sequence.length + 1, exercise.id);

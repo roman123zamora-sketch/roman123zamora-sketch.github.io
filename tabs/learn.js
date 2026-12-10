@@ -45,7 +45,7 @@ export default function learn(content) {
             <button type="button" class="learn-row" data-practice-lesson="${lesson.id}">
               <strong>${completed.length === lesson.exercises.length ? "Replay lesson" : completed.length ? "Continue" : "Start lesson"}</strong><span aria-hidden="true">→</span>
             </button>
-            <div class="action-row">${lesson.exercises.map((exercise, index) => `
+            <div class="puzzle-number-grid">${lesson.exercises.map((exercise, index) => `
               <button type="button" data-practice-lesson="${lesson.id}" data-practice-step="${index}"
                 aria-label="Exercise ${index + 1}, ${practice.scores?.[lesson.id]?.[exercise.id] ?? 0} of 3 stars">
                 ${index + 1} <span class="puzzle-stars">${starDisplay(practice.scores?.[lesson.id]?.[exercise.id])}</span>

@@ -73,13 +73,13 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     button.append(label);
     button.onclick = () => start(entry);
     const group = document.createElement("details");
-    group.className = "puzzle-menu";
+    group.className = "puzzle-menu learn-exercise-group";
     const heading = document.createElement("summary");
     const title = document.createElement("span");
     title.textContent = entry.title;
     heading.append(title, count);
     const steps = document.createElement("div");
-    steps.className = "action-row learn-exercise-steps";
+    steps.className = "puzzle-number-grid";
     entry.exercises.forEach((_, step) => {
       const choice = document.createElement("button");
       choice.type = "button";
@@ -105,7 +105,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       }
       [...steps.children].forEach((button, step) => {
         const stars = best(entry, step);
-        button.innerHTML = `Exercise ${step + 1} <span class="puzzle-stars">${starDisplay(stars)}</span>`;
+        button.innerHTML = `${step + 1} <span class="puzzle-stars">${starDisplay(stars)}</span>`;
         button.setAttribute("aria-label", `Exercise ${step + 1}, ${stars} of 3 stars`);
         if (entry === lesson && step === index) button.setAttribute("aria-current", "step");
         else button.removeAttribute("aria-current");

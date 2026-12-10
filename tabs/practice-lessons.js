@@ -84,7 +84,7 @@ const patterns = { id:"patterns", title:"Checkmate Patterns", lessons: [
 const tactics = { id:"tactics", title:"Tactics", lessons:[
   lesson("pins","Pins","An absolute pin means moving the pinned piece would expose its king. A relative pin to a valuable piece can be broken when the trade is worth it.",[
     drill("king-pin",{ a1:"wK",c1:"wR",b4:"wB",c8:"bK",d6:"bN",c7:"bP" },{
-      goal:"safeCapture",solution:[move("b4","d6")],instruction:"Take the knight on d6. Can Black’s c-pawn legally recapture?",
+      goal:"safeCapture",solution:[move("b4","d6")],instruction:"Take the knight on d6 while the c-pawn is pinned.",
       feedback:"The pawn on c7 is pinned to its king. Taking on d6 would expose check from the rook." })
   ]),
   lesson("skewers","Skewers","Attack the king or a more valuable piece first. When it leaves the line, take what was behind it.",[

@@ -1,7 +1,7 @@
 import { glidePiece } from "../ui/piece-glide.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
 import { openingFamilies } from "./opening-lines.js";
-import { bindBoardAnnotations } from "../ui/board-annotations.js";
+import { annotationRoute, bindBoardAnnotations } from "../ui/board-annotations.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -135,13 +135,23 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     const placements = [];
     edges.forEach((edge, index) => {
       const color = colors[index % colors.length];
-      const [x, y] = point(edge.move.from);
-      const [tx, ty] = point(edge.move.to);
-      const length = Math.hypot(tx - x, ty - y);
-      const dx = (tx - x) / length, dy = (ty - y) / length;
+      const { from, to } = edge.move;
+      let route = annotationRoute(from, to) ?? [from, to];
+      if (route.length === 3 && current().state.board[route[1]]) {
+        const alternate = annotationRoute(to, from).reverse();
+        if (!current().state.board[alternate[1]]) route = alternate;
+      }
+      const points = route.map(point);
+      const [x, y] = points[0];
+      const [tx, ty] = points.at(-1);
+      const [lastX, lastY] = points.at(-2);
+      const length = Math.hypot(tx - lastX, ty - lastY);
+      const dx = (tx - lastX) / length, dy = (ty - lastY) / length;
       const endX = tx - dx * .26, endY = ty - dy * .26;
       const path = document.createElementNS(ns, "path");
-      path.setAttribute("d", `M${x} ${y} L${endX} ${endY}`);
+      path.setAttribute("d", "M" + [...points.slice(0, -1), [endX, endY]].map(pair => pair.join(" ")).join(" L"));
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke-linejoin", "round");
       path.setAttribute("stroke", color);
       const head = document.createElementNS(ns, "polygon");
       head.setAttribute("points", `${tx},${ty} ${endX - dy * .18},${endY + dx * .18} ${endX + dy * .18},${endY - dx * .18}`);
@@ -158,33 +168,53 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       const reason = edge.reason.match(/^.*?(?:[.!?](?=\s|$)|$)/)?.[0] || edge.reason;
       tip.append(label, document.createTextNode(reason));
       tips.append(tip);
-      placements.push({ tip, x, y, tx, ty, dx, dy });
+      placements.push({ tip, color, x, y, tx, ty });
     });
     svg.setAttribute("aria-hidden", "true");
     teacher.append(svg, tips);
     const { width, height } = teacher.getBoundingClientRect();
     const placed = [];
-    for (const { tip, tx, ty, dx, dy } of placements) {
+    for (const { tip, color, tx, ty } of placements) {
       const w = tip.offsetWidth, h = tip.offsetHeight;
       const x = tx * width / 8, y = ty * height / 8;
-      const candidates = [[x + 14, y - h / 2], [x - w - 14, y - h / 2],
-        [x - w / 2, y - h - 18], [x - w / 2, y + 18],
-        [x + dx * 30 - w / 2, y + dy * 30 - h / 2], [4, 4], [width - w - 4, 4],
-        [4, height - h - 4], [width - w - 4, height - h - 4]];
+      const candidates = [];
+      for (const offset of [0, .5, 1, 1.5, 2]) {
+        const shift = offset * width / 8;
+        for (const sign of [-1, 1]) {
+          candidates.push([x + 9, y - h / 2 + sign * shift], [x - w - 9, y - h / 2 + sign * shift],
+            [x - w / 2 + sign * shift, y - h - 9], [x - w / 2 + sign * shift, y + 9]);
+        }
+      }
       const visible = candidates.map(([left, top]) => [Math.max(4, Math.min(left, width - w - 4)), Math.max(4, Math.min(top, height - h - 4))]);
-      const score = ([left, top]) => placed.reduce((total, b) => total +
-        Math.max(0, Math.min(left + w + 4, b.left + b.w) - Math.max(left - 4, b.left)) *
-        Math.max(0, Math.min(top + h + 4, b.top + b.h) - Math.max(top - 4, b.top)), 0) +
-        placements.reduce((total, target) => {
+      const nearest = (left, top) => [Math.max(left, Math.min(x, left + w)), Math.max(top, Math.min(y, top + h))];
+      const score = ([left, top]) => {
+        const [anchorX, anchorY] = nearest(left, top);
+        const distance = Math.hypot(x - anchorX, y - anchorY);
+        const overlap = placed.reduce((total, b) => total +
+          Math.max(0, Math.min(left + w + 4, b.left + b.w) - Math.max(left - 4, b.left)) *
+          Math.max(0, Math.min(top + h + 4, b.top + b.h) - Math.max(top - 4, b.top)), 0);
+        const covered = placements.reduce((total, target) => {
           const covers = (file, rank) => {
             const px = file * width / 8, py = rank * height / 8;
-            return px >= left - 6 && px <= left + w + 6 && py >= top - 6 && py <= top + h + 6;
+            return px >= left - 5 && px <= left + w + 5 && py >= top - 5 && py <= top + h + 5;
           };
-          return total + w * h * (Number(covers(target.tx, target.ty)) + Number(covers(target.x, target.y)));
+          return total + Number(covers(target.tx, target.ty)) + .5 * Number(covers(target.x, target.y));
         }, 0);
+        return distance + overlap * .15 + covered * 85;
+      };
       const [left, top] = visible.reduce((best, point) => score(point) < score(best) ? point : best);
       Object.assign(tip.style, { left: left + "px", top: top + "px" });
       placed.push({ left, top, w, h });
+      if (!width || !height) continue;
+      const [anchorX, anchorY] = nearest(left, top);
+      const leader = document.createElementNS(ns, "line");
+      leader.setAttribute("x1", tx);
+      leader.setAttribute("y1", ty);
+      leader.setAttribute("x2", anchorX * 8 / width);
+      leader.setAttribute("y2", anchorY * 8 / height);
+      leader.setAttribute("stroke", color);
+      leader.classList.add("opening-teacher-leader");
+      svg.prepend(leader);
     }
   }
 

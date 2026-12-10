@@ -126,7 +126,7 @@ export function lessonResult(exercise, before, result) {
     capture: Boolean(move.captured), safeCapture: Boolean(move.captured) && result.gain > 0,
     protect: result.defended && (!exercise.defenderType || before.board[move.from]?.[1] === exercise.defenderType), uncover: result.defended && move.from !== exercise.defender,
     check: ["check", "checkmate"].includes(state.status), king: before.board[move.from]?.[1] === "K",
-    take: move.to === exercise.target && Boolean(move.captured), land: move.to === exercise.target,
+    take: move.to === exercise.target && Boolean(move.captured), land: move.to === exercise.target && (!exercise.from || move.from === exercise.from),
     mate: state.status === "checkmate", pawn: before.board[move.from] === "wP",
     castleK: move.special === "castleK", castleQ: move.special === "castleQ",
     enpassant: move.special === "enpassant", stalemate: state.status === "stalemate",

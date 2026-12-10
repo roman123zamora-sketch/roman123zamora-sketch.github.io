@@ -144,14 +144,6 @@
 .learn-practice-topic > summary .movement-count { margin-inline-start: auto; }
 .practice-exercise-picker { padding: .3rem .55rem .55rem; }
 .practice-exercise-picker .learn-row { grid-template-columns: 1fr auto; }
-.practice-exercise-picker .action-row { flex-wrap: wrap; }
-.practice-exercise-picker > .action-row {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: .35rem;
-}
-.practice-exercise-picker > .action-row button { min-inline-size: 0; padding-inline: .2rem; }
-
 .learn:not(.learn-in-lesson) { max-inline-size: 96rem; }
 .learn-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: start; gap: 12px; }
 .learn-columns > .learn-section { margin: 0; }
@@ -160,10 +152,20 @@
 .learn .puzzle-menu > summary > :is(h2, h4) { margin: 0; }
 .learn .puzzle-menu .puzzle-menu { margin-block: .45rem; }
 .learn-columns .opening-family { margin-inline: .55rem; }
-.learn-exercise-steps button { display: grid; justify-items: center; gap: .15rem; }
-.learn-exercise-steps button[aria-current] { border-color: var(--active-border); background: var(--turn-surface); }
-.practice-exercise-picker > .action-row button { display: grid; justify-items: center; gap: .2rem; }
-.practice-exercise-picker > .action-row .puzzle-stars { font-size: .55rem; }
+.learn-exercise-group > summary,
+.learn-practice-topic > summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5ch .55rem;
+  align-items: center;
+  column-gap: .65rem;
+}
+.learn-exercise-group > summary > :first-child,
+.learn-practice-topic > summary > :first-child { overflow-wrap: anywhere; }
+.learn-exercise-group .movement-count,
+.learn-practice-topic .movement-count { margin: 0; text-align: end; white-space: nowrap; }
+.learn-exercise-group > button { margin: .25rem; }
+.learn .puzzle-number-grid button { min-block-size: 44px; justify-items: center; gap: .12rem; }
+.learn .puzzle-number-grid button[aria-current] { background: var(--turn-surface); }
 .opening-sidebar { display: grid; gap: .4rem; }
 .opening-sidebar .learn-row { display: block; }
 .opening-board-wrap { position: relative; }
@@ -175,3 +177,5 @@
 .opening-workspace .opening-moves { max-block-size: 21rem; overflow: auto; }
 .opening-players .player-name .player-avatar { flex: none; }
 @media (max-width: 52rem) { .learn-columns { grid-template-columns: 1fr; } }
+.opening-teacher-leader { stroke-width: .035; stroke-linecap: round; }
+.learn-exercise-group .movement-count::after { content: none; }
