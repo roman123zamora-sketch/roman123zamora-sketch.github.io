@@ -15,6 +15,7 @@ import { buildOpeningTree, moveKey } from "./opening-tree.js";
 
 let cachedTree;
 const colors = { w: "White", b: "Black" };
+const cuePalette = ["#176455", "#54408c", "#8c451a", "#234e88", "#8c3359"];
 
 export function openOpening(panel, lesson, progress, save, home, start) {
   panel.classList.add("learn-in-lesson");
@@ -110,6 +111,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   const stored = start === undefined ? progress[lesson.id] : null;
   const side = progress[lesson.id]?.side === "b" ? "b" : "w";
   let trail = [];
+  let cueTrail = [];
   let floor = 0;
   let viewedPly;
   let exploring = null;
@@ -118,7 +120,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   const selectedLine = () => tree.lines.get(active);
 
   function remember() {
-    const record = { side, trail, floor, active, exploring };
+    const record = { side, trail, cueTrail, floor, active, exploring };
     progress[active] = record;
     if (active !== lesson.id) progress[lesson.id] = record;
     save();
@@ -137,6 +139,15 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     .filter(edge => edge.choices.some(choice => tree.lines.get(choice.id).family === selectedLine().family));
   const lineEdge = () => familyEdges().find(edge => edge.choices.some(choice => choice.id === active));
 
+  function cueColors(edges) {
+    const previousCue = cueTrail.at(-1);
+    const currentColor = previousCue?.color;
+    const continuation = currentColor && (edges.find(edge => edge.choices.some(choice => choice.id === previousCue.line)) ?? edges[0]);
+    const remainder = continuation ? cuePalette.filter(color => color !== currentColor) : cuePalette;
+    let next = 0;
+    return new Map(edges.map(edge => [edge, edge === continuation ? currentColor : remainder[next++ % remainder.length]]));
+  }
+
   function drawTeacher(edges, orientation) {
     teacher.replaceChildren();
     const overflow = $(".opening-teacher-overflow");
@@ -154,10 +165,10 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     const tips = document.createElement("div");
     tips.className = "opening-teacher-tips";
     tips.setAttribute("aria-label", "Teacher’s directions");
-    const colors = ["#176455", "#54408c", "#8c451a", "#234e88", "#8c3359"];
+    const palette = cueColors(edges);
     const placements = [];
-    edges.forEach((edge, index) => {
-      const color = colors[index % colors.length];
+    edges.forEach(edge => {
+      const color = palette.get(edge);
       const { from, to } = edge.move;
       let route = annotationRoute(from, to) ?? [from, to];
       if (route.length === 3 && current().state.board[route[1]]) {
@@ -326,9 +337,11 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     viewedPly = undefined;
     const focus = document.activeElement;
     const choice = edge && exploring === null ? branchChoice(edge) : undefined;
+    const cue = choice ? { color: cueColors(familyEdges()).get(edge), line: choice.id } : cueTrail.at(-1);
     if (choice) active = choice.id;
     playPositionMove(move, current().state, frame.state);
     trail = [...trail, move];
+    cueTrail = [...cueTrail, cue ?? null];
     frames = [...frames, frame];
     selected = undefined;
     notice = "";
@@ -410,6 +423,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     viewedPly = undefined;
     floor = index;
     trail = line.edges.slice(0, index).map(edge => edge.move);
+    cueTrail = trail.map(() => null);
     frames = line.frames.slice(0, index + 1);
     pending = undefined;
     exploring = null;
@@ -433,6 +447,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     if (pending) pending = undefined;
     else if (ply() > floor) {
       trail = trail.slice(0, -1);
+      cueTrail = cueTrail.slice(0, -1);
       frames = frames.slice(0, -1);
       if (exploring !== null && ply() <= exploring) exploring = null;
     }
@@ -447,6 +462,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     pending = undefined;
     if (exploring !== null) {
       trail = trail.slice(0, exploring);
+      cueTrail = cueTrail.slice(0, exploring);
       frames = frames.slice(0, exploring + 1);
       exploring = null;
     }
@@ -479,6 +495,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       try {
         active = stored.active;
         trail = stored.trail;
+        cueTrail = trail.map((_, index) => cuePalette.includes(stored.cueTrail?.[index]?.color) ? stored.cueTrail[index] : null);
         floor = Math.min(trail.length, stored.floor ?? 0);
         exploring = stored.exploring ?? null;
         const model = await tools.run("courseLesson", { opening: true, line: trail });
