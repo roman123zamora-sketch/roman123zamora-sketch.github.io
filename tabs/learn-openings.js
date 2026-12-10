@@ -1,3 +1,4 @@
+import { toolIcon } from "../ui/tool-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
 import { openingFamilies } from "./opening-lines.js";
@@ -29,6 +30,14 @@ export function openOpening(panel, lesson, progress, save, home, start) {
         <div class="opening-board-wrap board-and-eval">
           <div class="board-slot" aria-busy="true"></div>
           <div class="opening-teacher"></div>
+          <div class="opening-completion" hidden>
+            <section class="panel opening-completion-card" role="dialog" aria-labelledby="opening-completion-title" aria-describedby="opening-completion-line">
+              <span class="opening-completion-medal" aria-hidden="true">${toolIcon("completion")}</span>
+              <h2 id="opening-completion-title">Opening complete!</h2>
+              <p id="opening-completion-line"></p>
+              <button type="button" class="primary" data-dismiss-completion>Keep studying</button>
+            </section>
+          </div>
         </div>
         <p class="learn-feedback" role="status">Loading opening…</p>
         <div class="action-row learn-next">
@@ -58,6 +67,15 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   const boardSide = addBoardFlip(slot, render);
   const feedback = $(".learn-feedback");
   const teacher = $(".opening-teacher");
+  const completion = $(".opening-completion");
+  const dismissCompletion = $("[data-dismiss-completion]");
+  dismissCompletion.onclick = () => {
+    completion.hidden = true;
+    $("[data-replay]").focus({ preventScroll: true });
+  };
+  completion.onkeydown = event => {
+    if (event.key === "Escape") dismissCompletion.click();
+  };
   const sidebar = $(".opening-sidebar");
   for (const family of openingFamilies) {
     const group = document.createElement("details");
@@ -219,6 +237,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   }
 
   function viewPly(target) {
+    completion.hidden = true;
     viewedPly = target >= ply() ? undefined : Math.max(0, target);
     selected = undefined;
     render();
@@ -289,7 +308,8 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   function append(frame, move, edge, dragged) {
     viewedPly = undefined;
     const focus = document.activeElement;
-    if (edge && exploring === null) active = branchChoice(edge).id;
+    const choice = edge && exploring === null ? branchChoice(edge) : undefined;
+    if (choice) active = choice.id;
     playPositionMove(move, current().state, frame.state);
     trail = [...trail, move];
     frames = [...frames, frame];
@@ -298,6 +318,17 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     remember();
     render();
     if (!dragged) glidePiece(slot, move);
+    const line = selectedLine();
+    const main = active.endsWith("-main");
+    if (choice && choice.index === line.edges.length - 1 && (!main || !familyEdges().length)) {
+      const family = openingFamilies.find(item => item.id === line.family);
+      $("#opening-completion-line").textContent = main
+        ? `You completed the ${family.title} lesson.`
+        : `You completed ${family.title} — ${line.title}.`;
+      completion.hidden = false;
+      dismissCompletion.focus({ preventScroll: true });
+      return;
+    }
     if (slot.contains(focus)) {
       const next = lineEdge();
       const destination = next && slot.querySelector(`[data-square="${next.move.from}"]`);
@@ -357,6 +388,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   }
 
   function reset(index) {
+    completion.hidden = true;
     const line = selectedLine();
     viewedPly = undefined;
     floor = index;
@@ -379,6 +411,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   };
   $("[data-course]").onclick = home;
   $("[data-back]").onclick = () => {
+    completion.hidden = true;
     if (viewedPly !== undefined) return viewPly(viewedPly - 1);
     if (pending) pending = undefined;
     else if (ply() > floor) {

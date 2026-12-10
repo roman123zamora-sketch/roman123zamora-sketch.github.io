@@ -179,3 +179,26 @@
 @media (max-width: 52rem) { .learn-columns { grid-template-columns: 1fr; } }
 .opening-teacher-leader { stroke-width: .035; stroke-linecap: round; }
 .learn-exercise-group .movement-count::after { content: none; }
+
+.opening-completion:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  padding: .75rem;
+  background: #151411a6;
+}
+.opening-completion-card {
+  inline-size: min(100%, 22rem);
+  display: grid;
+  justify-items: center;
+  gap: .65rem;
+  padding: clamp(.8rem, 4vw, 1.5rem);
+  text-align: center;
+  border-color: #ad8561;
+  box-shadow: 0 .5rem 1.5rem #0007;
+}
+.opening-completion-card :is(h2, p) { margin: 0; }
+.opening-completion-medal { display: block; inline-size: clamp(2.75rem, 10vw, 4.25rem); }
+.opening-completion-medal svg { display: block; inline-size: 100%; block-size: auto; }

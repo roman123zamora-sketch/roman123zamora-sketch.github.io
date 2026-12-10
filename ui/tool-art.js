@@ -2,6 +2,10 @@ import { cardArt } from "./time-control-art.js";
 
 const bronze = "#ad8561";
 const icons = {
+  completion: `
+    <path d="m12 21-4 15 8-3 4 5 4-15m4-2 4 15-8-3-4 5-4-15" fill="${bronze}"/>
+    <path d="m20 3 11 5v12l-11 6-11-6V8Z" fill="#e8bf77"/>
+    <path d="m14.5 14 3.5 3.5 7-7" fill="none" stroke-width="2.5"/>`,
   analysis: `
     <path d="m26 23 10 9a2.8 2.8 0 0 1-4 4L22 26Z" fill="${bronze}"/>
     <circle cx="16.5" cy="16.5" r="12"/>
