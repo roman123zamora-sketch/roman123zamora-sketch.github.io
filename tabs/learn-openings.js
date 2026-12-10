@@ -39,6 +39,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
             </section>
           </div>
         </div>
+        <div class="opening-teacher-overflow" hidden></div>
         <p class="learn-feedback" role="status">Loading opening…</p>
         <div class="action-row learn-next">
           <button type="button" data-back>Back</button>
@@ -138,6 +139,10 @@ export function openOpening(panel, lesson, progress, save, home, start) {
 
   function drawTeacher(edges, orientation) {
     teacher.replaceChildren();
+    const overflow = $(".opening-teacher-overflow");
+    overflow.replaceChildren();
+    overflow.hidden = true;
+    if (!edges.length) return;
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 8 8");
@@ -160,7 +165,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
         if (!current().state.board[alternate[1]]) route = alternate;
       }
       const points = route.map(point);
-      const [x, y] = points[0];
       const [tx, ty] = points.at(-1);
       const [lastX, lastY] = points.at(-2);
       const length = Math.hypot(tx - lastX, ty - lastY);
@@ -186,53 +190,66 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       const reason = edge.reason.match(/^.*?(?:[.!?](?=\s|$)|$)/)?.[0] || edge.reason;
       tip.append(label, document.createTextNode(reason));
       tips.append(tip);
-      placements.push({ tip, color, x, y, tx, ty });
+      placements.push({ tip, points, tx, ty });
     });
     svg.setAttribute("aria-hidden", "true");
     teacher.append(svg, tips);
     const { width, height } = teacher.getBoundingClientRect();
     const placed = [];
-    for (const { tip, color, tx, ty } of placements) {
+    const segments = placements.flatMap(({ points }) => points.slice(1).map((point, i) =>
+      [points[i], point].map(([x, y]) => [x * width / 8, y * height / 8])));
+
+    function crossesArrow(rect) {
+      // Reserve room for the stroke, arrowhead and bubble shadow.
+      const padding = Math.max(width, height) * .19 / 8 + 5;
+      const min = [rect.left - padding, rect.top - padding];
+      const max = [rect.left + rect.w + padding, rect.top + rect.h + padding];
+      return segments.some(([start, end]) => {
+        let enter = 0, exit = 1;
+        for (const axis of [0, 1]) {
+          const delta = end[axis] - start[axis];
+          if (!delta) {
+            if (start[axis] < min[axis] || start[axis] > max[axis]) return false;
+            continue;
+          }
+          const a = (min[axis] - start[axis]) / delta;
+          const b = (max[axis] - start[axis]) / delta;
+          enter = Math.max(enter, Math.min(a, b));
+          exit = Math.min(exit, Math.max(a, b));
+        }
+        return enter <= exit;
+      });
+    }
+
+    for (const { tip, tx, ty } of placements) {
       const w = tip.offsetWidth, h = tip.offsetHeight;
       const x = tx * width / 8, y = ty * height / 8;
       const candidates = [];
-      for (const offset of [0, .5, 1, 1.5, 2]) {
+      for (const offset of [0, .5, 1, 1.5, 2, 3, 4]) {
         const shift = offset * width / 8;
+        const gap = Math.max(width, height) * .19 / 8 + 8;
         for (const sign of [-1, 1]) {
-          candidates.push([x + 9, y - h / 2 + sign * shift], [x - w - 9, y - h / 2 + sign * shift],
-            [x - w / 2 + sign * shift, y - h - 9], [x - w / 2 + sign * shift, y + 9]);
+          candidates.push([x + gap, y - h / 2 + sign * shift], [x - w - gap, y - h / 2 + sign * shift],
+            [x - w / 2 + sign * shift, y - h - gap], [x - w / 2 + sign * shift, y + gap]);
         }
       }
-      const visible = candidates.map(([left, top]) => [Math.max(4, Math.min(left, width - w - 4)), Math.max(4, Math.min(top, height - h - 4))]);
-      const nearest = (left, top) => [Math.max(left, Math.min(x, left + w)), Math.max(top, Math.min(y, top + h))];
-      const score = ([left, top]) => {
-        const [anchorX, anchorY] = nearest(left, top);
-        const distance = Math.hypot(x - anchorX, y - anchorY);
-        const overlap = placed.reduce((total, b) => total +
-          Math.max(0, Math.min(left + w + 4, b.left + b.w) - Math.max(left - 4, b.left)) *
-          Math.max(0, Math.min(top + h + 4, b.top + b.h) - Math.max(top - 4, b.top)), 0);
-        const covered = placements.reduce((total, target) => {
-          const covers = (file, rank) => {
-            const px = file * width / 8, py = rank * height / 8;
-            return px >= left - 5 && px <= left + w + 5 && py >= top - 5 && py <= top + h + 5;
-          };
-          return total + Number(covers(target.tx, target.ty)) + .5 * Number(covers(target.x, target.y));
-        }, 0);
-        return distance + overlap * .15 + covered * 85;
-      };
-      const [left, top] = visible.reduce((best, point) => score(point) < score(best) ? point : best);
-      Object.assign(tip.style, { left: left + "px", top: top + "px" });
-      placed.push({ left, top, w, h });
-      if (!width || !height) continue;
-      const [anchorX, anchorY] = nearest(left, top);
-      const leader = document.createElementNS(ns, "line");
-      leader.setAttribute("x1", tx);
-      leader.setAttribute("y1", ty);
-      leader.setAttribute("x2", anchorX * 8 / width);
-      leader.setAttribute("y2", anchorY * 8 / height);
-      leader.setAttribute("stroke", color);
-      leader.classList.add("opening-teacher-leader");
-      svg.prepend(leader);
+      const distance = ({ left, top }) => Math.hypot(
+        x - Math.max(left, Math.min(x, left + w)),
+        y - Math.max(top, Math.min(y, top + h)));
+      const best = candidates.map(([left, top]) => ({
+        left: Math.max(4, Math.min(left, width - w - 4)),
+        top: Math.max(4, Math.min(top, height - h - 4)), w, h
+      })).sort((a, b) => distance(a) - distance(b)).find(rect =>
+        w + 8 <= width && h + 8 <= height && !crossesArrow(rect) && !placed.some(other =>
+          rect.left < other.left + other.w + 6 && rect.left + w + 6 > other.left &&
+          rect.top < other.top + other.h + 6 && rect.top + h + 6 > other.top));
+      if (best) {
+        Object.assign(tip.style, { left: best.left + "px", top: best.top + "px" });
+        placed.push(best);
+      } else {
+        overflow.hidden = false;
+        overflow.append(tip);
+      }
     }
   }
 

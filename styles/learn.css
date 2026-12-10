@@ -177,7 +177,18 @@
 .opening-workspace .opening-moves { max-block-size: 21rem; overflow: auto; }
 .opening-players .player-name .player-avatar { flex: none; }
 @media (max-width: 52rem) { .learn-columns { grid-template-columns: 1fr; } }
-.opening-teacher-leader { stroke-width: .035; stroke-linecap: round; }
+.opening-teacher-overflow:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+}
+.opening-teacher-overflow .opening-teacher-tip {
+  position: static;
+  width: auto;
+  max-width: 100%;
+  color: #201e1b;
+}
 .learn-exercise-group .movement-count::after { content: none; }
 
 .opening-completion:not([hidden]) {
