@@ -858,7 +858,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       <span class="bot-emblem" aria-hidden="true"></span>
       <label class="rating-choice">Opponent
         <select data-bot>
-          ${bots.map(bot => `<option value="${bot.id}"${bot === selectedBot ? " selected" : ""}>${bot.name} · ${bot.rating} Elo</option>`).join("")}
+          ${bots.map(bot => `<option value="${bot.id}"${bot === selectedBot ? " selected" : ""}>${bot.name}${typeof bot.rating === "number" ? ` · ${bot.rating} Elo` : ""}</option>`).join("")}
         </select>
       </label>
     </div>

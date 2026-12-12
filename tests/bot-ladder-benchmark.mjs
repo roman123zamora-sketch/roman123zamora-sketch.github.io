@@ -76,7 +76,10 @@ function runGame(pair,opening,strongerSide)
   local status=Chess.status(state)
   if status=="checkmate" then return state.turn==strongerSide and "loss" or "win",ply end
   if status=="draw" or status=="stalemate" or Chess.claimReason(state) then return "draw",ply end
-  if ply==${cap} then return "cap",ply end
+  if ply==${cap} then
+   local score=Bot.evaluatePosition(state)*(state.turn==strongerSide and 1 or -1)
+   return "cap",ply,score
+  end
   local profile=roster[state.turn==strongerSide and pair+1 or pair]
   local options={book={},families={},snapshots=snapshots,nodes=${production ? "nil" : "reduced[profile.id]"}}
   local move=assert(Style.choose(Chess,Bot,state,profile,options))
@@ -95,15 +98,17 @@ end
   if (!process.argv.includes("--positions-only")) {
     console.log(production ? "Production budgets." : "Reduced budgets: 1/25 of each profile’s node allowance.");
     for (let pair = 1; pair < levels.length; pair++) {
-      if (pairFilter && pairFilter !== String(levels[pair])) continue;
+      if (pairFilter && pairFilter !== String(levels[pair - 1])) continue;
       const tally = { win: 0, loss: 0, draw: 0, cap: 0 };
+      const cappedEvaluations = [];
       for (const opening of [1, 2]) {
         for (const side of ["w", "b"]) {
-          const [result] = await run("runGame", `${pair},${opening},"${side}"`);
+          const [result, , evaluation] = await run("runGame", `${pair},${opening},"${side}"`);
           tally[result]++;
+          if (result === "cap") cappedEvaluations.push(evaluation);
         }
       }
-      console.log(`${bots[pair].name} vs ${bots[pair - 1].name}`, tally);
+      console.log(`${bots[pair].name} vs ${bots[pair - 1].name}`, tally, { cappedEvaluations });
     }
   }
 } finally {

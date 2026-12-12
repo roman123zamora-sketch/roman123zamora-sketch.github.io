@@ -344,6 +344,7 @@ function Bot.choose(engine,state,rating,options)
  local completed,completedScore=0,nil
  local candidates, tiedMoves
  local varyTies=profile and not profile.sight and rating~="Max"
+ local styleWindow=options.styleLines
  -- A narrow, exact score window permits small stylistic differences only in
  -- balanced positions with quiet alternatives and enough completed search.
  local tolerance=profile and profile.quietTolerance or 0
@@ -373,13 +374,16 @@ function Bot.choose(engine,state,rating,options)
   orderMoves(state,moves,best.searchId,search,0)
   local iterationBest, iterationTies
   local alpha=-MATE
-  local collect=(options.lines or (profile and profile.sight and #moves>1)) and {} or nil
+  local collect=(options.lines or styleWindow or (profile and profile.sight and #moves>1)) and {} or nil
   for _,move in ipairs(moves) do
    local score
    -- Search one point below alpha so an equal score is exact, rather than an upper bound.
    local margin=varyTies and 1 or 0
    if depth>=3 and iterationBest and quiet(iterationBest) and quiet(move) and math.abs(alpha)<100 then margin+=tolerance end
-   local lower=collect and -MATE or math.max(-MATE,alpha-margin)
+   -- Strong personas only need exact scores for moves close enough to
+   -- consider. A root fail-low outside that window cannot affect their choice.
+   local lower=styleWindow and math.max(-MATE,alpha-styleWindow-1) or
+    (collect and -MATE or math.max(-MATE,alpha-margin))
    local child=engine.searchApply(state,move)
    local key=engine.positionKey(child)
    search.path[key]=1
@@ -391,7 +395,9 @@ function Bot.choose(engine,state,rating,options)
     iterationBest=nil
     break
    end
-   if collect then table.insert(collect,rootLine(move,score,depth)) end
+   if collect and (not styleWindow or score>lower or not iterationBest) then
+    table.insert(collect,rootLine(move,score,depth))
+   end
    if not iterationBest or score>alpha then
     alpha=score
     iterationBest=move
@@ -408,17 +414,17 @@ function Bot.choose(engine,state,rating,options)
   if math.abs(alpha)>MATE-1000 then break end
  end
  if search.cancelled then return nil end
- if candidates and not options.lines then
+ if candidates and not options.lines and not styleWindow then
   local picked=chooseGameplayCandidate(engine,state,candidates,completedScore,profile,options.random or math.random)
   if picked then best,completedScore=picked.move,picked.score end
- elseif not options.lines and tiedMoves and #tiedMoves>1 then
+ elseif not options.lines and not styleWindow and tiedMoves and #tiedMoves>1 then
   local roll=(options.random or math.random)()
   local picked=tiedMoves[math.min(#tiedMoves,math.floor(roll*#tiedMoves)+1)]
   best,completedScore=picked.move,picked.score
  end
  -- The order key is private; preserve the move contract for all callers.
  return {from=best.from,to=best.to,promotion=best.promotion,special=best.special,rookFrom=best.rookFrom,rookTo=best.rookTo},
-  {depth=completed,nodes=search.nodes,score=completedScore,maxDepth=maxDepth,maxNodes=search.maxNodes,lines=options.lines and candidates or nil}
+  {depth=completed,nodes=search.nodes,score=completedScore,maxDepth=maxDepth,maxNodes=search.maxNodes,lines=(options.lines or styleWindow) and candidates or nil}
 end
 -- Position analysis is read-only and uses the same scoring as bot play.
 Bot.evaluatePosition=evaluate

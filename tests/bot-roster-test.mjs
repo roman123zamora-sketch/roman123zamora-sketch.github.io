@@ -48,7 +48,8 @@ assert.deepEqual(await probe("timmy", fixture), hunting);
 const withoutQueen = { ...fixture, board: { ...fixture.board, h3: "wR" } };
 assert.equal((await probe("timmy", withoutQueen)).details.hunt, false);
 console.log("All 15 bots start, move, finish, record their name, and rematch with the same color. Opening and seeded queen-hunt checks passed.");
-assert.equal(hunting.details.strength, 600);
+assert.equal(hunting.details.strength, 200);
+assert.equal(hunting.details.reason, "plays by first impression");
 
 const { LuauState } = await import("../game/vendor/luau-web.js");
 const vm = await LuauState.createAsync();
@@ -78,15 +79,33 @@ assert(refuted.from==best.from and refuted.to==best.to and rejected.reason=="eng
 } finally { vm.destroy(); }
 console.log("Toxic Bot accepts a forced-win proof and rejects a refutation in a controlled search fixture.");
 
-const styleProbe = (botId, board, expected) => dispatch("botPreview", 190, 0, {
-  botId, nodes: 4000, seed: 21,
-  state: { board, turn: "w", history: [], halfmove: 0, fullmove: 17, castling: {}, positions: {} }
-}).then(({ move, details }) => {
-  assert.equal(move.from + move.to, expected);
-  const candidates = Object.values(details.styleCandidates ?? {});
-  assert(candidates.every(candidate => candidate.loss >= 0), "Multi-line analysis retains the true best score");
-  assert(candidates.some(candidate => candidate.move.from + candidate.move.to === expected && candidate.style > 0));
-});
+const hangingQueen = { board: { g1:"wK", h8:"bK", a1:"wR", a7:"bQ" },
+  turn:"w", castling:{}, history:[], halfmove:0, fullmove:12 };
+const takeQueen = async botId => {
+  let hits = 0;
+  for (let index = 0; index < 12; index++) {
+    const { move } = await probe(botId, hangingQueen, 41 + index * 1139);
+    if (move.from === "a1" && move.to === "a7") hits++;
+  }
+  return hits;
+};
+const beginnerHits = await takeQueen("timmy");
+const intermediateHits = await takeQueen("diego");
+assert.ok(beginnerHits < intermediateHits, `Expected the 200 bot to miss more chances: ${beginnerHits} vs ${intermediateHits}`);
+
+const styleProbe = async (botId, board, expected) => {
+  const state = { board, turn: "w", history: [], halfmove: 0, fullmove: 17, castling: {}, positions: {} };
+  for (let seed = 21; seed < 11000; seed += 677) {
+    const { move, details } = await dispatch("botPreview", 190, 0, { botId, nodes: 4000, seed, state });
+    if (details.reason === "plays by first impression") continue;
+    assert.equal(move.from + move.to, expected);
+    const candidates = Object.values(details.styleCandidates ?? {});
+    assert(candidates.every(candidate => candidate.loss >= 0), "Multi-line analysis retains the true best score");
+    assert(candidates.some(candidate => candidate.move.from + candidate.move.to === expected && candidate.style > 0));
+    return;
+  }
+  assert.fail(`${botId} never considered the tactical line`);
+};
 await styleProbe("samantha", {
   g1: "wK", h8: "bK", b5: "wN", f1: "wR", e8: "bQ", a8: "bR", h7: "bP", g2: "wP"
 }, "b5c7");

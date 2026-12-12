@@ -201,8 +201,43 @@ local function style(engine,state,move,view,id,favorite,hunt,plan)
  return net*8+fork*8+(view.nonPawns<=5 and passer and advance*20 or 0)
 end
 
+-- Below club level, players often react to one feature of the board without
+-- calculating the reply. Keep this separate from analysis and tactical bursts.
+local impulseChance={[200]=.90,[400]=.72,[600]=.49,[800]=.32,[1000]=.19,[1200]=.11,[1400]=.06,[1600]=.03}
+local function chooseImpulsiveMove(engine,state,bot,view,favorite,hunt,random)
+ local moves=engine.allLegal(state)
+ table.sort(moves,function(a,b) return key(a)<key(b) end)
+ local weights={}
+ local total=0
+ for index,move in ipairs(moves) do
+  local piece=kind(state.board[move.from])
+  local victim=kind(state.board[move.to])
+  local file,rank=xy(move.to)
+  local _,originRank=xy(move.from)
+  local home=state.turn=="w" and 1 or 8
+  local weight=1+math.min(2.8,(value[victim] or 0)/230)
+  if view.nonPawns>3 and piece=="K" and not move.rookFrom then weight*=.55 end
+  if math.abs(file-4.5)<=1.5 and math.abs(rank-4.5)<=1.5 then weight+=.6 end
+  if (piece=="N" or piece=="B") and originRank==home then weight+=.8 end
+  if move.promotion=="Q" then weight+=3 end
+  if victim and state.lastMove and move.to==state.lastMove.to then weight+=1.1 end
+  if bot.id=="timmy" then
+   if piece=="N" and (not favorite or favorite==move.from) then weight+=1.8 end
+   if hunt and distance(move.to,view.queen)<distance(move.from,view.queen) then weight+=.9 end
+  end
+  total+=weight
+  weights[index]=total
+ end
+ local pick=random()*total
+ for index,weight in ipairs(weights) do
+  if pick<weight then return moves[index] end
+ end
+ return moves[#moves]
+end
+
 local function chooseOpening(engine,state,bot,book,familyBook,random)
- if bot.id=="timmy" or #state.history>=14 then return nil end
+ local bookPlies=({timmy=0,joshua=4,samantha=6,samir=8,amara=10,diego=12})[bot.id] or 14
+ if #state.history>=bookPlies then return nil end
  local position=engine.positionKey(state)
  local preferred=state.turn=="w" and bot.white or bot.black
  local candidates={}
@@ -256,10 +291,19 @@ function Personality.choose(engine,Bot,state,bot,settings)
  hunt=hunt and view.queen~=nil
  local strength=bot.rating
  local rolled=random()
- if (bot.id=="timmy" and hunt and rolled<.28) then strength=600
- elseif bot.id=="samantha" and view.threats<2 and rolled<.22 then strength=900
- elseif bot.id=="samir" and view.exposed>=3 and rolled<.28 then strength=1000 end
+ if (bot.id=="timmy" and hunt and rolled>.97) then strength=600
+ elseif bot.id=="samantha" and view.threats<2 and rolled>.87 then strength=900
+ elseif bot.id=="samir" and view.exposed>=3 and rolled>.86 then strength=1000 end
+ local impulse=impulseChance[bot.rating]
+ if impulse and rolled<impulse and strength==bot.rating then
+  local move=chooseImpulsiveMove(engine,state,bot,view,favorite,hunt,random)
+  return move,{depth=0,reason="plays by first impression",strength=strength,hunt=hunt and bot.id=="timmy" or false}
+ end
  local search={gameplay=true,lines=bot.id~="toxic-bot",checkpoint=settings.checkpoint,random=random}
+ if type(strength)=="number" and strength>=1800 then
+  search.lines=nil
+  search.styleLines=caps[bot.id]
+ end
  if settings.nodes then search.nodes=settings.nodes; search.clock=function() return 0 end end
  if bot.id=="jaquan" and view.threats>=2 then search.depth=6; search.nodes=settings.nodes or 33000 end
  local strongest,details=Bot.choose(engine,state,strength,search)
