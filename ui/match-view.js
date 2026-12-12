@@ -504,6 +504,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   function drawReview(sound = false) {
+    reviewAnalysis.textContent = "";
     reviewControls.hidden = !review;
     bestMove.update(review?.positions[review.ply], variant, review?.grades[review.ply + 1]?.best);
     if (!review) bestMove.close();
@@ -545,16 +546,31 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         variant, setup: data.setup, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
       }));
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
-      const grades = await prepareReviewGrades(worker, positions, history, data, loader.progress);
-      if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
-      review = { moves: history, positions, grades, ply: positions.length - 1 };
+      const current = { moves: history, positions, grades: [], ply: positions.length - 1 };
+      review = current;
+      loader.close();
       drawReview();
       drawBoard();
       drawControls();
       drawHistory();
       historyControls.querySelector('button:enabled')?.focus();
+      await prepareReviewGrades(worker, positions, history, data, (_done, _total, ply) => {
+        if (ply === current.ply) {
+          drawReview();
+          drawBoard();
+        } else if (ply === current.ply + 1) {
+          bestMove.update(positions[current.ply], variant, current.grades[ply]?.best);
+        }
+      }, {
+        grades: current.grades,
+        focus: () => current.ply,
+        isCurrent: () => reviewTools === worker && review === current
+      });
     } catch {
-      if (reviewTools === worker) status.textContent = "Game review could not be loaded. Try again.";
+      if (reviewTools === worker) {
+        if (review) reviewAnalysis.textContent = "Some move grades could not be loaded.";
+        else status.textContent = "Game review could not be loaded. Try again.";
+      }
     } finally {
       loader.close();
       worker.close();
@@ -718,8 +734,8 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const latest = review ? review.positions.length - 1 : history.length;
     const ply = review?.ply ?? historyPly ?? latest;
     historyControls.hidden = !data;
-    historyControls.querySelector('[data-action="historyPrevious"]').disabled = Boolean(reviewTools) || ply === 0;
-    historyControls.querySelector('[data-action="historyNext"]').disabled = Boolean(reviewTools) || ply === latest;
+    historyControls.querySelector('[data-action="historyPrevious"]').disabled = Boolean(reviewTools && !review) || ply === 0;
+    historyControls.querySelector('[data-action="historyNext"]').disabled = Boolean(reviewTools && !review) || ply === latest;
     historyControls.querySelector("output").textContent = review ? `Move ${ply} of ${latest}`
       : historyPly !== null ? (historyFrames[ply] ? `Viewing history · ${ply}/${latest}` : "Loading history…")
       : result() ? "Final position" : "";
@@ -753,7 +769,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   bindHistoryWheel(slot, direction => {
     const latest = review ? review.positions.length - 1 : Object.values(match()?.state.history ?? {}).length;
     const ply = review?.ply ?? historyPly ?? latest;
-    return !reviewTools && (direction < 0 ? ply > 0 : ply < latest);
+    return (!reviewTools || review) && (direction < 0 ? ply > 0 : ply < latest);
   }, direction => stepHistory(direction, true));
 
   function stepHistory(direction, wheel = false) {
@@ -763,7 +779,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   async function goToHistory(ply, { sound = true } = {}) {
-    if (reviewTools) return;
+    if (reviewTools && !review) return;
     if (review) {
       const next = Math.max(0, Math.min(review.positions.length - 1, ply));
       if (sound && next === 0 && review.ply !== next) {
@@ -1028,6 +1044,8 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         stepHistory(button.dataset.action === "historyNext" ? 1 : -1);
         break;
       case "reviewExit":
+        reviewTools?.close();
+        reviewTools = undefined;
         review = undefined;
         drawReview();
         drawBoard();

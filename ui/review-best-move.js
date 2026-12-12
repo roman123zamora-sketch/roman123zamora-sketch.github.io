@@ -14,7 +14,10 @@ export function createBestMoveControl(button, status, redraw, { staged = false }
   const initialLabel = button.textContent;
 
   function update(position, mode, reviewedBest) {
-    if (state === position && variant === mode && recommendation === reviewedBest) return;
+    if (state === position && variant === mode) {
+      recommendation = reviewedBest;
+      return;
+    }
     request++;
     if (button.hasAttribute("aria-busy")) {
       tools?.close();

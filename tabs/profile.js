@@ -144,12 +144,12 @@ export default function profile(content, resetTabOrder, shared) {
 
   async function openRecord(record) {
     if (opening) return;
-    if (!shared) reviewSavedGame(record, session.account?.username);
     opening = true;
     const loader = createReviewLoader(panel);
     const worker = createPositionTools();
     replayTools = worker;
     let canceled = false;
+    let replay;
     loader.open(() => { canceled = true; worker.close(); });
     try {
       const savedMoves = normalizeRecordedMoves(record.moves);
@@ -160,10 +160,18 @@ export default function profile(content, resetTabOrder, shared) {
       }
       const match = replayContext(record);
       const intents = Object.values(record.moves).map((move, index) => ({ from: move.f, to: move.t, promotion: move.p, color: move.c ?? positions[index]?.turn }));
-      const grades = await prepareReviewGrades(worker, positions, intents, match, loader.progress);
-      if (!disposed && !canceled) showReplay(record, positions, grades, match);
+      if (disposed || canceled) return;
+      const grades = [];
+      loader.close();
+      replay = showReplay(record, positions, grades, match);
+      await prepareReviewGrades(worker, positions, intents, match, (_done, _total, ply) => {
+        if (replay.ply === ply) replay.refresh();
+        else if (replay.ply + 1 === ply) replay.updateBest();
+      }, { grades, focus: () => replay.ply, isCurrent: () => !disposed && replayTools === worker && Boolean(closeReplay) });
+      if (!shared && !disposed && replayTools === worker) reviewSavedGame(record, session.account?.username);
     } catch {
-      if (!disposed && !canceled) {
+      if (replay && !disposed && replayTools === worker) replay.fail();
+      if (!disposed && !canceled && !closeReplay && replayTools === worker) {
         const notice = panel.querySelector(".history-notice");
         notice.textContent = "This saved game could not be replayed. Its recorded moves are shown below.";
         if (notice.nextElementSibling?.classList.contains("legacy-moves")) notice.nextElementSibling.remove();
@@ -239,7 +247,15 @@ export default function profile(content, resetTabOrder, shared) {
       draw();
     }, () => { classification.textContent = "Move grade unavailable."; });
     const annotations = bindBoardAnnotations(panel.querySelector(".board-slot"));
-    closeReplay = () => { evaluation.close(); bestMove.close(); classifier.close(); annotations.destroy(); };
+    closeReplay = () => {
+      replayTools?.close();
+      replayTools = undefined;
+      opening = false;
+      evaluation.close();
+      bestMove.close();
+      classifier.close();
+      annotations.destroy();
+    };
     const output = panel.querySelector(".replay-actions output");
     const holder = panel.querySelector(".board-slot");
     const boardSide = addBoardFlip(holder, draw);
@@ -261,13 +277,17 @@ export default function profile(content, resetTabOrder, shared) {
     });
     const list = panel.querySelector(".move-list");
     const names = { w: "White", b: "Black", R: "Red", B: "Blue", Y: "Yellow", G: "Green" };
+    function updateBest() {
+      bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best);
+    }
+
     function draw() {
       const side = positions[ply].turn;
       turn.hidden = !names[side];
       turn.dataset.side = side ?? "";
       turn.textContent = names[side] ? `${names[side]} to move` : "";
       evaluation.update(match, { positions, ply }, undefined, null, { orientation: boardSide(record.side), outcome: ply === positions.length - 1 ? record.result : undefined });
-      bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best);
+      updateBest();
       const frame = board(getTheme(), false, {
         frame: holder.firstElementChild,
         state: { ...positions[ply], lastMove: positions[ply].lastMove ?? (ply ? { from: moves[ply - 1].f, to: moves[ply - 1].t } : undefined) }, side: boardSide(record.side), bestMove: bestMove.move, grade
@@ -287,7 +307,8 @@ export default function profile(content, resetTabOrder, shared) {
       classification.textContent = "";
       classifier.update(positions, intents, target, match, {
         sound,
-        prepared: grades
+        prepared: grades,
+        onPending: () => { classification.textContent = "Checking move quality…"; }
       });
       draw();
     }
@@ -296,6 +317,12 @@ export default function profile(content, resetTabOrder, shared) {
 
     draw();
     panel.querySelector("h1").focus();
+    return {
+      get ply() { return ply; },
+      refresh: () => goToPly(ply, false),
+      updateBest,
+      fail() { classification.textContent = "Some move grades could not be loaded."; }
+    };
   }
 
   if (shared) {

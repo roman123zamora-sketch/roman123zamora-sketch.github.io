@@ -145,3 +145,15 @@ const balanced = assessMove({ ...choices, bestScore: cp(60), playedScore: cp(-40
 assert.equal(saturated.baseGrade, "Excellent");
 assert.equal(balanced.baseGrade, "Mistake");
 assert.ok(Math.abs(balanced.odds.winLoss - .14) < .01);
+
+const readyPlies = [];
+const uniqueFrames = frames.map((position, index) => position && { ...position, halfmove: 40 + index });
+const progressive = [];
+let visiblePly = 3;
+await prepareReviewGrades(replayTools, uniqueFrames, moves, reviewMatch, (_done, _total, ply) => {
+  readyPlies.push(ply);
+  assert.ok(progressive[ply]);
+  visiblePly = 2;
+}, { grades: progressive, focus: () => visiblePly });
+assert.deepEqual(readyPlies, [3, 2, 1]);
+assert.deepEqual(progressive, prepared);

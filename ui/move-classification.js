@@ -26,9 +26,15 @@ function gradeReport(move, report, previous, prior, book) {
 const verifiedReport = move => move?.gradeAnalysis?.version === reviewVersion ? move.gradeAnalysis : undefined;
 
 const reports = new Map();
-const analysisKey = (position, move) => JSON.stringify([
-  position.board, position.turn, position.halfmove, position.analysis, moveKey(move)
-], orderedKeys);
+const positionKeys = new WeakMap();
+function analysisKey(position, move) {
+  let key = positionKeys.get(position);
+  if (!key) {
+    key = JSON.stringify([position.board, position.turn, position.halfmove, position.analysis], orderedKeys);
+    positionKeys.set(position, key);
+  }
+  return key + "/" + moveKey(move);
+}
 
 function remember(key, report, reviewed = false) {
   if (!report || report.provisional) return;
@@ -41,24 +47,66 @@ function remember(key, report, reviewed = false) {
   if (reports.size > 512) reports.delete(reports.keys().next().value);
 }
 
-export async function prepareReviewGrades(tools, positions, moves, match, onProgress = () => {}) {
-  const grades = [];
+export async function prepareReviewGrades(tools, positions, moves, match, onProgress = () => {},
+  { grades = [], focus = () => 1, isCurrent = () => true } = {}) {
   if (match.variant !== "chess") return grades;
-  let prior;
-  for (const [index, move] of moves.entries()) {
+  const pending = new Set(moves.keys());
+  const byIndex = new Map();
+  let completed = 0;
+
+  async function getReport(worker, index) {
+    const move = moves[index];
     const frame = positions[index];
-    const book = isBook(frame, move);
     let report = verifiedReport(move);
     if (!report && frame?.analysis) {
       const key = analysisKey(frame, move);
       const cached = reports.get(key);
-      report = cached?.review ?? await analyzeReviewMove(tools, { state: frame, move, live: true }, cached?.live);
+      report = cached?.review ?? await analyzeReviewMove(worker, { state: frame, move, live: true }, cached?.live);
       remember(key, report, true);
     }
-    grades[index + 1] = gradeReport(move, report, moves[index - 1], prior, book);
-    prior = report;
-    onProgress(index + 1, moves.length);
+    return report;
   }
+
+  function reportAt(worker, index) {
+    if (!byIndex.has(index)) byIndex.set(index, getReport(worker, index));
+    return byIndex.get(index);
+  }
+
+  async function next(worker) {
+    if (!pending.size || !isCurrent()) return;
+
+    const selected = Math.max(0, focus() - 1);
+    const index = pending.has(selected) ? selected : pending.values().next().value;
+    pending.delete(index);
+    const move = moves[index];
+    const report = await reportAt(worker, index);
+    if (!isCurrent()) return;
+    const odds = report && reviewOdds(report, context(move.color));
+    // Only Miss needs the preceding analysis. Other badges are independent.
+    const needsPrior = index > 0 && report && !report.provisional && !report.avoidableMate && !report.forced &&
+      odds.best?.expected >= .65 && odds.played && odds.loss >= .10;
+    const prior = needsPrior ? await reportAt(worker, index - 1) : undefined;
+    if (!isCurrent()) return;
+    grades[index + 1] = gradeReport(move, report, moves[index - 1], prior, isBook(positions[index], move));
+    onProgress(++completed, moves.length, index + 1);
+  }
+
+  async function drain(worker) {
+    while (pending.size && isCurrent()) await next(worker);
+  }
+
+  // Give the selected move the first search. Use one additional worker for
+  // longer reviews when the device reports enough room for concurrent work.
+  await next(tools);
+  const canParallelize = pending.size >= 15 && (globalThis.navigator?.hardwareConcurrency ?? 0) >= 4 &&
+    typeof window !== "undefined" && isCurrent() &&
+    [...pending].some(index => positions[index]?.analysis && !verifiedReport(moves[index]) &&
+      !reports.get(analysisKey(positions[index], moves[index]))?.review);
+  if (canParallelize) {
+    const extra = createPositionTools();
+    try { await Promise.all([drain(tools), drain(extra)]); }
+    finally { extra.close(); }
+  } else await drain(tools);
   return grades;
 }
 
@@ -105,11 +153,13 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     const recorded = verifiedReport(move);
     if (recorded) return recorded;
     const key = analysisKey(position, move);
-    if (reports.get(key)?.live) return reports.get(key).live;
+    const cached = reports.get(key);
+    if (cached?.review || cached?.live) return cached.review ?? cached.live;
     // Let the running search finish, and only queue the newest visible position.
     while (inFlight && current === request) await inFlight;
     if (current !== request) return;
-    if (reports.get(key)?.live) return reports.get(key).live;
+    const warm = reports.get(key);
+    if (warm?.review || warm?.live) return warm.review ?? warm.live;
     const tools = worker ??= createPositionTools();
     const job = tools.run("reviewMove", { state: position, move, deep: true, classification: true, live: true })
       .then(report => {
@@ -153,14 +203,16 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     }
     if (prepared) {
       if (prepared[ply]) present(prepared[ply]);
-      else onUnavailable();
+      else if (ply in prepared) onUnavailable();
+      else onPending();
       return;
     }
     const book = isBook(position, move);
     const recorded = gradeReport(move, verifiedReport(move), opponentMove, verifiedReport(opponentMove), book);
     if (recorded) { present(recorded); return; }
     if (!position?.analysis) return;
-    if (!reports.get(analysisKey(position, move))?.live) onPending();
+    const cached = reports.get(analysisKey(position, move));
+    if (!cached?.review && !cached?.live) onPending();
     (async () => {
       const report = await analyze(position, move, current);
       if (current !== request) return;
