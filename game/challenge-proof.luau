@@ -14,7 +14,9 @@ function Challenge.mate(engine,root,options)
   nodes+=1
   if nodes>options.nodes or os.clock()>deadline then error(exhausted,0) end
  end
- local function search(state,remaining,tree,preferred)
+ local cache={}
+ local search
+ local function visitPosition(state,remaining,tree,preferred,positionKey)
   visit()
   local legal=engine.allLegal(state)
   local solving=state.turn==owner
@@ -22,10 +24,20 @@ function Challenge.mate(engine,root,options)
    if not solving and engine.inCheck(state,state.turn) then return {plies=0} end
    return nil
   end
-  local count=state.positions[engine.positionKey(state)] or 0
+  local count=state.positions[positionKey] or 0
   if remaining<=0 or count>=5 or state.halfmove>=150 or engine.insufficientMaterial(state) then return nil end
   if not solving and (count>=3 or state.halfmove>=100 or engine.mayClaimWithMove(state)) then return nil end
   local checks=engine.checkingMoveTester(state)
+  if solving and remaining==1 and not tree then
+   for _,move in ipairs(legal) do
+    if checks(move) then
+     visit()
+     if not engine.hasLegal(engine.searchApply(state,move)) then return {plies=1} end
+    end
+   end
+   return nil
+  end
+  preferred=preferred or (options.hints and options.hints[positionKey])
   local ranks={}
   for _,move in ipairs(legal) do
    local key=moveKey(move)
@@ -39,6 +51,10 @@ function Challenge.mate(engine,root,options)
   local branches=tree and {} or nil
   local rejected=tree and solving and {} or nil
   for _,move in ipairs(legal) do
+   if solving and remaining==1 and not checks(move) then
+    if rejected then table.insert(rejected,{move=move}) end
+    continue
+   end
    local after=engine.apply(state,move,false)
    local child,refutation=search(after,remaining-(solving and 1 or 0),tree,nil)
    if not child then
@@ -53,6 +69,18 @@ function Challenge.mate(engine,root,options)
   end
   if not chosen then return nil end
   return {plies=chosen.plies,default=tree and chosen.move or nil,branches=branches,rejected=rejected}
+ end
+ search=function(state,remaining,tree,preferred)
+  local key=engine.positionKey(state)
+  -- Captures and pawn moves reset the reversible segment. A legal history
+  -- cannot repeat any position from before that move.
+  if tree or state.halfmove~=0 then return visitPosition(state,remaining,tree,preferred,key) end
+  local id=key..":"..remaining
+  local known=cache[id]
+  if known then return known.proof,known.reply end
+  local proof,reply=visitPosition(state,remaining,tree,preferred,key)
+  cache[id]={proof=proof,reply=reply}
+  return proof,reply
  end
  local function verify()
   if not search(root,options.moves,false,options.firstMove) then return {status="fails"} end
