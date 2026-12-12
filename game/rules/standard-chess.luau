@@ -254,9 +254,10 @@ function Engine.hasLegal(state)
 end
 -- A repetition includes en passant only when the side to move can legally capture.
 function Engine.positionKey(state)
- local parts={state.turn}
- for _,right in ipairs(rights) do
-  table.insert(parts,state.castling[right] and right or "-")
+ local parts=table.create(70)
+ parts[1]=state.turn
+ for index,right in ipairs(rights) do
+  parts[index+1]=state.castling[right] and right or "-"
  end
  local ep="-"
  if state.ep then
@@ -271,8 +272,8 @@ function Engine.positionKey(state)
    end
   end
  end
- table.insert(parts,ep)
- for _,square in ipairs(filesByRank) do table.insert(parts,state.board[square] or "-") end
+ parts[6]=ep
+ for index,square in ipairs(filesByRank) do parts[index+6]=state.board[square] or "-" end
  return table.concat(parts,"/")
 end
 

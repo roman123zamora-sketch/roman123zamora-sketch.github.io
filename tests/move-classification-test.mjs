@@ -157,3 +157,8 @@ await prepareReviewGrades(replayTools, uniqueFrames, moves, reviewMatch, (_done,
 }, { grades: progressive, focus: () => visiblePly });
 assert.deepEqual(readyPlies, [3, 2, 1]);
 assert.deepEqual(progressive, prepared);
+
+const forwardPlies = [];
+await prepareReviewGrades(replayTools, uniqueFrames, moves, reviewMatch,
+  (_done, _total, ply) => forwardPlies.push(ply), { focus: () => 2 });
+assert.deepEqual(forwardPlies, [2, 3, 1], "Review prepares the next move before returning to earlier positions");

@@ -19,6 +19,21 @@ K={-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-50,-50,-40,-40,-30,-30,-40,-40,-
 }
 local passedW={0,0,10,20,35,60,100,0}
 local passedB={0,100,60,35,20,10,0,0}
+-- These coordinates and piece-square values are fixed across every search.
+local coordinates={}
+local squareValues={}
+for x=1,8 do
+ for y=1,8 do
+  local square=string.sub(files,x,x)..y
+  coordinates[square]={x,y}
+  local entries={}
+  for kind,t in pairs(pst) do
+   entries["w"..kind]=values[kind]+t[(8-y)*8+x]
+   entries["b"..kind]=-(values[kind]+t[(y-1)*8+x])
+  end
+  squareValues[square]=entries
+ end
+end
 -- Material plus positional terms from the perspective of the side to move:
 -- piece activity (PST), doubled/isolated/passed pawns, bishop pair, rooks on
 -- open files, and a pawn shield around the king.
@@ -31,22 +46,21 @@ local function evaluate(state)
  local kw; local kb
  for s,p in pairs(state.board) do
   local color=string.sub(p,1,1); local kind=string.sub(p,2,2)
-  local x=string.find(files,string.sub(s,1,1),1,true); local y=tonumber(string.sub(s,2,2))
-  local t=pst[kind]
-  local idx=(color=="w") and ((8-y)*8+x) or ((y-1)*8+x)
-  local v=(values[kind] or 0)+(t and t[idx] or 0)
+  local point=coordinates[s]
+  local x,y=point[1],point[2]
+  local v=squareValues[s][p]
   if kind=="N" or kind=="B" then phase+=1
   elseif kind=="R" then phase+=2
   elseif kind=="Q" then phase+=4
   elseif kind=="K" then
    local center=24-7*(math.abs(x-4.5)+math.abs(y-4.5))
-   kingEndgame+=(color=="w" and 1 or -1)*(center-t[idx])
+   kingEndgame+=(color=="w" and 1 or -1)*(center+values.K)-v
   end
-  score+=(color=="w") and v or -v
-  if kind=="P" then table.insert((color=="w") and pw or pb,{x,y})
-  elseif kind=="R" then table.insert((color=="w") and rw or rb,{x,y})
+  score+=v
+  if kind=="P" then table.insert((color=="w") and pw or pb,point)
+  elseif kind=="R" then table.insert((color=="w") and rw or rb,point)
   elseif kind=="B" then if color=="w" then bishopsW+=1 else bishopsB+=1 end
-  elseif kind=="K" then if color=="w" then kw={x,y} else kb={x,y} end end
+  elseif kind=="K" then if color=="w" then kw=point else kb=point end end
  end
  local late=1-math.min(phase,24)/24
  score+=kingEndgame*late
@@ -99,13 +113,18 @@ local function moveId(move)
 end
 
 local function orderMoves(state,moves,hint,search,ply)
+ if #moves<2 then
+  local move=moves[1]
+  if move and not move.searchId then move.searchId=moveId(move) end
+  return
+ end
  local killers=search.killers[ply]
  local scores={}
  for _,move in ipairs(moves) do
   local victim=state.board[move.to]
   local attacker=state.board[move.from]
   local value=0
-  local id=moveId(move)
+  local id=move.searchId or moveId(move)
   if id==hint then
    value=200000
   elseif victim or move.promotion or move.special=="enpassant" then

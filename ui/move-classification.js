@@ -76,7 +76,11 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
     if (!pending.size || !isCurrent()) return;
 
     const selected = Math.max(0, focus() - 1);
-    const index = pending.has(selected) ? selected : pending.values().next().value;
+    // Stay a few moves ahead of the visible position when the player jumps
+    // into the middle of a review, then fill in the rest of the scorecard.
+    let index = selected;
+    while (index < selected + 4 && !pending.has(index)) index++;
+    if (index === selected + 4) index = pending.values().next().value;
     pending.delete(index);
     const move = moves[index];
     const report = await reportAt(worker, index);
