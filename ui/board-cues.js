@@ -106,6 +106,6 @@ export function moveCue(move, dialogue, color = "#176455") {
   return {
     move, color,
     title: moveDialogue(dialogue?.instruction),
-    reason: moveDialogue(dialogue?.reason) || (dialogue?.reason ? moveDialogue({ key: "fallback.engine" }) : "")
+    reason: moveDialogue(dialogue?.reason)
   };
 }

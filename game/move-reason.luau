@@ -67,15 +67,97 @@ local function moveInstruction(state,move,legal)
  return phrase(instruction,fields)
 end
 
+-- Compare the same forcing reply after a legal quiet alternative. The threat must
+-- disappear because of the recommended move, rather than because White passes.
+local function defensiveContrast(engine,state,move,legal,after)
+ local opponent=after.turn
+ local baseline=hypothetical(state,opponent)
+ local baselineMates=mates(engine,baseline,64)
+ local unaddressedMates=#baselineMates>0 and #mates(engine,after,1)>0
+ local baselineChecks=engine.checkingMoveTester(baseline)
+ local baselineCaptures=engine.tacticalMoves(baseline)
+ local remaining=engine.allLegal(after)
+ local remainingChecks=engine.checkingMoveTester(after)
+ local alternatives={}
+ for _,other in ipairs(legal) do
+  if not same(other,move) and not state.board[other.to] and not other.special then
+   table.insert(alternatives,other)
+  end
+ end
+ table.sort(alternatives,function(a,b) return a.from..a.to<b.from..b.to end)
+ local entry
+ for _,other in ipairs(alternatives) do
+  local child=engine.apply(state,other,false)
+  local outcome=engine.status(child)
+  if outcome=="playing" then
+   if #baselineMates>0 and not unaddressedMates then
+    for _,mate in ipairs(mates(engine,child,64)) do
+     for _,original in ipairs(baselineMates) do
+      if same(mate,original) then
+       return "mate.stops",{square=mate.to},{alternative=other,threat=mate}
+      end
+     end
+    end
+   end
+   if not entry then
+    local checks=engine.checkingMoveTester(child)
+    for _,threat in ipairs(engine.tacticalMoves(child)) do
+     if child.board[threat.from]==opponent.."R" and child.board[threat.to]==state.turn.."P"
+       and checks(threat) then
+      local landed=engine.apply(child,threat,false)
+      local canTake=false
+      for _,reply in ipairs(engine.tacticalMoves(landed)) do
+       if reply.to==threat.to then canTake=true; break end
+      end
+      local stillChecks=false
+      for _,reply in ipairs(remaining) do
+       if same(reply,threat) and remainingChecks(reply) then stillChecks=true; break end
+      end
+      -- A moved blocker actually obstructs the rook's path.
+      local file=string.sub(threat.from,1,1)
+      local a,b,c=tonumber(string.sub(threat.from,2)),tonumber(string.sub(threat.to,2)),tonumber(string.sub(move.to,2))
+      local existed=false
+      for _,original in ipairs(baselineCaptures) do
+       if same(original,threat) and baselineChecks(original) then existed=true; break end
+      end
+      if existed and not canTake and not stillChecks and string.sub(threat.to,1,1)==file
+        and string.sub(move.to,1,1)==file and c>math.min(a,b) and c<math.max(a,b) then
+       entry={{square=threat.to},{alternative=other,threat=threat,blocker=move.to}}
+       break
+      end
+     end
+    end
+   end
+  end
+  if entry and (#baselineMates==0 or unaddressedMates) then break end
+ end
+ if entry then return "king.deniesRookEntry",entry[1],entry[2] end
+end
+
 function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
  options=options or {}
  local side=state.turn
  local mover=kind(state.board[move.from])
  local target=kind(state.board[move.to])
- local piece=names[mover]
  local instruction=moveInstruction(state,move,legal)
+ local candidates={}
+ local function offer(priority,key,values,evidence)
+  table.insert(candidates,{priority=priority,reason=phrase(key,values),evidence=evidence or values})
+ end
+ local function choose()
+  local best
+  for _,candidate in ipairs(candidates) do
+   if not best or candidate.priority>best.priority then best=candidate end
+  end
+  local answer={instruction=instruction,reason=best and best.reason}
+  if options.debug then
+   answer.explanation={selected=best and best.reason.key,candidates=candidates}
+  end
+  return answer
+ end
  local function result(reason,values)
-  return {instruction=instruction,reason=phrase(reason,values)}
+  offer(1000,reason,values)
+  return choose()
  end
 
  if status=="checkmate" then return result("mate.immediate") end
@@ -104,7 +186,7 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
  end
 
  local checked=status=="check"
- if checked and engine.inCheck(state,side) then return result("check.counter") end
+ if checked and engine.inCheck(state,side) then offer(40,"check.counter") end
  local fresh=engine.attacksFrom(after,move.to)
  local previous=engine.attacksFrom(state,move.from)
  if checked then
@@ -114,7 +196,7 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
   for square,occupant in pairs(after.board) do
    if string.sub(occupant,1,1)==side and has(engine.attacksFrom(after,square),king) then checkers+=1 end
   end
-  if checkers>1 then return result("check.double") end
+  if checkers>1 then offer(45,"check.double") end
  end
  if move.promotion then
   if move.promotion~="Q" then
@@ -125,17 +207,20 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
     end
    end
   end
-  if checked then return result("promotion.check") end
-  return result("promotion.piece",{piece=names[move.promotion]})
+
  end
  if move.special=="castleK" or move.special=="castleQ" then
-  return result(checked and "castle.check" or "castle.rook")
+  offer(35,"castle.shelter")
  end
 
  if options.deep then
-  local formerThreats=not engine.inCheck(state,enemy(side)) and mates(engine,hypothetical(state,enemy(side)),2) or {}
-  if #formerThreats==1 and #mates(engine,after,1)==0 then
-   return result("mate.stops",{square=formerThreats[1].to})
+  local replies=engine.allLegal(after)
+  local inDanger=not checked and (kind(state.board[move.from])=="K" or
+    #engine.tacticalMoves(hypothetical(state,enemy(side)))>0 or
+    #mates(engine,hypothetical(state,enemy(side)),1)>0)
+  if inDanger and #replies>0 then
+   local key,values,evidence=defensiveContrast(engine,state,move,legal,after)
+   if key then offer(key=="mate.stops" and 90 or 75,key,values,evidence) end
   end
   if not checked then
    local threats=mates(engine,hypothetical(after,side),2)
@@ -143,26 +228,51 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
     local answerable=false
     for _,reply in ipairs(engine.allLegal(after)) do
      local defended=engine.apply(after,reply,false)
-     local status=engine.status(defended)
-     if status=="draw" or status=="stalemate" or status=="checkmate" or #mates(engine,defended,1)==0 then answerable=true; break end
+     local defenseStatus=engine.status(defended)
+     if defenseStatus=="draw" or defenseStatus=="stalemate" or defenseStatus=="checkmate" or #mates(engine,defended,1)==0 then answerable=true; break end
     end
     if not answerable then return result("mate.forced",{moves=2}) end
-    if #threats>1 then return result("mate.twoThreats") end
-    return result("mate.threat",{square=threats[1].to})
+    if #threats>1 then offer(80,"mate.twoThreats")
+    else offer(79,"mate.threat",{square=threats[1].to}) end
    end
   end
  end
 
  if options.material and options.material>=100 and puzzles.lessonMaterialLine(engine,options.bot,state,move,options.material,4) then
-  return result("capture.verifiedGain")
+  offer(85,"capture.verifiedGain",nil,{minimumGain=options.material})
  end
- if target then
-  return result(checked and "capture.check" or "capture.piece",{piece=names[target]})
+ if target and value[target]>=3 then
+  local recoverable=false
+  for _,reply in ipairs(engine.tacticalMoves(after)) do
+   if reply.to==move.to then recoverable=true; break end
+  end
+  if not recoverable then offer(65,"capture.freePiece",{piece=names[target]},{square=move.to}) end
  end
- if move.special=="enpassant" then return result("capture.enPassant") end
 
  local develops=(mover=="N" or mover=="B") and string.sub(move.from,2)==(side=="w" and "1" or "8") and
    string.sub(move.to,2)~=string.sub(move.from,2)
+ local wasInCheck=engine.inCheck(state,side)
+ if wasInCheck and mover~="K" and not target and not move.special then
+  offer(57,"king.blocksCheck",nil,{blocker=move.to})
+ end
+ local beforeOpponent=not wasInCheck and hypothetical(state,enemy(side))
+ if beforeOpponent and value[mover]>=3 and mover~="K" and not target then
+  local wasThreatened=false
+  for _,capture in ipairs(engine.tacticalMoves(beforeOpponent)) do
+   if capture.to==move.from and value[kind(state.board[capture.from])]<value[mover] then
+    wasThreatened=true; break
+   end
+  end
+  if wasThreatened then
+   local stillThreatened=false
+   for _,capture in ipairs(engine.tacticalMoves(after)) do
+    if capture.to==move.to and value[kind(after.board[capture.from])]<=value[mover] then
+     stillThreatened=true; break
+    end
+   end
+   if not stillThreatened then offer(62,"piece.escapes", {piece=names[mover]},{from=move.from,to=move.to}) end
+  end
+ end
  local targets={}
  local defenses={}
  local captures
@@ -213,50 +323,83 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
    end
    qualifies=safe
   end
-  if qualifies then return result("tactic.kingFork",{piece=names[kind(after.board[prize])]}) end
+  if qualifies then offer(88,"tactic.kingFork",{piece=names[kind(after.board[prize])]},{target=prize,replies=engine.allLegal(after)}) end
  end
  local primary=targets[1]
  if primary and kind(after.board[primary])=="K" then primary=targets[2] end
  if primary and not has(previous,primary) and pinnedToKing(after,move.to,primary,side) then
-  return result("tactic.pin",{piece=names[kind(after.board[primary])]})
- end
- if checked then
-  if primary and not has(previous,primary) then
-   return result("check.attack",{piece=names[kind(after.board[primary])]})
-  end
-  return result("check.ordinary")
- end
- if develops and primary and not has(previous,primary) then
-  return result("develop.attack",{piece=names[kind(after.board[primary])]})
+  offer(56,"tactic.pin",{piece=names[kind(after.board[primary])]},{pinned=primary})
  end
 
- -- Authored square names may guide the priority, but every claim is checked.
+ -- Lesson cues can prioritize an authored square once the board verifies its
+ -- purpose. Merely attacking a previously unattacked empty square is no cue.
  for _,square in ipairs(options.focus or {}) do
   if has(defenses,square) then
-   return result(develops and "develop.defend" or "piece.defend",{square=square})
-  end
-  if has(fresh,square) and not has(previous,square) and not after.board[square] then
-   return result(develops and "develop.control" or "piece.control",{square=square})
+   offer(51,develops and "develop.defend" or "piece.defend",{square=square})
   end
  end
- if primary and not has(previous,primary) then
-  return result("piece.attack",{piece=names[kind(after.board[primary])],square=primary})
+ -- Pressure matters when a second piece joins the attack on a pawn
+ -- beside the king or when the move directly challenges central occupation.
+ if primary and not has(previous,primary) and not checked then
+  local victim=kind(after.board[primary])
+  if victim=="P" then
+   local kingFile
+   for square,occupant in pairs(after.board) do
+    if occupant==enemy(side).."K" then kingFile=string.byte(square,1); break end
+   end
+   if kingFile and math.abs(kingFile-string.byte(primary,1))<=1 then
+    for square,occupant in pairs(after.board) do
+     if square~=move.to and string.sub(occupant,1,1)==side and has(engine.attacksFrom(after,square),primary) then
+      offer(48,"king.pressuresCover",{square=primary},{otherAttacker=square}); break
+     end
+    end
+   end
+   if mover=="P" and has(center,primary) then offer(47,"pawn.challengesCenter",{square=primary}) end
+  end
+ end
+ if mover=="R" then
+  local file=string.sub(move.to,1,1)
+  if file~=string.sub(move.from,1,1) then
+   local open=true
+   for square,occupant in pairs(after.board) do
+    if string.sub(square,1,1)==file and kind(occupant)=="P" then open=false; break end
+   end
+   if open then offer(42,"rook.openFile",{file=file}) end
+  end
  end
  for _,square in ipairs(center) do
-  if move.to==square and mover=="P" then return result("pawn.center") end
-  if has(fresh,square) and not has(previous,square) then
-   return result(develops and "develop.control" or "piece.control",{square=square})
+  if move.to==square and mover=="P" then offer(36,"pawn.center") end
+  if mover=="P" and not has(previous,square) and has(fresh,square) and after.board[square]==side.."P" then
+   offer(44,"pawn.supportsCenter",{square=square})
+  end
+  if develops and has(fresh,square) and not has(previous,square) then
+   offer(27,"develop.control",{square=square})
   end
  end
  table.sort(defenses)
- if defenses[1] then return result(develops and "develop.defend" or "piece.defend",{square=defenses[1]}) end
- if develops then return result("develop.piece",{piece=piece}) end
- if #legal==1 then return result("move.onlyLegal") end
- if mover=="P" then
+ for _,square in ipairs(defenses) do
+  if develops and has(center,square) then offer(43,"develop.defend",{square=square}) end
+ end
+ if checked then
+  local replies=engine.allLegal(after)
+  if #replies==1 then
+   local reply=replies[1]
+   if kind(after.board[reply.from])=="K" and reply.to~=move.to then
+    offer(52,"check.drivesKing",{square=reply.to},{reply=reply})
+   end
+  end
+ end
+ if #legal==1 and engine.inCheck(state,side) then offer(46,"check.onlyEscape") end
+ if mover=="P" and not move.promotion then
+  local bishops={}
   for square,occupant in pairs(state.board) do
-   if occupant==side.."B" and has(engine.attacksFrom(state,square),move.from) then
+   if occupant==side.."B" then table.insert(bishops,square) end
+  end
+  table.sort(bishops)
+  for _,square in ipairs(bishops) do
+   if has(engine.attacksFrom(state,square),move.from) then
     for _,opened in ipairs(engine.attacksFrom(after,square)) do
-     if not has(engine.attacksFrom(state,square),opened) then return result("pawn.opensBishop") end
+     if not has(engine.attacksFrom(state,square),opened) then offer(33,"pawn.opensBishop",nil,{bishop=square,opened=opened}); break end
     end
    end
   end
@@ -269,17 +412,9 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
     passed=false; break
    end
   end
-  if passed then return result("pawn.passed",{file=string.sub(move.to,1,1)}) end
-  for _,square in ipairs(fresh) do
-   if not has(previous,square) then return result("piece.control",{square=square}) end
-  end
+  if passed then offer(49,"pawn.passed",{file=string.sub(move.to,1,1)}) end
  end
- if not options.recommended then
-  for _,square in ipairs(fresh) do
-   if not has(previous,square) then return result("piece.control",{square=square}) end
-  end
- end
- return result(options.recommended and "fallback.engine" or "fallback.line")
+ return choose()
 end
 
 function Reason.resolve(engine,puzzles,options,bot)
