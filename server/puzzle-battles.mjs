@@ -14,8 +14,11 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     return deck;
   }
 
-  function player(id, name) {
-    return { id, name, voted: false, results: [], misses: 0, round: 0, step: 0, puzzle: null };
+  function player(user) {
+    const { id, name } = user;
+    const image = user.account?.profile?.avatar;
+    const avatar = typeof image === "string" && /^[wb][PNBRQK]$/.test(image) ? image : "wP";
+    return { id, name, avatar, voted: false, results: [], misses: 0, round: 0, step: 0, puzzle: null };
   }
 
   function expire(room) {
@@ -116,7 +119,7 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     const p = viewing.puzzle;
     const position = viewing.step ? p?.steps[viewing.step - 1]?.position : p?.origin;
     const players = [...room.players.values()].map(item => ({
-      id: item.id, name: item.name, voted: item.voted, eliminated: Boolean(item.eliminated),
+      id: item.id, name: item.name, avatar: item.avatar, voted: item.voted, eliminated: Boolean(item.eliminated),
       waiting: Boolean(item.waiting), results: item.results
     }));
     const scores = players.map(item => ({ id: item.id, solved: item.results.filter(Boolean).length,
@@ -152,7 +155,7 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
       }
       const code = randomBytes(9).toString("hex");
       room = { code, owner: user.id, created: time, state: "lobby", settings: { seats, fails, seconds, group },
-        players: new Map([[user.id, player(user.id, user.name)]]) };
+        players: new Map([[user.id, player(user)]]) };
       rooms.set(code, room);
     }
     if (!room) return { error: "This battle link has expired." };
@@ -161,9 +164,10 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
       if (data.command !== "join" || room.state !== "lobby" || room.players.size >= room.settings.seats) {
         return { error: "This battle has already started or is full." };
       }
-      member = player(user.id, user.name);
+      member = player(user);
       room.players.set(user.id, member);
       for (const item of room.players.values()) item.voted = false;
+      if (room.players.size === room.settings.seats) await start(room);
     }
     expire(room);
     if (data.command === "leave") {

@@ -151,7 +151,9 @@ export default function puzzleBattle(content) {
       const panel = document.createElement("section");
       panel.className = "battle-player";
       const name = document.createElement(canWatch && !player.waiting && !player.eliminated && player.id !== state.self ? "button" : "strong");
-      name.textContent = player.name + (player.id === state.self ? " (you)" : "");
+      name.className = "battle-player-name";
+      name.append(createChessPiece(player.avatar[1], player.avatar[0] === "w" ? "white" : "black"),
+        document.createTextNode(player.name + (player.id === state.self ? " (you)" : "")));
       if (name instanceof HTMLButtonElement) {
         name.type = "button";
         name.setAttribute("aria-label", `Spectate ${player.name}`);

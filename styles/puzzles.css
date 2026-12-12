@@ -215,3 +215,6 @@
 }
 .battle-pointer.pressed { background-image: url("../assets/cursor-fist.svg"); }
 .battle-pointer .chess-piece { position: absolute; inset: -1.1rem; inline-size: 3.4rem; opacity: .86; }
+
+.battle-player-name { display: inline-flex; align-items: center; gap: .35rem; }
+.battle-player-name .chess-piece { inline-size: 1.65rem; flex: 0 0 auto; }
