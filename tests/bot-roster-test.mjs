@@ -79,6 +79,19 @@ assert(refuted.from==best.from and refuted.to==best.to and rejected.reason=="eng
 } finally { vm.destroy(); }
 console.log("Toxic Bot accepts a forced-win proof and rejects a refutation in a controlled search fixture.");
 
+const knightRun = await dispatch("courseLesson", 190, 0, {
+  line: ["Nf3","d5","Ne5","e6","Nd3","c5"], workbench: true
+});
+const knightFrames = Object.values(knightRun.frames);
+const afterThreeKnightMoves = { ...knightFrames.at(-1).state, history: knightFrames.slice(1).map(({ move }, index) => ({
+  ...move, color: index % 2 ? "b" : "w"
+})) };
+for (const seed of [2, 1700]) {
+  const { move, details } = await probe("timmy", afterThreeKnightMoves, seed);
+  assert.notEqual(move.from, "d3");
+  assert.equal(details.depth === 0, seed === 2);
+}
+
 const hangingQueen = { board: { g1:"wK", h8:"bK", a1:"wR", a7:"bQ" },
   turn:"w", castling:{}, history:[], halfmove:0, fullmove:12 };
 const takeQueen = async botId => {

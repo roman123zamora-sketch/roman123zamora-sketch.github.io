@@ -92,7 +92,7 @@ local function positionFeatures(state)
  return result
 end
 
-local caps={timmy=920,joshua=520,samantha=355,samir=260,amara=170,diego=135,sadie=100,mateo=73,leila=47,
+local caps={timmy=420,joshua=520,samantha=355,samir=260,amara=170,diego=135,sadie=100,mateo=73,leila=47,
  jaquan=40,["zofia-kowalska"]=32,thiago=25,anahit=20,luna=10}
 local styleReason={timmy="favorite knight or queen hunt",joshua="develop and castle",samantha="quiet double threat",
  samir="kingside coordination",amara="simplify and escort a passer",diego="initiative against the king",
@@ -156,8 +156,8 @@ local function style(engine,state,move,view,id,favorite,hunt,plan)
  local traded=capture and 1 or 0
  if id=="timmy" then
   local queen=hunt and view.queen
-  return (t=="N" and (not favorite or favorite==move.from) and 170 or 0) +
-   (queen and ((move.to==queen and 1000 or attacks(nextBoard,move.to,queen) and 230 or 0)+
+  return (t=="N" and (not favorite or favorite==move.from) and 72 or 0) +
+   (queen and ((move.to==queen and 260 or attacks(nextBoard,move.to,queen) and 95 or 0)+
      (distance(move.from,queen)-distance(move.to,queen))*22+fork*35) or 0)
  elseif id=="joshua" then
   return (development and 110 or 0)+(t=="P" and center and 55 or 0)+(castle and 92 or 0)-(hanging and 12 or 0)
@@ -201,35 +201,55 @@ local function style(engine,state,move,view,id,favorite,hunt,plan)
  return net*8+fork*8+(view.nonPawns<=5 and passer and advance*20 or 0)
 end
 
--- Below club level, players often react to one feature of the board without
--- calculating the reply. Keep this separate from analysis and tactical bursts.
-local impulseChance={[200]=.90,[400]=.72,[600]=.49,[800]=.32,[1000]=.19,[1200]=.11,[1400]=.06,[1600]=.03}
-local function chooseImpulsiveMove(engine,state,bot,view,favorite,hunt,random)
- local moves=engine.allLegal(state)
- table.sort(moves,function(a,b) return key(a)<key(b) end)
- local weights={}
- local total=0
- for index,move in ipairs(moves) do
-  local piece=kind(state.board[move.from])
-  local victim=kind(state.board[move.to])
-  local file,rank=xy(move.to)
-  local _,originRank=xy(move.from)
-  local home=state.turn=="w" and 1 or 8
-  local weight=1+math.min(2.8,(value[victim] or 0)/230)
-  if view.nonPawns>3 and piece=="K" and not move.rookFrom then weight*=.55 end
-  if math.abs(file-4.5)<=1.5 and math.abs(rank-4.5)<=1.5 then weight+=.6 end
-  if (piece=="N" or piece=="B") and originRank==home then weight+=.8 end
-  if move.promotion=="Q" then weight+=3 end
-  if victim and state.lastMove and move.to==state.lastMove.to then weight+=1.1 end
-  if bot.id=="timmy" then
-   if piece=="N" and (not favorite or favorite==move.from) then weight+=1.8 end
-   if hunt and distance(move.to,view.queen)<distance(move.from,view.queen) then weight+=.9 end
+local function repeatedKnight(state)
+ local destination,consecutive,latest
+ for index=#state.history,1,-1 do
+  local move=state.history[index]
+  if move.color==state.turn then
+   if not destination then
+    if state.board[move.to]~=state.turn.."N" then return nil end
+    destination,consecutive,latest=move.to,1,move.to
+   elseif move.to~=destination then return nil
+   else consecutive+=1 end
+   if consecutive==3 then return latest end
+   destination=move.from
   end
-  total+=weight
-  weights[index]=total
+ end
+end
+
+-- The beginner varies how much of the position they calculate. A quick
+-- impression still weighs visible captures, development, and obvious danger.
+local quickChance={[200]=.86,[400]=.68,[600]=.46,[800]=.30,[1000]=.18,[1200]=.10,[1400]=.05,[1600]=.02}
+local function chooseQuickMove(engine,Bot,state,bot,view,favorite,hunt,plan,moves,random)
+ table.sort(moves,function(a,b) return key(a)<key(b) end)
+ local scores={}
+ local best=-math.huge
+ local baseline=Bot.evaluatePosition(state)
+ for index,move in ipairs(moves) do
+  local child=engine.searchApply(state,move)
+  local piece=kind(state.board[move.from])
+  local victim=value[kind(state.board[move.to])] or 0
+  local score=math.clamp(-Bot.evaluatePosition(child)-baseline,-160,230)
+  if pressure(child.board,view.enemy,move.to)>0 then
+   local exposed=value[piece]-victim
+   if exposed>0 then
+    local defended=pressure(child.board,view.side,move.to)>0
+    score-=math.min(defended and 55 or 145,exposed*(defended and .12 or .32))
+   end
+  end
+  score+=math.clamp(style(engine,state,move,view,bot.id,favorite,hunt,plan),-55,85)*.6
+  if victim>0 and state.lastMove and move.to==state.lastMove.to then score+=30 end
+  scores[index]=score
+  best=math.max(best,score)
+ end
+ local total=0
+ local spread=bot.rating==200 and 145 or 105
+ for index,score in ipairs(scores) do
+  total+=math.exp((score-best)/spread)
+  scores[index]=total
  end
  local pick=random()*total
- for index,weight in ipairs(weights) do
+ for index,weight in ipairs(scores) do
   if pick<weight then return moves[index] end
  end
  return moves[#moves]
@@ -294,12 +314,21 @@ function Personality.choose(engine,Bot,state,bot,settings)
  if (bot.id=="timmy" and hunt and rolled>.97) then strength=600
  elseif bot.id=="samantha" and view.threats<2 and rolled>.87 then strength=900
  elseif bot.id=="samir" and view.exposed>=3 and rolled>.86 then strength=1000 end
- local impulse=impulseChance[bot.rating]
- if impulse and rolled<impulse and strength==bot.rating then
-  local move=chooseImpulsiveMove(engine,state,bot,view,favorite,hunt,random)
+ local moves
+ local resting=bot.id=="timmy" and repeatedKnight(state)
+ if resting then
+  local alternatives={}
+  for _,move in ipairs(engine.allLegal(state)) do
+   if move.from~=resting then table.insert(alternatives,move) end
+  end
+  if #alternatives>0 then moves=alternatives end
+ end
+ local quick=quickChance[bot.rating]
+ if quick and rolled<quick and strength==bot.rating then
+  local move=chooseQuickMove(engine,Bot,state,bot,view,favorite,hunt,plan,moves or engine.allLegal(state),random)
   return move,{depth=0,reason="plays by first impression",strength=strength,hunt=hunt and bot.id=="timmy" or false}
  end
- local search={gameplay=true,lines=bot.id~="toxic-bot",checkpoint=settings.checkpoint,random=random}
+ local search={rootMoves=moves,gameplay=true,lines=bot.id~="toxic-bot",checkpoint=settings.checkpoint,random=random}
  if type(strength)=="number" and strength>=1800 then
   search.lines=nil
   search.styleLines=caps[bot.id]
@@ -314,7 +343,7 @@ function Personality.choose(engine,Bot,state,bot,settings)
  if bot.id=="toxic-bot" then return chooseStunt(engine,Bot,state,details,strongest,settings,view),details end
  if not details.lines or math.abs(details.score)>30000 then return strongest,details end
  local cap=caps[bot.id]
- if bot.id=="timmy" and hunt then cap=1350 end
+ if bot.id=="timmy" and hunt then cap=520 end
  if bot.id=="samantha" and view.closed==0 and view.threats>=2 then cap+=120 end
  local chosen,bestUtility=strongest,-math.huge
  if settings.trace then details.styleCandidates={} end

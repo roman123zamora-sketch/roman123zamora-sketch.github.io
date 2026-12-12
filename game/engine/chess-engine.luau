@@ -334,7 +334,7 @@ function Bot.choose(engine,state,rating,options)
   checkpoint=options.checkpoint,lastYield=clock(),maxNodes=options.nodes or (profile and profile.nodes or math.floor(3200+effort*(limits.nodes-3200))),
   nodes=0,entries=0,tableLimit=profile and profile.tableLimit or 4096,table={},history={},killers={},path={},
   rootPositions=state.positions or {}}
- local moves=engine.allLegal(state)
+ local moves=options.rootMoves or engine.allLegal(state)
  if #moves==0 then return nil end
  if (engine.insufficientMaterial(state) or state.halfmove>=150
   or (search.rootPositions[engine.positionKey(state)] or 0)>=5) then return nil end
