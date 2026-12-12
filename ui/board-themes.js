@@ -1,6 +1,6 @@
 const classic = {
   id: "classic", name: "Classic",
-  light: "#f3f2ef", dark: "#777775", frame: "#292929", stroke: "#50504e"
+  light: "#deeffa", dark: "#6894b3", frame: "#142e46", stroke: "#497297"
 };
 
 export function getTheme() {

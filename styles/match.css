@@ -48,7 +48,7 @@
 .players li.turn { border-color: var(--turn-border); background: var(--turn-surface); }
 .clock { color: var(--ice); font-weight: 750; font-variant-numeric: tabular-nums; }
 .side-dot { display: inline-block; inline-size: .6rem; aspect-ratio: 1; margin-inline-end: .45rem; border-radius: 100%; background: #f6f6f6; }
-.side-dot.black { background: #9d9d9d; }
+.side-dot.black { background: #102e46; border-color: var(--control-border); }
 .player-name { min-inline-size: 0; display: flex; align-items: center; gap: .4rem; }
 .player-name .side-dot { flex: none; margin: 0; }
 .player-name > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

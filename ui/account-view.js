@@ -3,7 +3,7 @@ import { accountRequest, changeAccount, enterAsGuest, session, signIn } from "..
 
 export function showWelcome(content, enter, notice) {
   content.innerHTML = `<section class="panel account-gate">
-    <img class="welcome-logo" src="assets/favicon.svg?v=flat-rook" width="104" height="104" alt="">
+    <img class="welcome-logo" src="assets/favicon.svg?v=ocean-rook" width="104" height="104" alt="">
     <h1>Exalted Chess</h1>
     <div class="welcome-actions"><button type="button" data-mode="signup" class="primary">Sign Up</button><button type="button" data-mode="login">Log In</button></div>
     <p role="status"></p><form hidden></form><button type="button" data-guest>Continue as guest</button></section>`;

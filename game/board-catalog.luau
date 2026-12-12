@@ -5,7 +5,7 @@ local function rgb(r,g,b) return Color3.fromRGB(r,g,b) end
 
 ThemeLibrary.themes={
   {id="classic",name="Classic",
-    board={light=rgb(243,242,239),dark=rgb(119,119,117),frame=rgb(41,41,41),stroke=rgb(80,80,78)}},
+    board={light=rgb(222,239,250),dark=rgb(104,148,179),frame=rgb(20,46,70),stroke=rgb(73,114,151)}},
 }
 
 local byId={}

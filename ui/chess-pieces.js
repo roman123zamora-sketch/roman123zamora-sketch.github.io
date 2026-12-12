@@ -1,6 +1,6 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
-const fills = { white: "#ffffff", black: "#171717" };
+const fills = { white: "#ffffff", black: "#102e46" };
 
 // Drawn on a square grid with the same baseline for both playing sides.
 const markerShapes = {
@@ -74,14 +74,14 @@ const baseSeams = {
 function markerArtwork(piece, side) {
   const { outline, detail, darkDetail = detail } = markerShapes[piece];
   const dark = side === "black";
-  const ink = dark ? "#636363" : "#191919";
+  const ink = dark ? "#3c6a84" : "#15344e";
   const marks = dark ? darkDetail : detail;
   return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="49" height="49" viewBox="2 2 46 46"
       aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
     <path d="${outline}" fill="${fills[side]}" stroke-width="${dark ? .55 : 1.3}"/>
     ${marks ? `<path d="${marks}" fill="none" stroke-width="${dark ? .85 : 1.05}"/>` : ""}
     <g class="marker-plinth">
-      <path d="${baseSeams[piece]}" fill="none" stroke="${dark ? "#414141" : "#a6a6a6"}" stroke-width=".82"/>
+      <path d="${baseSeams[piece]}" fill="none" stroke="${dark ? "#2c536e" : "#94afc4"}" stroke-width=".82"/>
     </g>
     ${piece === "n" ? `<ellipse cx="20.1" cy="19.05" rx="1.13" ry=".9" fill="${ink}" stroke="none"/>` : ""}
   </svg>`;
