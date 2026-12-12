@@ -3435,5 +3435,40 @@
       "idea": "material:P:-:-:dKb8dPa5dPb4dPg3dPg7dPh6sKf3sPe5sPh5/e5/e6/a7/e7",
       "revision": 1
     }
-  ]
+  ],
+  "challenge": {
+    "checkmate": [
+      {
+        "id": "challenge-mate-124c7ef4bd6cd265",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "challenge-mate-a624aaa7e6a83a15",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "challenge-mate-9fa1d08422e6e9ef",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "challenge-mate-7e823a4b680a9582",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "challenge-mate-c2969ce773e3f077",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "challenge-mate-6c5737c7544ffc0c",
+        "difficulty": 3000,
+        "revision": 1
+      }
+    ],
+    "material": []
+  }
 }
