@@ -3564,6 +3564,132 @@
         "revision": 1
       }
     ],
-    "material": []
+    "material": [
+      {
+        "id": "760693676",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1503873492",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "3173535256",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "4209211762",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "2636538921",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "3137609688",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "2192581990",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "2046967838",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1252373286",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1123442978",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1646593915",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1723966101",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "569216369",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "785398834",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "2976455025",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "3679293719",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1046739262",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "534180471",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "451950444",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "1771211981",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "863309183",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "345906531",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "812375788",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "494356678",
+        "difficulty": 3000,
+        "revision": 1
+      },
+      {
+        "id": "3053786607",
+        "difficulty": 3000,
+        "revision": 1
+      }
+    ]
   }
 }
