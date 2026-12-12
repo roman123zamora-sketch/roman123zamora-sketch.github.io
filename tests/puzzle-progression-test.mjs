@@ -43,12 +43,12 @@ assert.equal(puzzleElo(deck, practice), "400–600");
 
 const tried = band(1)[1];
 play(tried, 0);
-assert.notEqual(practiceQueue(deck, practice, "checkmate", 1)[0].id, tried.id);
+assert.equal(practiceQueue(deck, practice, "checkmate", 1)[0].id, tried.id);
 practice.seen = Object.fromEntries(band(1).map(entry => [entry.id, 1]));
 for (const item of band(1).slice(2)) play(item);
 assert.deepEqual(practiceQueue(deck, practice, "checkmate", 1, tried.id).map(entry => entry.id), [tried.id]);
 play(tried);
-assert.equal(practiceQueue(deck, practice, "checkmate", 1).length, 25);
+assert.deepEqual(practiceQueue(deck, practice, "checkmate", 1), [band(1)[0]]);
 
 const legacy = {
   ratings: { checkmate: 100, material: 100 }, rated: [], earnedLevel: 0, tacticalLibraryMigrated: true,
@@ -84,3 +84,21 @@ preserveLadderUnlocks(oldLadder, migrated);
 assert.equal(migrated.previouslyUnlocked.checkmate, 1);
 assert.equal(migrated.previouslyUnlocked.material, 0);
 assert.equal(migrated.libraryProgress[oldLadder.checkmate[0][0]], 3);
+
+
+// The menu order is authoritative, including after wrapping and during star replays.
+for (const category of puzzleCategories) {
+  const [first, ...others] = band(0, category);
+  const tier = [first, ...others];
+  const progress = { libraryProgress: { [tier[15].id]: 1, [tier[16].id]: 2, [tier[18].id]: 0 } };
+  const queue = after => practiceQueue(deck, progress, category, 0, after).map(item => item.id);
+  assert.deepEqual(queue(tier[15].id).slice(0, 2), [tier[17].id, tier[18].id]);
+  assert.equal(queue(tier[24].id)[0], first.id);
+  for (const item of tier) progress.libraryProgress[item.id] = 1;
+  assert.equal(queue(tier[15].id)[0], tier[16].id);
+  progress.libraryProgress[tier[16].id] = 3;
+  progress.libraryProgress[tier[17].id] = 2;
+  assert.deepEqual(queue(tier[15].id).slice(0, 2), [tier[17].id, tier[18].id]);
+  for (const item of tier) progress.libraryProgress[item.id] = 3;
+  assert.deepEqual(queue(tier[15].id), []);
+}

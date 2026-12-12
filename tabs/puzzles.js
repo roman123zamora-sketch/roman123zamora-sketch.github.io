@@ -214,7 +214,8 @@ export default function puzzles(content, { embedded = false } = {}) {
     best.setAttribute("aria-label", stars === undefined ? "No saved score" : `Personal best: ${stars} of 3 stars`);
     resultActions.hidden = !nextChoice || generating;
     nextButton.hidden = !nextChoice?.canAdvance;
-    practiceButton.textContent = nextChoice?.canAdvance ? "Keep practicing" : "Next puzzle";
+    practiceButton.hidden = !nextChoice?.canPractice;
+    practiceButton.textContent = "Next puzzle";
     status.textContent = message;
     status.dataset.outcome = outcome ?? "";
     status.classList.toggle("is-loading", generating);
@@ -387,7 +388,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     }
   }
 
-  async function startPuzzle(category, level, { automatic = false, puzzleId } = {}) {
+  async function startPuzzle(category, level, { automatic = false, puzzleId, afterId = finished?.puzzle.id } = {}) {
     if (checkingSavedPuzzle || generating || transition || promotion || checkingMove) return;
     const request = ++generation;
     nextChoice = undefined;
@@ -411,7 +412,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         return;
       }
       const playableEntries = puzzleId ? levelEntries(entries, level, category).filter(entry => entry.id === puzzleId)
-        : practiceQueue(entries, practice, category, level, finished?.puzzle.id);
+        : practiceQueue(entries, practice, category, level, afterId);
       for (const entry of playableEntries) {
         const puzzle = await openLibraryPuzzle(entry);
         if (disposed || request !== generation) return;
@@ -425,16 +426,19 @@ export default function puzzles(content, { embedded = false } = {}) {
         if (row) row.open = true;
         practice.seen[puzzle.id] = Date.now();
         practice.lastLevel = level;
+        practice.lastPuzzleId = puzzle.id;
         practice.lastCategory = category;
         const selectedMenu = menus.find(menu => menu.dataset.category === category);
         if (selectedMenu) selectedMenu.open = true;
         savePractice(practice);
         finished = null;
         opened = true;
-        message = "";
+        const personalBest = bestStars(practice.libraryProgress, puzzle.id);
+        message = !puzzleId && personalBest > 0 ? `Improve your ${personalBest}-star best.` : "";
         break;
       }
-      if (!opened) message = "Couldn’t load a puzzle. Try again.";
+      if (!opened) message = !puzzleId && !playableEntries.length && levelEntries(entries, level, category).length
+        ? "Three stars on every puzzle in this tier." : "Couldn’t load a puzzle. Try again.";
     } catch (error) {
       if (!disposed) {
         console.error("Puzzle library unavailable.", error);
@@ -489,14 +493,15 @@ export default function puzzles(content, { embedded = false } = {}) {
     message = `Solved. ${stars} ${stars === 1 ? "star" : "stars"} this attempt.`;
     const technique = puzzleTechnique(active.puzzle);
     if (technique) message += ` ${technique}`;
-    if (nextWasLocked && !levelLock(entries, practice, level + 1, category)) {
-      message += " Next tier unlocked.";
-      nextChoice = { category, level, canAdvance: true };
-    }
-    if (!nextChoice) {
+    const canPractice = practiceQueue(entries, practice, category, level, active.puzzle.id).length > 0;
+    const canAdvance = hasNext && !levelLock(entries, practice, level + 1, category);
+    if (nextWasLocked && canAdvance) message += " Next tier unlocked.";
+    if (!canPractice) message += " Three stars on every puzzle in this tier.";
+    if (canPractice || canAdvance) nextChoice = { category, level, canPractice, canAdvance };
+    if (canPractice) {
       advanceTimer = setTimeout(() => {
         advanceTimer = undefined;
-        startPuzzle(category, level, { automatic: true });
+        startPuzzle(category, level, { automatic: true, afterId: active.puzzle.id });
       }, 1150);
     }
     renderLibrary();
@@ -515,7 +520,10 @@ export default function puzzles(content, { embedded = false } = {}) {
       pauseAttemptClock(false);
       finished = { puzzle: active.puzzle, hearts: 0, position: currentPosition(active) };
       resolvePuzzle(practice, active, "failed");
-      nextChoice = { category: active.puzzle.category, level: puzzleLevel(active.puzzle) };
+      const { category, id } = active.puzzle;
+      const level = puzzleLevel(active.puzzle);
+      const canPractice = practiceQueue(entries, practice, category, level, id).length > 0;
+      nextChoice = canPractice ? { category, level, canPractice } : undefined;
       outcome = "failed";
       message = `${reason} Out of hearts. 0 stars this attempt.`;
       renderLibrary();
@@ -724,7 +732,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     startPuzzle(category, level);
   }, listeners);
   practiceButton.addEventListener("click", () => {
-    if (nextChoice) startPuzzle(nextChoice.category, nextChoice.level);
+    if (nextChoice?.canPractice) startPuzzle(nextChoice.category, nextChoice.level);
   }, listeners);
   nextButton.addEventListener("click", () => {
     if (nextChoice?.canAdvance) startPuzzle(nextChoice.category, nextChoice.level + 1);
@@ -749,7 +757,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   loadLibrary().then(() => {
     if (!disposed && embedded && !libraryFailed && !playable()) {
       const category = practice.lastCategory ?? "checkmate";
-      return startPuzzle(category, Math.min(practice.lastLevel ?? 0, highestUnlocked(entries, practice, category)), { automatic: true });
+      return startPuzzle(category, practice.lastLevel === challengeLevel ? challengeLevel : Math.min(practice.lastLevel ?? 0, highestUnlocked(entries, practice, category)), { automatic: true, afterId: practice.lastPuzzleId });
     }
   }).catch(error => {
     if (disposed) return;

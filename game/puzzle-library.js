@@ -66,17 +66,13 @@ export function puzzleElo(entries, practice, category) {
   return highest < 0 ? "Unrated" : levelLabel(levels[highest]);
 }
 
-export function practiceQueue(entries, practice, category, level, recentId) {
-  const seen = practice.seen ?? {};
-  const group = entry => {
-    const best = bestStars(practice.libraryProgress, entry.id);
-    return best > 0 ? 2 : best === undefined && !seen[entry.id] ? 0 : 1;
-  };
+export function practiceQueue(entries, practice, category, level, afterId) {
   const puzzles = levelEntries(entries, level, category);
-  const unfinished = puzzles.filter(entry => group(entry) < 2);
-  return (unfinished.length ? unfinished : puzzles).sort((a, b) =>
-    group(a) - group(b) || Number(a.id === recentId) - Number(b.id === recentId) ||
-    (seen[a.id] ?? 0) - (seen[b.id] ?? 0));
+  const current = puzzles.findIndex(entry => entry.id === afterId);
+  const ordered = [...puzzles.slice(current + 1), ...puzzles.slice(0, current + 1)];
+  const stars = entry => bestStars(practice.libraryProgress, entry.id) ?? 0;
+  const unsolved = ordered.filter(entry => stars(entry) === 0);
+  return unsolved.length ? unsolved : ordered.filter(entry => stars(entry) < 3);
 }
 
 export async function openLibraryPuzzle(entry) {
