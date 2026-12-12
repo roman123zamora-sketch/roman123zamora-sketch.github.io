@@ -119,7 +119,6 @@ local function orderMoves(state,moves,hint,search,ply)
   return
  end
  local killers=search.killers[ply]
- local scores={}
  for _,move in ipairs(moves) do
   local victim=state.board[move.to]
   local attacker=state.board[move.from]
@@ -136,10 +135,10 @@ local function orderMoves(state,moves,hint,search,ply)
    value=search.history[id] or 0
   end
   move.searchId=id
-  scores[move]=value
+  move.searchOrder=value
  end
  table.sort(moves,function(a,b)
-  if scores[a]~=scores[b] then return scores[a]>scores[b] end
+  if a.searchOrder~=b.searchOrder then return a.searchOrder>b.searchOrder end
   return a.searchId<b.searchId
  end)
 end
@@ -424,7 +423,9 @@ function Bot.choose(engine,state,rating,options)
  end
  -- The order key is private; preserve the move contract for all callers.
  return {from=best.from,to=best.to,promotion=best.promotion,special=best.special,rookFrom=best.rookFrom,rookTo=best.rookTo},
-  {depth=completed,nodes=search.nodes,score=completedScore,maxDepth=maxDepth,maxNodes=search.maxNodes,lines=(options.lines or styleWindow) and candidates or nil}
+  {depth=completed,nodes=search.nodes,score=completedScore,perspective=state.turn,
+   confidence=completed>0 and "completed-iteration" or "provisional",
+   maxDepth=maxDepth,maxNodes=search.maxNodes,lines=(options.lines or styleWindow) and candidates or nil}
 end
 -- Position analysis is read-only and uses the same scoring as bot play.
 Bot.evaluatePosition=evaluate
@@ -449,15 +450,16 @@ local function material(state,side)
 end
 
 local function mateInOne(engine,state)
- if engine.status(state)=="draw" then return nil end
+ if state.halfmove>=150 or engine.insufficientMaterial(state) or
+    ((state.positions or {})[engine.positionKey(state)] or 0)>=5 then return nil end
  local givesCheck=engine.checkingMoveTester(state)
  for _,move in ipairs(engine.allLegal(state)) do
-  if givesCheck(move) and engine.status(engine.apply(state,move,false))=="checkmate" then return move end
+  if givesCheck(move) and not engine.hasLegal(engine.searchApply(state,move)) then return move end
  end
 end
 
-local function reviewRoot(engine,state,deep,practice,live,refine)
- local options={lines=true}
+local function reviewRoot(engine,state,deep,practice,live,refine,legal)
+ local options={lines=true,rootMoves=legal}
  if refine then
   options.depth=8; options.nodes=105000; options.timeMs=1150
  elseif deep and not practice then
@@ -503,7 +505,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  local mating={}
  local playedMates=false
  for _,move in ipairs(legal) do
-  if checks(move) and engine.status(engine.apply(state,move))=="checkmate" then
+  if checks(move) and not engine.hasLegal(engine.searchApply(state,move)) then
    table.insert(mating,move)
    if move==candidate then playedMates=true end
   end
@@ -522,7 +524,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
     end
    end
    if not safer then
-    return {best=candidate,bestScore=actual,playedScore=actual,unavoidableMate=true,mateReply=losingReply,alternatives=safeMoves}
+    return {best=candidate,bestScore=actual,playedScore=actual,unavoidableMate=true,mateReply=losingReply}
    end
   end
  end
@@ -536,7 +538,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    mateReply=losingReply,avoidableMate=safer~=nil,missedMate=true,
    explanation="A legal checkmate was available in one move."}
  end
- local best,details=reviewRoot(engine,state,deep,practice,live,refine)
+ local best,details=reviewRoot(engine,state,deep,practice,live,refine,legal)
  if not details or not details.lines then
   if not classification then return practice and not deep and {uncertain=true} or nil end
   details={depth=0,lines={},score=-MATE}
@@ -565,7 +567,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    local safeState=engine.apply(state,safer)
    bestScore=Bot.analyze(engine,safeState,false) or analysisScore(safeState,evaluate(safeState),0)
   end
-  return {best=best,bestScore=bestScore,playedScore=actual,avoidableMate=true,mateReply=losingReply,alternatives=safeMoves}
+  return {best=best,bestScore=bestScore,playedScore=actual,avoidableMate=true,mateReply=losingReply}
  end
  local actual,second,bestLine,playedLine,ranked
  if deep and not live then ranked={} end
@@ -841,6 +843,7 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  end
  return {best=best,bestScore=scoreFor(best,details.score), depth=details.depth, nodes=details.nodes,
   provisional=details.depth==0, scoreBound=details.depth>0 and "exact" or nil,
+  perspective=state.turn, confidence=details.depth>0 and "completed-iteration" or "provisional",
   ranked=ranked,bestLine=bestLine,playedLine=playedLine,strongEvidence=strongEvidence,
   playedScore=scoreFor(candidate,actual), secondScore=analysisScore(state,second,details.depth),
   materialError=materialError,skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,

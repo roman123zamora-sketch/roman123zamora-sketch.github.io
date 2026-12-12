@@ -4,7 +4,7 @@ import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
-import { bestStars, highestUnlocked, levelEntries, levelLabel, levelLock, levelOf, levelProgress, levels, solvesToUnlock,
+import { bestStars, challengeLevel, puzzleLevel, highestUnlocked, levelEntries, levelLabel, levelLock, levelProgress, levels, solvesToUnlock,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzlesPerCategory, puzzleTechnique } from "../game/puzzle-library.js";
 import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
@@ -195,7 +195,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       entry.textContent = puzzleElo(entries, practice, category);
     }
     content.querySelector(".puzzle-difficulty").textContent = puzzle
-      ? `Elo tier ${levelLabel(levels[levelOf(puzzle.difficulty)])}` : "";
+      ? (puzzle.challenge ? "Challenge" : `Elo tier ${levelLabel(levels[puzzleLevel(puzzle)])}`) : "";
     const objective = content.querySelector(".puzzle-objective");
     objective.hidden = !active;
     if (active) objective.textContent = puzzle.category === "checkmate"
@@ -275,7 +275,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (!libraryFailed) {
       migrateLibraryProgress(entries, practice);
       if (legacy) preserveLadderUnlocks(legacy, practice);
-      if (practice.active) expanded.add(`${practice.active.puzzle.category}-${levelOf(practice.active.puzzle.difficulty)}`);
+      if (practice.active) expanded.add(`${practice.active.puzzle.category}-${puzzleLevel(practice.active.puzzle)}`);
       const saved = practice.active;
       const entry = saved && entries.find(candidate => candidate.id === saved.puzzle.id);
       if (saved && !entry) {
@@ -326,17 +326,18 @@ export default function puzzles(content, { embedded = false } = {}) {
         continue;
       }
       const unlocked = highestUnlocked(entries, practice, category);
-      for (const [index, level] of levels.entries()) {
+      for (const [index, level] of [...levels, null].entries()) {
+        const challenge = index === challengeLevel;
         const puzzles = levelEntries(entries, index, category);
         const { count } = levelProgress(entries, practice.libraryProgress, index, category);
-        const locked = index > unlocked;
+        const locked = !challenge && index > unlocked;
         const row = document.createElement("details");
         row.className = "puzzle-tier";
         row.dataset.level = index;
         row.open = expanded.has(`${category}-${index}`);
         const summary = document.createElement("summary");
         const heading = document.createElement("strong");
-        heading.textContent = levelLabel(level);
+        heading.textContent = challenge ? "Challenge" : levelLabel(level);
         const tally = document.createElement("span");
         tally.className = "level-tally";
         tally.textContent = `${count}/${puzzles.length} completed`;
@@ -347,8 +348,15 @@ export default function puzzles(content, { embedded = false } = {}) {
         if (puzzles.length < puzzlesPerCategory) {
           state.textContent += ` · ${puzzles.length} of ${puzzlesPerCategory} verified`;
         }
+        if (challenge) state.textContent = `${puzzles.length} of ${puzzlesPerCategory} verified · No prerequisites`;
         summary.append(heading, tally, state);
         row.append(summary);
+        if (challenge && !puzzles.length) {
+          const notice = document.createElement("p");
+          notice.className = "help";
+          notice.textContent = "No verified Challenge puzzles yet.";
+          row.append(notice);
+        }
         for (const start of [0, 20]) {
           const grid = document.createElement("div");
           grid.className = "puzzle-number-grid";
@@ -470,8 +478,8 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   function finishPuzzle(active, step) {
-    const { category, difficulty } = active.puzzle;
-    const level = levelOf(difficulty);
+    const { category } = active.puzzle;
+    const level = puzzleLevel(active.puzzle);
     const hasNext = level < levels.length - 1;
     const nextWasLocked = hasNext && levelLock(entries, practice, level + 1, category);
     pauseAttemptClock(false);
@@ -507,7 +515,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       pauseAttemptClock(false);
       finished = { puzzle: active.puzzle, hearts: 0, position: currentPosition(active) };
       resolvePuzzle(practice, active, "failed");
-      nextChoice = { category: active.puzzle.category, level: levelOf(active.puzzle.difficulty) };
+      nextChoice = { category: active.puzzle.category, level: puzzleLevel(active.puzzle) };
       outcome = "failed";
       message = `${reason} Out of hearts. 0 stars this attempt.`;
       renderLibrary();
@@ -524,6 +532,16 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (!isLegalPuzzleMove(step, move)) return;
     selected = null;
     let accepted = puzzleChoice(step, move);
+    if (!accepted && active.puzzle.challenge) {
+      if (Object.values(step.rejected ?? {}).some(rejected => rejected.from === move.from &&
+          rejected.to === move.to && (rejected.promotion ?? null) === (move.promotion ?? null))) {
+        incorrectMove(active, move.from, "Incorrect move.");
+      } else {
+        message = "Couldn’t verify that line. No heart lost.";
+        render();
+      }
+      return;
+    }
     if (!accepted) {
       const key = move.from + move.to + (move.promotion ?? "");
       const verified = verifiedAlternatives.get(step) ?? new Set();
@@ -701,8 +719,8 @@ export default function puzzles(content, { embedded = false } = {}) {
     pauseAttemptClock(false);
     finished = { puzzle: active.puzzle, hearts: active.hearts, position: currentPosition(active) };
     resolvePuzzle(practice, active, "skipped");
-    const { category, difficulty } = active.puzzle;
-    const level = levelOf(difficulty);
+    const { category } = active.puzzle;
+    const level = puzzleLevel(active.puzzle);
     startPuzzle(category, level);
   }, listeners);
   practiceButton.addEventListener("click", () => {

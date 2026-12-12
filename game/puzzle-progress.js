@@ -65,10 +65,10 @@ export function migrateLibraryProgress(entries, practice) {
       while (legacy < levelOf(practice.ratings[category]) &&
         (legacy < (practice.earnedLevel ?? 0) || counts(legacy, category) >= 15)) legacy++;
     }
-    const played = entries.reduce((highest, entry) => entry.category === category &&
+    const played = entries.reduce((highest, entry) => !entry.challenge && entry.category === category &&
       (bestStars(progress, entry.id) !== undefined || practice.seen?.[entry.id])
       ? Math.max(highest, levelOf(entry.difficulty)) : highest, 0);
-    const last = practice.lastCategory === category ? practice.lastLevel ?? 0 : 0;
+    const last = practice.lastCategory === category && practice.lastLevel < levels.length ? practice.lastLevel : 0;
     practice.previouslyUnlocked[category] = Math.max(shared, legacy, played, last);
   }
   for (const id of Object.keys(progress)) {

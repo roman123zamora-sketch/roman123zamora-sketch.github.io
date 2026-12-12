@@ -9,6 +9,9 @@ export const levels = [
   [2400, 2600], [2600, 2800], [2800, 3000]
 ];
 
+export const challengeLevel = levels.length;
+export const puzzleLevel = puzzle => puzzle.challenge ? challengeLevel : levelOf(puzzle.difficulty);
+
 export const levelLabel = ([low, high]) => `${low}–${high}`;
 export function levelOf(rating) {
   const index = levels.findIndex(([, high]) => rating < high);
@@ -17,12 +20,16 @@ export function levelOf(rating) {
 
 export async function libraryEntries() {
   const index = await readPublishedIndex();
-  return puzzleCategories.flatMap(category => (index[category] ?? []).map(entry => ({ ...entry, category })));
+  return puzzleCategories.flatMap(category => [
+    ...(index[category] ?? []).map(entry => ({ ...entry, category })),
+    ...(index.challenge?.[category] ?? []).slice(0, puzzlesPerCategory).map(entry => ({ ...entry, category, challenge: true }))
+  ]);
 }
 
 export function levelEntries(entries, level, category) {
+  if (level === challengeLevel) return entries.filter(entry => entry.challenge && (!category || entry.category === category));
   const [low, high] = levels[level];
-  return entries.filter(entry => entry.difficulty >= low &&
+  return entries.filter(entry => !entry.challenge && entry.difficulty >= low &&
     (entry.difficulty < high || level === levels.length - 1 && entry.difficulty === high) &&
     (!category || entry.category === category));
 }
@@ -50,11 +57,11 @@ export function highestUnlocked(entries, practice, category) {
 }
 
 export function levelLock(entries, practice, level, category) {
-  return level > highestUnlocked(entries, practice, category);
+  return level !== challengeLevel && level > highestUnlocked(entries, practice, category);
 }
 
 export function puzzleElo(entries, practice, category) {
-  const highest = entries.reduce((level, entry) => (!category || entry.category === category) &&
+  const highest = entries.reduce((level, entry) => !entry.challenge && (!category || entry.category === category) &&
     bestStars(practice.libraryProgress, entry.id) > 0 ? Math.max(level, levelOf(entry.difficulty)) : level, -1);
   return highest < 0 ? "Unrated" : levelLabel(levels[highest]);
 }
@@ -74,7 +81,9 @@ export function practiceQueue(entries, practice, category, level, recentId) {
 
 export async function openLibraryPuzzle(entry) {
   const puzzle = await loadPublishedPuzzle(entry.category, entry);
-  if (puzzle?.id === entry.id && puzzle.category === entry.category && puzzle.difficulty === entry.difficulty && puzzle.revision === entry.revision) return puzzle;
+  if (puzzle?.id === entry.id && puzzle.category === entry.category && puzzle.difficulty === entry.difficulty && puzzle.revision === entry.revision &&
+      (!entry.challenge || puzzle.challenge === true && puzzle.verification?.status === "passes" &&
+        puzzle.steps?.length >= 10 && (entry.category !== "checkmate" || puzzle.objective?.moves >= 10))) return puzzle;
 }
 
 const samePuzzleMove = (answer, move) => answer.from === move.from && answer.to === move.to &&
