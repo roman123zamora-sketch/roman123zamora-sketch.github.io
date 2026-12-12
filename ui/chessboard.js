@@ -193,7 +193,7 @@ export function board(theme, sample = false, options = {}) {
         if (marks[grade]) {
           badge.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${marks[grade]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         } else if (grade === "Book Move") {
-          badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" d="M8 4C6 2.5 3.8 2.5 1.5 3v9c2.4-.5 4.5-.4 6.5 1 2-1.4 4.1-1.5 6.5-1V3C12.2 2.5 10 2.5 8 4zm0 0v9"/></svg>';
+          badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" d="M8 4C6 2.5 3.8 2.5 1.5 3v9c2.4-.5 4.5-.4 6.5 1 2-1.4 4.1-1.5 6.5-1V3C12.2 2.5 10 2.5 8 4zm0 0v9"/></svg>';
         } else if (grade === "Best Move" || grade === "Excellent") {
           const path = grade === "Best Move"
             ? "M4 1h8v2h3v2c0 2-1.5 3.5-4 4.1a5 5 0 0 1-2 1.4V13h3v2H4v-2h3v-2.5a5 5 0 0 1-2-1.4C2.5 8.5 1 7 1 5V3h3zm0 4H3c0 1 .5 1.7 1.3 2.1zM12 5l-.3 2.1C12.5 6.7 13 6 13 5z"
