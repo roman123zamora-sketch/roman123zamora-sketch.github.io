@@ -1,6 +1,6 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
-const fills = { white: "#ffffff", black: "#102e46" };
+const fills = { white: "#ffffff", black: "#0c263b" };
 
 // Drawn on a square grid with the same baseline for both playing sides.
 const markerShapes = {
