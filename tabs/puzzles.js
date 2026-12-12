@@ -429,7 +429,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         practice.lastPuzzleId = puzzle.id;
         practice.lastCategory = category;
         const selectedMenu = menus.find(menu => menu.dataset.category === category);
-        if (selectedMenu) selectedMenu.open = true;
+        if (selectedMenu && (!automatic || !menus.some(menu => menu.open))) selectedMenu.open = true;
         savePractice(practice);
         finished = null;
         opened = true;
