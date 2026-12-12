@@ -249,6 +249,7 @@ return function(op, time, id, first, second)
   end
   return nil
  end
+ if op == "moveReason" then return modules.MoveReason.resolve(modules.ChessEngine,modules.PuzzleSearch,first,modules.BotEngine) end
  if op == "bestMove" then
   local state=first.state
   local engine=modules.ChessEngine
@@ -341,7 +342,7 @@ return function(op, time, id, first, second)
    return frame
   end
   local frames={describe()}
-  for _,intent in ipairs(first.line or {}) do
+  for index,intent in ipairs(first.line or {}) do
    local chosen
    local legal=frames[#frames].legal
    for _,move in ipairs(legal) do
@@ -354,8 +355,13 @@ return function(op, time, id, first, second)
     end
    end
    if not chosen then error("Invalid course move: "..(type(intent)=="string" and intent or intent.from.."-"..intent.to)) end
+   local previous=state
    state=engine.applyRecorded(state,chosen)
    local frame=describe(chosen)
+   if first.guidance then
+    frame.dialogue=modules.MoveReason.describe(engine,modules.PuzzleSearch,previous,chosen,legal,state,frame.state.status,
+      {focus=first.guidance[index]})
+   end
    if first.opening then
     frame.san=state.history[#state.history].san
     if type(intent)=="string" and frame.san~=intent and not (first.workbench and string.gsub(frame.san,"[+#]$","")==intent) then error("Expected "..intent.." but the engine found "..frame.san) end

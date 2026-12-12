@@ -482,9 +482,6 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       grade: !submitted && (!preview.destinations || browsing ||
         (coaching(data) && preview.board?.[grade?.square] === data?.state.board[grade?.square])) ? grade : undefined,
       bestMove: review ? bestMove.move : browsing ? undefined : hint.move,
-      hintAfter: review && bestMove.move && review.moves[review.ply]?.from === bestMove.move.from &&
-        review.moves[review.ply]?.to === bestMove.move.to && review.moves[review.ply]?.promotion === bestMove.move.promotion
-        ? review.positions[review.ply + 1] : undefined,
       marks: !browsing && hint.origin ? new Set([hint.origin]) : undefined,
       canDrag: canDrag ? square => preview.board?.[square]?.[0] === data?.side : undefined, dragSource,
       select: active() && !browsing ? select : undefined
@@ -506,7 +503,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   function drawReview(sound = false) {
     reviewAnalysis.textContent = "";
     reviewControls.hidden = !review;
-    bestMove.update(review?.positions[review.ply], variant, review?.grades[review.ply + 1]?.best);
+    bestMove.update(review?.positions[review.ply], variant, review?.grades[review.ply + 1]?.best, review?.grades[review.ply + 1]?.bestEval);
     if (!review) bestMove.close();
     if (review) classifyPosition(review.positions, review.ply, sound);
     else classifyPosition([], 0);
@@ -559,7 +556,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
           drawReview();
           drawBoard();
         } else if (ply === current.ply + 1) {
-          bestMove.update(positions[current.ply], variant, current.grades[ply]?.best);
+          bestMove.update(positions[current.ply], variant, current.grades[ply]?.best, current.grades[ply]?.bestEval);
         }
       }, {
         grades: current.grades,

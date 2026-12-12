@@ -278,7 +278,7 @@ export default function profile(content, resetTabOrder, shared) {
     const list = panel.querySelector(".move-list");
     const names = { w: "White", b: "Black", R: "Red", B: "Blue", Y: "Yellow", G: "Green" };
     function updateBest() {
-      bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best);
+      bestMove.update(positions[ply].turn ? positions[ply] : undefined, record.v, grades[ply + 1]?.best, grades[ply + 1]?.bestEval);
     }
 
     function draw() {

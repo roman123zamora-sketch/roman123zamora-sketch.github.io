@@ -1,3 +1,4 @@
+import { moveDialogue } from "./move-dialogue.js";
 import { annotationRoute, arrowShape } from "./board-annotations.js";
 
 export function drawBoardCues(teacher, overflow, cues, board, state) {
@@ -35,7 +36,9 @@ export function drawBoardCues(teacher, overflow, cues, board, state) {
     tip.style.setProperty("--cue", color);
     const label = document.createElement("strong");
     label.textContent = title;
-    tip.append(label, document.createTextNode(reason));
+    tip.append(label);
+    if (reason) tip.append(document.createTextNode(reason));
+    if (!title) return;
     tips.append(tip);
     placements.push({ tip, points, tx, ty });
   });
@@ -99,24 +102,10 @@ export function drawBoardCues(teacher, overflow, cues, board, state) {
 }
 
 
-const pieces = { K: "king", Q: "queen", R: "rook", B: "bishop", N: "knight", P: "pawn" };
-
-export function moveCue(state, move, after) {
-  const piece = pieces[state.board[move.from]?.[1]] ?? "piece";
-  const victim = pieces[state.board[move.to]?.[1]];
-  const castle = move.special?.startsWith("castle") || piece === "king" &&
-    Math.abs(move.from.charCodeAt(0) - move.to.charCodeAt(0)) === 2;
-  const enPassant = piece === "pawn" && !victim && move.from[0] !== move.to[0];
-  const title = castle ? `Castle to ${move.to}` : `Move the ${piece} to ${move.to}`;
-  let reason;
-  if (after?.status === "checkmate" || move.san?.endsWith("#")) reason = "Gives checkmate.";
-  else if (move.promotion) reason = `Promotes to a ${pieces[move.promotion]}.`;
-  else if (castle) reason = "Moves the king and brings the rook into play.";
-  else if (enPassant) reason = "Captures the pawn en passant.";
-  else if (victim) reason = `Captures the ${victim}${after?.status === "check" || move.san?.endsWith("+") ? " with check" : ""}.`;
-  else if (after?.status === "check" || move.san?.endsWith("+")) reason = "Gives check.";
-  else if (piece === "pawn") reason = /^[de][45]$/.test(move.to) ? "Takes space in the center." : "Advances the pawn.";
-  else if (["knight", "bishop"].includes(piece) && move.from[1] === (state.turn === "b" ? "8" : "1")) reason = `Develops the ${piece} from the back rank.`;
-  else reason = `Repositions the ${piece}.`;
-  return { move, color: "#176455", title, reason };
+export function moveCue(move, dialogue, color = "#176455") {
+  return {
+    move, color,
+    title: moveDialogue(dialogue?.instruction),
+    reason: moveDialogue(dialogue?.reason) || (dialogue?.reason ? moveDialogue({ key: "fallback.engine" }) : "")
+  };
 }

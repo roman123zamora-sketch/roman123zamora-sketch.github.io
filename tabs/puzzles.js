@@ -103,6 +103,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   let puzzleTools = createPositionTools({ puzzleOnly: true });
   let checkingMove = false;
   const verifiedAlternatives = new WeakMap();
+  const hintDialogue = new WeakMap();
   let generation = 0;
   let disposed = false;
   let generating = false;
@@ -145,7 +146,31 @@ export default function puzzles(content, { embedded = false } = {}) {
     layout.dataset.idle = String(!puzzle);
     const hearts = active?.hearts ?? finished?.hearts ?? 0;
     const position = animationPosition ?? (active ? currentPosition(active) : finished?.position);
-    const hintMove = !showSolution && active?.hint && active.puzzle.steps[active.step]?.move;
+    const hintStep = !showSolution && active?.hint && active.puzzle.steps[active.step];
+    const hintMove = hintStep?.move;
+    if (hintStep && !hintDialogue.has(hintStep)) {
+      hintDialogue.set(hintStep, null);
+      const resolver = puzzleTools ??= createPositionTools({ puzzleOnly: true });
+      const payload = {
+        history: active.puzzle.origin.history,
+        prefix: active.puzzle.line.slice(0, active.step * 2),
+        move: hintMove, deep: true,
+        mate: active.puzzle.category === "checkmate" ? active.puzzle.steps.length - active.step : undefined,
+        material: active.puzzle.category === "material" ? active.puzzle.gain : undefined
+      };
+      const isCurrent = () => !disposed && playable() === active &&
+        active.puzzle.steps[active.step] === hintStep && !showSolution;
+      const present = dialogue => {
+        if (!dialogue) return;
+        hintDialogue.set(hintStep, dialogue);
+        if (isCurrent() && active.hint === 2) render();
+      };
+      resolver.run("moveReason", { ...payload, instructionOnly: true }).then(instruction => {
+        present(instruction);
+        if (instruction && isCurrent()) return resolver.run("moveReason", payload).then(present);
+        if (instruction) hintDialogue.delete(hintStep);
+      }).catch(() => { hintDialogue.delete(hintStep); });
+    }
     const focused = slot.contains(document.activeElement) ? document.activeElement.dataset.square : null;
     const theme = getTheme();
     const draggable = canMove() ? new Set(Object.values(active.puzzle.steps[active.step].legal ?? {})
@@ -160,8 +185,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       canDrag: draggable ? square => draggable.has(square) : undefined,
       wrong,
       marks: hintMove && active.hint === 1 ? new Set([hintMove.from]) : undefined,
-      bestMove: hintMove && active.hint === 2 && !showSolution ? hintMove : undefined,
-      hintAfter: active?.puzzle.steps[active.step]?.afterMove ?? active?.puzzle.steps[active.step]?.position
+      bestMove: hintMove && active.hint === 2 ? { ...hintMove, dialogue: hintDialogue.get(hintStep) } : undefined
     });
     if (nextFrame !== slot.firstElementChild) slot.replaceChildren(nextFrame);
     if (focused) slot.querySelector(`[data-square="${focused}"]`)?.focus({ preventScroll: true });

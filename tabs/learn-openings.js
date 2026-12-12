@@ -2,7 +2,7 @@ import { toolIcon } from "../ui/tool-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
 import { openingFamilies } from "./opening-lines.js";
-import { drawBoardCues } from "../ui/board-cues.js";
+import { drawBoardCues, moveCue } from "../ui/board-cues.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
@@ -151,16 +151,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
 
   function drawTeacher(edges) {
     const palette = cueColors(edges);
-    const cues = edges.map(edge => {
-      const next = tree.lines.get(branchChoice(edge).id);
-      const move = edge.move.special?.startsWith("castle") ? `Castle to ${edge.move.to}` :
-        `Move the ${edge.piece} to ${edge.move.to}`;
-      return {
-        move: edge.move, color: palette.get(edge),
-        title: edges.length > 1 ? `${move} · ${next.title}` : move,
-        reason: edge.reason.match(/^.*?(?:[.!?](?=\s|$)|$)/)?.[0] || edge.reason
-      };
-    });
+    const cues = edges.map(edge => moveCue(edge.move, edge.dialogue, palette.get(edge)));
     drawBoardCues(teacher, $(".opening-teacher-overflow"), cues, slot, current().state);
 
   }

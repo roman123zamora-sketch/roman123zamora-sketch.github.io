@@ -31,7 +31,7 @@ function updateGuidance(frame, element, options) {
     guidance = { layer, overflow };
     guidanceByBoard.set(element, guidance);
   }
-  const cue = moveCue(options.state, options.bestMove, options.hintAfter);
+  const cue = moveCue(options.bestMove, options.bestMove.dialogue);
   guidance.draw = () => {
     if (!element.isConnected) return;
     const { layer, overflow } = guidance;

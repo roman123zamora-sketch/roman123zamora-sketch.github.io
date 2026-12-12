@@ -5,6 +5,7 @@ const modules = {
   ChessEngine: "rules/standard-chess.luau",
   BotPersonality: "engine/bot-personality.luau",
   BotEngine: "engine/chess-engine.luau",
+  MoveReason: "move-reason.luau",
   PuzzleSearch: "puzzle-search.luau",
   ThemeLibrary: "board-catalog.luau"
 };
@@ -35,7 +36,7 @@ function plain(value) {
 }
 
 export async function createRuntime(read, { cooperativeSearch = false, puzzleOnly = false, useBotRoster = !puzzleOnly } = {}) {
-  const names = puzzleOnly ? ["ChessEngine", "BotEngine", "PuzzleSearch"] : Object.keys(modules).filter(name => useBotRoster || name !== "BotPersonality");
+  const names = puzzleOnly ? ["ChessEngine", "BotEngine", "PuzzleSearch", "MoveReason"] : Object.keys(modules).filter(name => useBotRoster || name !== "BotPersonality");
   const [vm, adapter, service, ...sources] = await Promise.all([
     LuauState.createAsync(),
     puzzleOnly ? null : read("web-adapter.luau"),
@@ -54,7 +55,7 @@ export async function createRuntime(read, { cooperativeSearch = false, puzzleOnl
       [id, { id, name, rating, white, black }])))
   ]) : [{}, {}];
   const dispatch = puzzleOnly
-    ? 'return function(op, _, _, options)\n  if op == "puzzleFromGame" then return modules.PuzzleSearch.fromGame(modules.ChessEngine, modules.BotEngine, options) end\n  if op == "puzzleAlternative" then return modules.PuzzleSearch.alternative(modules.ChessEngine, modules.BotEngine, options) end\n  assert(op == "puzzle", "Puzzle worker operation")\n  return modules.PuzzleSearch.generate(modules.ChessEngine, modules.BotEngine, options)\nend'
+    ? 'return function(op, _, _, options)\n  if op == "moveReason" then return modules.MoveReason.resolve(modules.ChessEngine, modules.PuzzleSearch, options, modules.BotEngine) end\n  if op == "puzzleFromGame" then return modules.PuzzleSearch.fromGame(modules.ChessEngine, modules.BotEngine, options) end\n  if op == "puzzleAlternative" then return modules.PuzzleSearch.alternative(modules.ChessEngine, modules.BotEngine, options) end\n  assert(op == "puzzle", "Puzzle worker operation")\n  return modules.PuzzleSearch.generate(modules.ChessEngine, modules.BotEngine, options)\nend'
     : adapter.replace("-- GAME_SERVICE", "\n" + service + "\n");
   const source = shim + `local cooperativeSearch = ${cooperativeSearch}\nlocal modules = {}\n` + definitions +
     (puzzleOnly ? "" : "\nmodules.OpeningBook = " + literal(Object.fromEntries(openingBook)) + "\nmodules.OpeningFamilies = " + literal(familyBook) + "\nmodules.BotRoster = " + literal(roster)) +

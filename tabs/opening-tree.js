@@ -11,7 +11,8 @@ export async function buildOpeningTree(tools) {
     return positions.get(key);
   }
   for (const lesson of openingLines) {
-    const { frames: data } = await tools.run("courseLesson", { opening: true, line: lesson.edges.map(edge => edge.san) });
+    const { frames: data } = await tools.run("courseLesson", { opening: true, line: lesson.edges.map(edge => edge.san),
+      guidance: lesson.edges.map(edge => edge.reason.match(/\b[a-h][1-8]\b/g) ?? []) });
     const frames = Object.values(data);
     const edges = lesson.edges.map(({ reason }, index) => {
       const before = frames[index];
@@ -26,7 +27,7 @@ export async function buildOpeningTree(tools) {
       const instruction = move.special?.startsWith("castle") ?
         `Move your king to ${move.to} to castle.` :
         `Move your ${piece} to ${move.to}.`;
-      return { move, san, piece, reason, instruction, immediate, plan };
+      return { move, san, piece, reason, instruction, immediate, plan, dialogue: after.dialogue };
     });
     const compiled = { ...lesson, frames, edges };
     lines.set(lesson.id, compiled);

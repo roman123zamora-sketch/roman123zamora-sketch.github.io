@@ -8,12 +8,14 @@ export function createBestMoveControl(button, status, redraw, { staged = false }
   let state;
   let variant;
   let recommendation;
+  let bestEval;
   let request = 0;
   let move;
   let revealed = false;
   const initialLabel = button.textContent;
 
-  function update(position, mode, reviewedBest) {
+  function update(position, mode, reviewedBest, evaluation) {
+    bestEval = evaluation;
     if (state === position && variant === mode) {
       recommendation = reviewedBest;
       return;
@@ -52,7 +54,24 @@ export function createBestMoveControl(button, status, redraw, { staged = false }
       const response = recommendation ? { move: recommendation } :
         await (tools ??= createPositionTools()).run("bestMove", { variant, state });
       if (current !== request) return;
-      move = response.move;
+      if (response.move) {
+        const resolver = tools ??= createPositionTools();
+        const payload = {
+          state, move: response.move, deep: true, recommended: true,
+          mate: bestEval?.kind === "mate" && bestEval.side === state.turn ? bestEval.moves : undefined
+        };
+        const instruction = await resolver.run("moveReason", { ...payload, instructionOnly: true });
+        if (current !== request) return;
+        if (instruction) {
+          move = { ...response.move, dialogue: instruction };
+          if (staged) button.textContent = "Show Destination";
+          status.textContent = staged ? "Move the highlighted piece." : "";
+          redraw();
+          const advice = await resolver.run("moveReason", payload);
+          if (current !== request) return;
+          if (advice) move = { ...response.move, dialogue: advice };
+        }
+      }
       const side = colors[state.turn];
       status.textContent = move
         ? staged ? "Move the highlighted piece." : `${side}’s best move: ${move.from} → ${move.to}${move.promotion ? `, promote to ${pieces[move.promotion]}` : ""}`
