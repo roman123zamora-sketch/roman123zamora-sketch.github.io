@@ -15,6 +15,7 @@ const dialogue = {
   "mate.threat": "Threatens mate on {square}.",
   "mate.twoThreats": "Creates two mating threats.",
   "king.blocksCheck": "Blocks the line to your king.",
+  "piece.evadesPawnWithSupport": "Escapes the pawn attack, with pawn support.",
   "piece.escapes": "Gets your {piece} out of danger.",
   "king.pressuresCover": "Adds pressure on the king’s {square} pawn.",
   "rook.openFile": "Brings your rook onto the open {file}-file.",

@@ -70,6 +70,18 @@ assert.equal(recaptured.reason,undefined);
 const development = await run("courseLesson",{line:["e4","e5","Nc3"],opening:true,guidance:[[],[],["e4"]]});
 assert.equal(development.frames[3].dialogue.reason.key,"develop.defend");
 
+// Screenshot: e5 attacks the f6 knight. On e4, Nxe4 can be met by dxe4.
+const knightEscape = await run("courseLesson", {
+  line:["e4","c6","d4","d5","Nc3","Nf6","e5","Ne4","Nxe4","dxe4"],
+  opening:true, workbench:true, guidance:Array.from({length:10},()=>[])
+});
+const knightFrame=knightEscape.frames[7];
+const knightReason=await reason(knightFrame.state.board,"f6","e4",{state:knightFrame.state});
+for (const dialogue of [knightEscape.frames[8].dialogue,knightReason]) {
+  assert.equal(dialogue.reason.key,"piece.evadesPawnWithSupport");
+  assert.deepEqual(lines(dialogue),["Move the knight to e4","Escapes the pawn attack, with pawn support."]);
+}
+
 const tree = await buildOpeningTree({ run });
 let moves=0, instructionOnly=0;
 for (const line of tree.lines.values()) for (const edge of line.edges) {

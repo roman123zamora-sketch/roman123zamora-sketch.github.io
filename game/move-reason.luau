@@ -257,20 +257,36 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
  end
  local beforeOpponent=not wasInCheck and hypothetical(state,enemy(side))
  if beforeOpponent and value[mover]>=3 and mover~="K" and not target then
-  local wasThreatened=false
+  local threat
   for _,capture in ipairs(engine.tacticalMoves(beforeOpponent)) do
    if capture.to==move.from and value[kind(state.board[capture.from])]<value[mover] then
-    wasThreatened=true; break
+    threat=capture; break
    end
   end
-  if wasThreatened then
-   local stillThreatened=false
+  if threat then
+   local capturable=false
+   local pawnRecapture
+   local covered=true
    for _,capture in ipairs(engine.tacticalMoves(after)) do
-    if capture.to==move.to and value[kind(after.board[capture.from])]<=value[mover] then
-     stillThreatened=true; break
+    local attacker=kind(after.board[capture.from])
+    if capture.to==move.to and value[attacker]<=value[mover] then
+     capturable=true
+     local exchange=engine.apply(after,capture,false)
+     local reply
+     for _,recapture in ipairs(engine.tacticalMoves(exchange)) do
+      if recapture.to==move.to and kind(exchange.board[recapture.from])=="P" then
+       reply=recapture; break
+      end
+     end
+     if value[attacker]==value[mover] and reply then pawnRecapture=reply
+     else covered=false end
     end
    end
-   if not stillThreatened then offer(62,"piece.escapes", {piece=names[mover]},{from=move.from,to=move.to}) end
+   if not capturable then
+    offer(62,"piece.escapes",{piece=names[mover]},{threat=threat})
+   elseif covered and kind(state.board[threat.from])=="P" then
+    offer(63,"piece.evadesPawnWithSupport",nil,{threat=threat,recapture=pawnRecapture})
+   end
   end
  end
  local targets={}
