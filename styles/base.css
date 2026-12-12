@@ -2,9 +2,9 @@
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
-  --navy: #091b2d;
-  --surface: #142c45;
-  --recess: #0e2237;
+  --navy: #071625;
+  --surface: #10253b;
+  --recess: #0b1d30;
   --stroke: #365571;
   --text: #eef7ff;
   --muted: #b7cee1;
@@ -18,17 +18,17 @@
   --warning-text: #ffced6;
   --accent: #225982;
   --accent-hover: #276490;
-  --glow: #1a3956;
-  --button: #17334e;
+  --glow: #142f49;
+  --button: #132b45;
   --button-pressed: #285477;
   --active-border: #79b7e6;
   --press-ring: #9ed9ff6b;
   --disabled-text: #a5bbce;
   --button-hover: #254b6b;
   --hover-border: #6ea9d3;
-  --header: #0c2034ec;
+  --header: #091a2cec;
   --badge: #234968;
-  --panel-gloss: #1a3651;
+  --panel-gloss: #152e47;
   --board-frame-gloss: #254865;
   --square-focus: #102a41;
   --square-hover: #153f5f99;
@@ -287,3 +287,20 @@ nav a.drop-after { translate: -7px 0; box-shadow: inset -2px 0 var(--focus); }
 
 .profile-tab-order { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem 1rem; margin-block-start: 1rem; }
 .profile-tab-order p { margin: .3rem 0 0; }
+
+@media (any-pointer: fine) {
+  :root {
+    --cursor-point: url("../assets/cursor-point.svg") 12 3, pointer;
+    --cursor-open: url("../assets/cursor-open.svg") 16 16, grab;
+    --cursor-fist: url("../assets/cursor-fist.svg") 16 16, grabbing;
+  }
+  body, button:not(:disabled), a[href], summary, select,
+  input:is([type="checkbox"], [type="radio"]), [role="button"] { cursor: var(--cursor-point); }
+  :is(input:not([type]), input:is([type="text"], [type="email"], [type="search"], [type="password"], [type="url"], [type="number"]), textarea, [contenteditable="true"]) { cursor: text; }
+  .cursor-board-pressed, .cursor-board-pressed body, .cursor-board-pressed body * { cursor: var(--cursor-fist) !important; }
+}
+@media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .cursor-control-pressed :is(button:not(:disabled), a[href], summary, select, input[type="checkbox"], input[type="radio"], [role="button"]):hover {
+    cursor: url("../assets/cursor-press.svg") 12 3, pointer;
+  }
+}

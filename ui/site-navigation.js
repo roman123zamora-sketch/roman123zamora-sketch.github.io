@@ -1,3 +1,4 @@
+import "./hand-cursor.js";
 import tools from "../tabs/tools.js";
 import { action, connect, getAudioSettings, updateAudioSettings, unlockSound, session, subscribe } from "../game/session.js";
 import { showWelcome } from "./account-view.js";

@@ -61,6 +61,8 @@ export function levelLock(entries, practice, level, category) {
 }
 
 export function puzzleElo(entries, practice, category) {
+  const measured = Object.entries(practice.measuredRatings ?? {}).filter(([type]) => !category || type === category);
+  if (measured.length) return String(Math.round(measured.reduce((sum, [, rating]) => sum + rating, 0) / measured.length));
   const highest = entries.reduce((level, entry) => !entry.challenge && (!category || entry.category === category) &&
     bestStars(practice.libraryProgress, entry.id) > 0 ? Math.max(level, levelOf(entry.difficulty)) : level, -1);
   return highest < 0 ? "Unrated" : levelLabel(levels[highest]);

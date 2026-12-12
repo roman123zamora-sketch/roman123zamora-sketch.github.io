@@ -233,6 +233,11 @@ async function request(path, options = {}) {
   return response.json();
 }
 
+export async function requestPuzzleBattle(data) {
+  if (!token) throw new Error("Puzzle Battle requires a connection to the match server.");
+  return request("/puzzle-battle", { method: "POST", body: JSON.stringify(data) });
+}
+
 export function serverNow() {
   return Date.now() / 1000 + clockOffset;
 }

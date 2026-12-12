@@ -11,6 +11,7 @@ import { createServer } from "node:http";
 import { homedir } from "node:os";
 import { extname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { createPuzzleBattles } from "./puzzle-battles.mjs";
 import { createRuntime } from "../game/luau-runtime.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -25,6 +26,15 @@ const actions = new Set([
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".json": "application/json; charset=utf-8" };
 const runtime = await createRuntime(path => readFile(resolve(root, "game", path), "utf8"));
 const catalog = await runtime("catalog");
+let battleVerifier;
+const puzzleBattles = createPuzzleBattles({
+  readIndex: async () => JSON.parse(await readFile(resolve(root, "assets/puzzles/index.json"), "utf8")),
+  readPuzzle: async entry => JSON.parse(await readFile(resolve(root, "assets/puzzles", entry.category, entry.id + ".json"), "utf8")),
+  verifyAlternative: async data => {
+    battleVerifier ??= createRuntime(path => readFile(resolve(root, "game", path), "utf8"), { puzzleOnly: true });
+    return (await battleVerifier)("puzzleAlternative", 0, 0, data);
+  }
+});
 
 const store = await openProfileStore(dataFile, process.env.EXALTED_DATABASE_URL);
 const saved = store.data;
@@ -447,6 +457,12 @@ async function serve(request, response) {
     const user = account && live.get(account.id);
     if (!user) return respond(response, 401, "Session expired. Reload to reconnect.");
     user.seen = Date.now();
+    if (url.pathname === "/api/puzzle-battle" && request.method === "POST") {
+      const data = await jsonBody(request);
+      if (!data || typeof data !== "object") return respond(response, 400, "Invalid battle request.");
+      const state = await puzzleBattles(user, data);
+      return respond(response, state.error ? 400 : 200, state);
+    }
     if (url.pathname === "/api/events" && request.method === "GET") {
       const after = Number(url.searchParams.get("after")) || 0;
       if (url.searchParams.has("wait") && user.cursor <= after) {

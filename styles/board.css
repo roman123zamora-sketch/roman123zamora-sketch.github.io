@@ -150,7 +150,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 .square.checked { outline: 2px dashed var(--warning-line); outline-offset: -3px; }
 .board-status.in-check { border-color: #ffb2be; color: var(--warning-text); }
 
-.square:is(.drag-source, [data-drag-origin]) > .chess-piece {
+.square:is(.drag-source, [data-drag-origin], [data-spectator-drag]) > .chess-piece {
   opacity: .62;
   filter: drop-shadow(0 1px 0 #161616) drop-shadow(0 -1px 0 #faf7eb);
 }
@@ -183,7 +183,7 @@ button.square.drag-enabled { touch-action: none; }
   position: relative;
   flex: 1;
   min-block-size: 0;
-  background: #102e46;
+  background: #081b2c;
   border: 1px solid var(--stroke);
   border-radius: .35rem;
   overflow: hidden;
@@ -227,8 +227,8 @@ button.square.drag-enabled { touch-action: none; }
 .square.best-move-to { outline: 2px solid #ffcf71; outline-offset: -3px; }
 .best-move-status:empty { display: none; }
 .replay-best-move { text-align: center; }
-.eval-score[data-side="w"] { background: #eef7ff; color: #102e46; }
-.eval-score[data-side="b"] { background: #102e46; color: #eef7ff; }
+.eval-score[data-side="w"] { background: #eef7ff; color: #081b2c; }
+.eval-score[data-side="b"] { background: #081b2c; color: #eef7ff; }
 
 /* Keep the trail inside the square so it can coexist with keyboard focus. */
 .square.premove-trail { outline: 2px dashed #204f73; outline-offset: -3px; }
@@ -268,7 +268,7 @@ button.square.premove-trail:focus-visible {
   border-radius: 50%;
   background: #eef7ff;
 }
-.board-turn-label[data-side="b"]::before { background: #102e46; }
+.board-turn-label[data-side="b"]::before { background: #081b2c; }
 .board-turn-label[data-side="R"]::before { background: #ef686e; }
 .board-turn-label[data-side="B"]::before { background: #75a8ef; }
 .board-turn-label[data-side="Y"]::before { background: #f3ce72; }
@@ -336,3 +336,8 @@ button.square.premove-trail:focus-visible {
   .pointer-piece { animation: piece-lift 100ms ease-out both; }
 }
 @keyframes piece-lift { from { scale: 1; } to { scale: 1.05; } }
+
+@media (any-pointer: fine) {
+  .board:not(.sample), .board:not(.sample) .square,
+  .board:not(.sample) .square.drag-enabled .chess-piece { cursor: var(--cursor-open); }
+}

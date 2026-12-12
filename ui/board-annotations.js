@@ -177,6 +177,14 @@ export function bindBoardAnnotations(slot, { onRightClick } = {}) {
   render();
   return {
     clear,
+    snapshot() { return { arrows: [...arrows.values()], marks: [...marked] }; },
+    show({ arrows: routes = [], marks = [] } = {}) {
+      arrows.clear();
+      marked.clear();
+      for (const route of routes) arrows.set(route.join("-"), route);
+      for (const address of marks) marked.add(address);
+      render();
+    },
     destroy() { cancelGesture(); controller.abort(); resize.disconnect(); changes.disconnect(); overlay.remove(); }
   };
 }

@@ -4,8 +4,9 @@ import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
-import { bestStars, challengeLevel, puzzleLevel, highestUnlocked, levelEntries, levelLabel, levelLock, levelProgress, levels, solvesToUnlock,
-  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzlesPerCategory, puzzleTechnique } from "../game/puzzle-library.js";
+import { bestStars, challengeLevel, levelEntries, levelLabel,
+  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzleTechnique } from "../game/puzzle-library.js";
+import { adaptiveBands, adaptiveProgress, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
 import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -38,19 +39,41 @@ export default function puzzles(content, { embedded = false } = {}) {
         <p class="puzzle-message" role="status"></p>
         <div class="action-row puzzle-result-actions" hidden>
           <button type="button" data-practice>Keep Practicing</button>
-          <button type="button" class="primary" data-next-level>Try Next Level</button>
         </div>
       </section>
       <aside class="panel puzzle-library-panel">
         <h1>Puzzles</h1>
-        <p class="help puzzle-intro">Choose a puzzle type and difficulty tier.</p>
-        <div class="puzzle-picker" aria-label="Puzzle types">
-          ${puzzleCategories.map(category => `
-            <details class="puzzle-menu" name="puzzle-types" data-category="${category}">
-              <summary>${categories[category]}</summary>
-              <div class="puzzle-levels"></div>
-            </details>`).join("")}
-          <button type="button" data-retry hidden>Retry loading levels</button>
+        <div class="puzzle-picker">
+          <div class="puzzle-mode-buttons" role="group" aria-label="Puzzle mode">
+            ${[["adaptive", "Adaptive"], ["custom", "Custom"], ["challenge", "Challenge"], ["battle", "Puzzle Battle"]].map(([id, title]) =>
+              `<button type="button" data-mode="${id}">${title}</button>`).join("")}
+          </div>
+          <section data-mode-panel="adaptive">
+            <p class="help" data-adaptive-range></p>
+            <progress data-adaptive-streak max="6" value="0" aria-label="Progress toward the next rating range"></progress>
+            <p class="help">Three stars add two points. Two stars add one. Reach six in a row.</p>
+            <button type="button" class="primary" data-start-adaptive>Play Adaptive</button>
+          </section>
+          <form data-mode-panel="custom" hidden>
+            <label>Objective <select name="category"><option value="">Any</option><option value="checkmate">Checkmate</option><option value="material">Material</option></select></label>
+            <details class="puzzle-topic-filter"><summary>Puzzle types</summary>
+              ${Object.entries(topicGroups).map(([group, topics]) => `<fieldset><legend>${group}</legend>${Object.entries(topics).map(([id, label]) =>
+                `<label><input name="topic" type="checkbox" value="${id}"> ${label}</label>`).join("")}</fieldset>`).join("")}
+            </details>
+            <div class="puzzle-rating-inputs">
+              <label>Min Elo <input name="min" type="number" min="100" max="3000" value="100" required></label>
+              <label>Max Elo <input name="max" type="number" min="100" max="3000" value="3000" required></label>
+            </div>
+            <button type="submit" class="primary">Play</button>
+          </form>
+          <section data-mode-panel="challenge" hidden>
+            <p class="help" data-challenge-progress></p>
+            <div class="puzzle-number-grid" data-challenge-grid></div>
+          </section>
+          <section data-mode-panel="battle" hidden>
+            <a class="primary" href="#chess/battle">Create a Puzzle Battle</a>
+          </section>
+          <button type="button" data-retry hidden>Retry loading puzzles</button>
           <p class="help picker-notice" role="status"></p>
         </div>
       </aside>
@@ -85,14 +108,19 @@ export default function puzzles(content, { embedded = false } = {}) {
   const picker = content.querySelector(".puzzle-picker");
   const pickerNotice = picker.querySelector(".picker-notice");
   const retry = picker.querySelector("[data-retry]");
-  const menus = Array.from(picker.querySelectorAll(".puzzle-menu"));
+  const modeButtons = [...picker.querySelectorAll("[data-mode]")];
+  const modePanels = [...picker.querySelectorAll("[data-mode-panel]")];
+  const customForm = picker.querySelector("form");
+  const challengeGrid = picker.querySelector("[data-challenge-grid]");
   const turn = content.querySelector(".puzzle-turn");
   const best = content.querySelector(".puzzle-best");
-  const expanded = new Set();
-  const lastCategory = practice.active?.puzzle.category ?? practice.lastCategory;
-  if (lastCategory) {
-    const current = menus.find(menu => menu.dataset.category === lastCategory);
-    if (current) current.open = true;
+  let mode = practice.active?.puzzle.challenge ? "challenge" : practice.active?.mode ?? practice.lastMode ?? "adaptive";
+  if (practice.custom) {
+    const { min, max, category, topics } = practice.custom;
+    customForm.elements.min.value = min;
+    customForm.elements.max.value = max;
+    customForm.elements.category.value = category;
+    for (const checkbox of customForm.querySelectorAll("[name=topic]")) checkbox.checked = topics.includes(checkbox.value);
   }
   let entries = [];
   let libraryFailed = false;
@@ -116,7 +144,6 @@ export default function puzzles(content, { embedded = false } = {}) {
   let finished;
   let nextChoice;
   const resultActions = content.querySelector(".puzzle-result-actions");
-  const nextButton = resultActions.querySelector("[data-next-level]");
   const practiceButton = resultActions.querySelector("[data-practice]");
   let advanceTimer;
   let heartTimer;
@@ -194,8 +221,11 @@ export default function puzzles(content, { embedded = false } = {}) {
       const category = entry.dataset.rating;
       entry.textContent = puzzleElo(entries, practice, category);
     }
+    const playMode = active?.mode ?? finished?.mode;
     content.querySelector(".puzzle-difficulty").textContent = puzzle
-      ? (puzzle.challenge ? "Challenge" : `Elo tier ${levelLabel(levels[puzzleLevel(puzzle)])}`) : "";
+      ? puzzle.challenge ? "Challenge" : playMode === "adaptive"
+        ? `${levelLabel(active?.band ?? finished?.band ?? adaptiveBands[adaptiveProgress(practice).band])} Elo`
+        : `${puzzle.difficulty} Elo` : "";
     const objective = content.querySelector(".puzzle-objective");
     objective.hidden = !active;
     if (active) objective.textContent = puzzle.category === "checkmate"
@@ -213,7 +243,6 @@ export default function puzzles(content, { embedded = false } = {}) {
     best.innerHTML = starDisplay(stars);
     best.setAttribute("aria-label", stars === undefined ? "No saved score" : `Personal best: ${stars} of 3 stars`);
     resultActions.hidden = !nextChoice || generating;
-    nextButton.hidden = !nextChoice?.canAdvance;
     practiceButton.hidden = !nextChoice?.canPractice;
     practiceButton.textContent = "Next puzzle";
     status.textContent = message;
@@ -276,7 +305,6 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (!libraryFailed) {
       migrateLibraryProgress(entries, practice);
       if (legacy) preserveLadderUnlocks(legacy, practice);
-      if (practice.active) expanded.add(`${practice.active.puzzle.category}-${puzzleLevel(practice.active.puzzle)}`);
       const saved = practice.active;
       const entry = saved && entries.find(candidate => candidate.id === saved.puzzle.id);
       if (saved && !entry) {
@@ -304,91 +332,47 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   function renderLibrary() {
-    const focused = document.activeElement;
-    const focusTier = focused.closest("[data-level]");
-    const focusedId = focused.dataset.puzzle;
-    const focusCategory = focusTier?.closest("[data-category]")?.dataset.category;
-    const focusLevel = focusTier?.dataset.level;
-    const selectedPuzzle = (practice.active ?? finished)?.puzzle.id;
+    for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
+    for (const panel of modePanels) panel.hidden = panel.dataset.modePanel !== mode;
+    const progress = adaptiveProgress(practice);
+    picker.querySelector("[data-adaptive-range]").textContent = `${levelLabel(adaptiveBands[progress.band])} Elo`;
+    picker.querySelector("[data-adaptive-streak]").value = progress.streak;
+    picker.querySelector("[data-start-adaptive]").disabled = generating || checkingSavedPuzzle;
+    customForm.querySelector("[type=submit]").disabled = generating || checkingSavedPuzzle;
     retry.hidden = !libraryFailed;
     retry.disabled = generating;
     picker.setAttribute("aria-busy", String(generating));
-    for (const menu of menus) {
-      const category = menu.dataset.category;
-      const list = menu.querySelector(".puzzle-levels");
-      for (const row of list.querySelectorAll("[data-level]")) {
-        const key = `${category}-${row.dataset.level}`;
-        if (row.open) expanded.add(key);
-        else expanded.delete(key);
-      }
-      list.replaceChildren();
-      if (libraryFailed || !entries.length) {
-        list.textContent = libraryFailed ? "Tiers couldn’t load." : "Loading tiers…";
-        continue;
-      }
-      const unlocked = highestUnlocked(entries, practice, category);
-      for (const [index, level] of [...levels, null].entries()) {
-        const challenge = index === challengeLevel;
-        const puzzles = levelEntries(entries, index, category);
-        const { count } = levelProgress(entries, practice.libraryProgress, index, category);
-        const locked = !challenge && index > unlocked;
-        const row = document.createElement("details");
-        row.className = "puzzle-tier";
-        row.dataset.level = index;
-        row.open = expanded.has(`${category}-${index}`);
-        const summary = document.createElement("summary");
-        const heading = document.createElement("strong");
-        heading.textContent = challenge ? "Challenge" : levelLabel(level);
-        const tally = document.createElement("span");
-        tally.className = "level-tally";
-        tally.textContent = `${count}/${puzzles.length} completed`;
-        const state = document.createElement("small");
-        state.textContent = [locked ? "Locked" : "Unlocked",
-          puzzles.length >= solvesToUnlock && index < levels.length - 1 && index >= unlocked ?
-            `${Math.min(count, solvesToUnlock)}/${solvesToUnlock} to unlock the next tier` : ""].filter(Boolean).join(" · ");
-        if (puzzles.length < puzzlesPerCategory) {
-          state.textContent += ` · ${puzzles.length} of ${puzzlesPerCategory} verified`;
-        }
-        if (challenge) state.textContent = `${puzzles.length} of ${puzzlesPerCategory} verified · No prerequisites`;
-        summary.append(heading, tally, state);
-        row.append(summary);
-        if (challenge && !puzzles.length) {
-          const notice = document.createElement("p");
-          notice.className = "help";
-          notice.textContent = "No verified Challenge puzzles yet.";
-          row.append(notice);
-        }
-        for (const start of [0, 20]) {
-          const grid = document.createElement("div");
-          grid.className = "puzzle-number-grid";
-          for (const [offset, puzzle] of puzzles.slice(start, start + (start === 0 ? 20 : 5)).entries()) {
-            const number = start + offset + 1;
-            const stars = bestStars(practice.libraryProgress, puzzle.id);
-            const button = document.createElement("button");
-            button.type = "button";
-            button.dataset.puzzle = puzzle.id;
-            button.disabled = generating || locked;
-            if (puzzle.id === selectedPuzzle) button.setAttribute("aria-current", "true");
-            button.setAttribute("aria-label", `Puzzle ${number}, ${stars === undefined ? "unplayed" : `${stars} ${stars === 1 ? "star" : "stars"}`}`);
-            const mark = document.createElement("span");
-            mark.setAttribute("aria-hidden", "true");
-            mark.className = "puzzle-stars";
-            mark.innerHTML = starDisplay(stars);
-            button.append(document.createTextNode(number), mark);
-            grid.append(button);
-          }
-          row.append(grid);
-        }
-        list.append(row);
-        if (focusCategory === category && focusLevel === String(index)) {
-          const button = [...row.querySelectorAll("[data-puzzle]")].find(item => item.dataset.puzzle === focusedId && !item.disabled);
-          (button ?? summary).focus({ preventScroll: true });
-        }
-      }
+    if (mode !== "challenge") return;
+    const focused = document.activeElement?.dataset.puzzle;
+    const challenges = levelEntries(entries, challengeLevel);
+    const completed = challenges.filter(entry => bestStars(practice.libraryProgress, entry.id) > 0).length;
+    picker.querySelector("[data-challenge-progress]").textContent = `${completed}/${challenges.length} completed`;
+    challengeGrid.replaceChildren();
+    for (const [index, puzzle] of challenges.entries()) {
+      const stars = bestStars(practice.libraryProgress, puzzle.id);
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.puzzle = puzzle.id;
+      button.disabled = generating || checkingSavedPuzzle;
+      if (puzzle.id === (practice.active ?? finished)?.puzzle.id) button.setAttribute("aria-current", "true");
+      button.setAttribute("aria-label", `Puzzle ${index + 1}, ${categories[puzzle.category]}, ${stars === undefined ? "unplayed" : `${stars} stars`}`);
+      const mark = document.createElement("span");
+      mark.setAttribute("aria-hidden", "true");
+      mark.className = "puzzle-stars";
+      mark.innerHTML = starDisplay(stars);
+      button.append(document.createTextNode(String(index + 1)), mark);
+      challengeGrid.append(button);
+      if (focused === puzzle.id && !button.disabled) button.focus({ preventScroll: true });
     }
   }
 
-  async function startPuzzle(category, level, { automatic = false, puzzleId, afterId = finished?.puzzle.id } = {}) {
+  function nextEntries(playMode, puzzleId, afterId) {
+    if (playMode !== "challenge") return pickModeEntries(entries, practice, playMode, afterId);
+    return puzzleId ? levelEntries(entries, challengeLevel).filter(entry => entry.id === puzzleId)
+      : practiceQueue(entries, practice, undefined, challengeLevel, afterId);
+  }
+
+  async function startPuzzle(playMode, { automatic = false, puzzleId, afterId = finished?.puzzle.id } = {}) {
     if (checkingSavedPuzzle || generating || transition || promotion || checkingMove) return;
     const request = ++generation;
     nextChoice = undefined;
@@ -407,29 +391,19 @@ export default function puzzles(content, { embedded = false } = {}) {
     try {
       if (!entries.length) await loadLibrary();
       if (disposed || request !== generation) return;
-      if (level === undefined || levelLock(entries, practice, level, category)) {
-        message = libraryFailed ? "Couldn’t load the puzzle library. Try again." : "Choose an unlocked level.";
-        return;
-      }
-      const playableEntries = puzzleId ? levelEntries(entries, level, category).filter(entry => entry.id === puzzleId)
-        : practiceQueue(entries, practice, category, level, afterId);
+      const playableEntries = nextEntries(playMode, puzzleId, afterId);
       for (const entry of playableEntries) {
         const puzzle = await openLibraryPuzzle(entry);
         if (disposed || request !== generation) return;
         if (!puzzle) continue;
         resolvePuzzle(practice, practice.active, "abandoned");
         practice.seen ??= {};
-        practice.active = { id: crypto.randomUUID(), puzzle, step: 0, hearts: 3, hintsUsed: 0 };
-        const key = `${category}-${level}`;
-        expanded.add(key);
-        const row = menus.find(menu => menu.dataset.category === category)?.querySelector(`[data-level="${level}"]`);
-        if (row) row.open = true;
+        const unfamiliar = !practice.seen[puzzle.id] && bestStars(practice.libraryProgress, puzzle.id) === undefined;
+        practice.active = { id: crypto.randomUUID(), puzzle, mode: playMode, unfamiliar, step: 0, hearts: 3, hintsUsed: 0 };
+        if (playMode === "adaptive") practice.active.band = adaptiveBands[adaptiveProgress(practice).band];
         practice.seen[puzzle.id] = Date.now();
-        practice.lastLevel = level;
+        practice.lastMode = playMode;
         practice.lastPuzzleId = puzzle.id;
-        practice.lastCategory = category;
-        const selectedMenu = menus.find(menu => menu.dataset.category === category);
-        if (selectedMenu && (!automatic || !menus.some(menu => menu.open))) selectedMenu.open = true;
         savePractice(practice);
         finished = null;
         opened = true;
@@ -437,8 +411,10 @@ export default function puzzles(content, { embedded = false } = {}) {
         message = !puzzleId && personalBest > 0 ? `Improve your ${personalBest}-star best.` : "";
         break;
       }
-      if (!opened) message = !puzzleId && !playableEntries.length && levelEntries(entries, level, category).length
-        ? "Three stars on every puzzle in this tier." : "Couldn’t load a puzzle. Try again.";
+      if (!opened) message = libraryFailed ? "Couldn’t load the puzzle library. Try again."
+        : !playableEntries.length && playMode === "custom" ? "No verified puzzles match these filters."
+        : !playableEntries.length && playMode === "challenge" ? "Three stars on every Challenge puzzle."
+        : "Couldn’t load a puzzle. Try again.";
     } catch (error) {
       if (!disposed) {
         console.error("Puzzle library unavailable.", error);
@@ -458,9 +434,7 @@ export default function puzzles(content, { embedded = false } = {}) {
           }
           (automatic ? slot.querySelector("button.square") : turn)?.focus({ preventScroll: true });
         } else if (restoreSelector) {
-          const menu = menus.find(item => item.dataset.category === category);
-          const levelButton = menu?.querySelector(`[data-level="${level}"] > summary`);
-          (levelButton ?? menu?.querySelector("summary"))?.focus({ preventScroll: true });
+          modeButtons.find(button => button.dataset.mode === playMode)?.focus({ preventScroll: true });
         }
       }
     }
@@ -482,26 +456,24 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   function finishPuzzle(active, step) {
-    const { category } = active.puzzle;
-    const level = puzzleLevel(active.puzzle);
-    const hasNext = level < levels.length - 1;
-    const nextWasLocked = hasNext && levelLock(entries, practice, level + 1, category);
+    const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
     pauseAttemptClock(false);
+    const previousBand = adaptiveProgress(practice).band;
     const stars = resolvePuzzle(practice, active, "solved");
-    finished = { puzzle: active.puzzle, hearts: active.hearts, position: step.position };
+    const advanced = playMode === "adaptive" && adaptiveProgress(practice).band > previousBand;
+    finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: active.hearts, position: step.position };
     outcome = "solved";
     message = `Solved. ${stars} ${stars === 1 ? "star" : "stars"} this attempt.`;
     const technique = puzzleTechnique(active.puzzle);
     if (technique) message += ` ${technique}`;
-    const canPractice = practiceQueue(entries, practice, category, level, active.puzzle.id).length > 0;
-    const canAdvance = hasNext && !levelLock(entries, practice, level + 1, category);
-    if (nextWasLocked && canAdvance) message += " Next tier unlocked.";
-    if (!canPractice) message += " Three stars on every puzzle in this tier.";
-    if (canPractice || canAdvance) nextChoice = { category, level, canPractice, canAdvance };
+    if (advanced) message += ` Next up: ${levelLabel(adaptiveBands[adaptiveProgress(practice).band])} Elo.`;
+    const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
+    if (!canPractice && playMode === "challenge") message += " Three stars on every Challenge puzzle.";
+    nextChoice = canPractice ? { playMode, canPractice } : undefined;
     if (canPractice) {
       advanceTimer = setTimeout(() => {
         advanceTimer = undefined;
-        startPuzzle(category, level, { automatic: true, afterId: active.puzzle.id });
+        startPuzzle(playMode, { automatic: true, afterId: active.puzzle.id });
       }, 1150);
     }
     renderLibrary();
@@ -518,12 +490,11 @@ export default function puzzles(content, { embedded = false } = {}) {
     playSound("wrong");
     if (!active.hearts) {
       pauseAttemptClock(false);
-      finished = { puzzle: active.puzzle, hearts: 0, position: currentPosition(active) };
+      const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
+      finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: 0, position: currentPosition(active) };
       resolvePuzzle(practice, active, "failed");
-      const { category, id } = active.puzzle;
-      const level = puzzleLevel(active.puzzle);
-      const canPractice = practiceQueue(entries, practice, category, level, id).length > 0;
-      nextChoice = canPractice ? { category, level, canPractice } : undefined;
+      const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
+      nextChoice = canPractice ? { playMode, canPractice } : undefined;
       outcome = "failed";
       message = `${reason} Out of hearts. 0 stars this attempt.`;
       renderLibrary();
@@ -725,28 +696,46 @@ export default function puzzles(content, { embedded = false } = {}) {
     const active = playable();
     if (!active || transition || generating || checkingMove || promotion) return;
     pauseAttemptClock(false);
-    finished = { puzzle: active.puzzle, hearts: active.hearts, position: currentPosition(active) };
+    const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
+    finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: active.hearts, position: currentPosition(active) };
     resolvePuzzle(practice, active, "skipped");
-    const { category } = active.puzzle;
-    const level = puzzleLevel(active.puzzle);
-    startPuzzle(category, level);
+    startPuzzle(playMode);
   }, listeners);
   practiceButton.addEventListener("click", () => {
-    if (nextChoice?.canPractice) startPuzzle(nextChoice.category, nextChoice.level);
-  }, listeners);
-  nextButton.addEventListener("click", () => {
-    if (nextChoice?.canAdvance) startPuzzle(nextChoice.category, nextChoice.level + 1);
+    if (nextChoice?.canPractice) startPuzzle(nextChoice.playMode);
   }, listeners);
   retry.addEventListener("click", () => {
     libraryFailed = false;
     renderLibrary();
-    loadLibrary().then(() => {
-      if (!disposed && !libraryFailed) menus[0].querySelector("summary").focus();
-    });
+    loadLibrary().catch(() => { libraryFailed = true; renderLibrary(); });
   }, listeners);
   picker.addEventListener("click", event => {
+    const modeButton = event.target.closest("[data-mode]");
+    if (modeButton) {
+      mode = modeButton.dataset.mode;
+      pickerNotice.textContent = "";
+      renderLibrary();
+      return;
+    }
     const button = event.target.closest("[data-puzzle]");
-    if (button && !button.disabled) startPuzzle(button.closest("[data-category]").dataset.category, Number(button.closest("[data-level]").dataset.level), { puzzleId: button.dataset.puzzle });
+    if (button && !button.disabled) startPuzzle("challenge", { puzzleId: button.dataset.puzzle });
+    if (event.target.closest("[data-start-adaptive]")) {
+      if (playable()?.mode === "adaptive") turn.focus({ preventScroll: true });
+      else startPuzzle("adaptive");
+    }
+  }, listeners);
+  customForm.addEventListener("submit", event => {
+    event.preventDefault();
+    const data = new FormData(customForm);
+    const min = Number(data.get("min"));
+    const max = Number(data.get("max"));
+    if (min > max) {
+      pickerNotice.textContent = "Minimum Elo must be at or below maximum Elo.";
+      return;
+    }
+    practice.custom = { min, max, category: data.get("category"), topics: data.getAll("topic") };
+    savePractice(practice);
+    startPuzzle("custom");
   }, listeners);
   const unsubscribe = subscribe(kind => {
     if (kind === "profile" || kind === "catalog") render();
@@ -756,8 +745,8 @@ export default function puzzles(content, { embedded = false } = {}) {
   renderLibrary();
   loadLibrary().then(() => {
     if (!disposed && embedded && !libraryFailed && !playable()) {
-      const category = practice.lastCategory ?? "checkmate";
-      return startPuzzle(category, practice.lastLevel === challengeLevel ? challengeLevel : Math.min(practice.lastLevel ?? 0, highestUnlocked(entries, practice, category)), { automatic: true, afterId: practice.lastPuzzleId });
+      const playMode = practice.lastMode ?? "adaptive";
+      return startPuzzle(playMode, { automatic: true, afterId: practice.lastPuzzleId });
     }
   }).catch(error => {
     if (disposed) return;

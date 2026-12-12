@@ -158,3 +158,60 @@
   text-align: center;
   font-weight: 700;
 }
+
+.puzzle-mode-buttons, .puzzle-rating-inputs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .45rem;
+}
+.puzzle-mode-buttons { margin-block-end: .85rem; }
+.puzzle-mode-buttons [aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--focus);
+  box-shadow: var(--control-selected);
+}
+[data-mode-panel] { display: grid; gap: .65rem; }
+[data-mode-panel] progress { inline-size: 100%; accent-color: var(--input-accent); }
+[data-mode-panel] :is(label, select, input[type="number"]) { min-inline-size: 0; }
+.puzzle-rating-inputs input { display: block; inline-size: 100%; }
+.puzzle-topic-filter[open] {
+  max-block-size: 18rem;
+  overflow: auto;
+  padding: .4rem;
+  border: 1px solid var(--stroke);
+}
+.puzzle-topic-filter fieldset { display: grid; gap: .2rem; border: 0; padding: .45rem; }
+.puzzle-topic-filter legend { font-weight: 750; }
+.puzzle-topic-filter label { display: flex; align-items: center; gap: .35rem; }
+
+.puzzle-battle [data-battle-create], .puzzle-battle [data-battle-lobby],
+.puzzle-battle [data-battle-players] { display: grid; gap: .6rem; margin-block: .65rem; }
+.puzzle-battle label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.puzzle-battle input[type="number"] { inline-size: 5rem; }
+.puzzle-battle [data-invite-link] { min-inline-size: 0; }
+.battle-player { padding: .55rem; border: 1px solid var(--stroke); }
+.battle-player small { margin-inline-start: .35rem; color: var(--muted); }
+.battle-results { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .18rem; margin-block-start: .45rem; }
+.battle-results span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  color: white;
+  background: var(--recess);
+  border: 1px solid var(--stroke);
+  line-height: 1;
+  font-weight: 800;
+}
+.battle-results [data-result="pass"] { background: #1b794b; }
+.battle-results [data-result="fail"] { background: #a22942; }
+.battle-pointer {
+  position: absolute;
+  z-index: 4;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  background: url("../assets/cursor-open.svg") center / contain no-repeat;
+}
+.battle-pointer.pressed { background-image: url("../assets/cursor-fist.svg"); }
+.battle-pointer .chess-piece { position: absolute; inset: -1.1rem; inline-size: 3.4rem; opacity: .86; }

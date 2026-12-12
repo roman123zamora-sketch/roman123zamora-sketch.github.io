@@ -18,7 +18,17 @@ def material(board, side):
 
 
 def features(puzzle):
-    board = chess.Board(puzzle["fen"])
+    board = chess.Board.empty()
+    origin = puzzle["origin"]
+    for square, symbol in origin["board"].items():
+        board.set_piece_at(chess.parse_square(square), chess.Piece.from_symbol(
+            symbol[1] if symbol[0] == "w" else symbol[1].lower()))
+    board.turn = origin["turn"] == "w"
+    for right, square in (("wK", chess.H1), ("wQ", chess.A1), ("bK", chess.H8), ("bQ", chess.A8)):
+        if origin.get("castling", {}).get(right):
+            board.castling_rights |= chess.BB_SQUARES[square]
+    if origin.get("ep"):
+        board.ep_square = chess.parse_square(origin["ep"])
     side = board.turn
     initial = material(board, side)
     turns = quiet = threats = defenses = cost = 0
@@ -44,12 +54,18 @@ def features(puzzle):
     # Cap branching bonuses so clutter cannot outweigh a concrete combination.
     score = (turns - 1) * 8 + min(16, threats) + min(15, defenses) * 2
     score += quiet * 6 + (12 if sacrifice else 0)
+    if puzzle["category"] == "checkmate" and not board.is_checkmate():
+        raise ValueError(f'Unfinished mate in {puzzle["id"]}')
+    if puzzle["category"] == "material" and material(board, side) - initial < puzzle["gain"]:
+        raise ValueError(f'Unfinished material gain in {puzzle["id"]}')
     return dict(score=score, turns=turns, quiet=quiet, sacrifice=sacrifice)
 
 
 def audit():
     index = json.loads((ROOT / "index.json").read_text())
-    for category, entries in index.items():
+    failures = []
+    for category in ("checkmate", "material"):
+        entries = index[category]
         print(category, "tier: median score, solver turns, quiet lines, sacrifices")
         scores = []
         for band, (low, high) in enumerate(BANDS):
@@ -68,7 +84,15 @@ def audit():
                   f"{sum(p['sacrifice'] for p in positions)}/{len(positions)}")
 
         if any(previous >= current for previous, current in zip(scores, scores[1:])):
-            raise SystemExit(f"{category} median difficulty must rise across tiers")
+            failures.append(f"{category} has neighboring bands without strictly rising feature medians")
+        challenge = [features(json.loads((ROOT / category / f'{p["id"]}.json').read_text()))
+                     for p in index.get("challenge", {}).get(category, [])]
+        if challenge:
+            print(f"Challenge: {len(challenge)}/25, solver turns {min(p['turns'] for p in challenge)}–{max(p['turns'] for p in challenge)}")
+    for failure in failures:
+        print(failure)
+    if failures:
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":

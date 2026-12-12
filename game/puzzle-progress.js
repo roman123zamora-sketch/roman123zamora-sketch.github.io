@@ -1,5 +1,6 @@
 import { previousLevels, previousMixedLevels } from "./puzzle-legacy-levels.js";
 import { bestStars, levelOf, levelProgress, levels, puzzleCategories, solvesToUnlock } from "./puzzle-library.js";
+import { countAdaptiveResult } from "./puzzle-modes.js";
 import { accountStorageKey, readSetting, writeSetting } from "./session.js";
 
 // This key is also the reset marker. Never replace an existing season record
@@ -105,10 +106,33 @@ export function attemptStars({ hearts, hintsUsed = 0 }, outcome) {
   return Math.min(hearts, hintsUsed >= 2 ? 1 : hintsUsed === 1 ? 2 : 3);
 }
 
+function rateFirstResult(practice, active, outcome) {
+  const { category, id, difficulty, challenge } = active.puzzle;
+  if (challenge || !active.unfamiliar || active.hintsUsed || !["solved", "failed"].includes(outcome)) return;
+  practice.ratingResults ??= {};
+  if (practice.ratingResults[id]) return;
+  practice.measuredRatings ??= {};
+  const current = practice.measuredRatings[category] ?? startingPuzzleRating;
+  const expected = 1 / (1 + 10 ** ((difficulty - current) / 400));
+  const solved = outcome === "solved";
+  const delta = Math.round(28 * (Number(solved) - expected));
+  practice.measuredRatings[category] = Math.max(100, Math.min(3000, current + delta));
+  practice.ratingResults[id] = { category, difficulty, before: current, solved, elapsedMs: active.elapsedMs ?? 0 };
+}
+
 export function resolvePuzzle(practice, active, outcome) {
   if (!active || active !== practice.active) return;
   const { id } = active.puzzle;
   const stars = attemptStars(active, outcome);
+  rateFirstResult(practice, active, outcome);
+  if (outcome === "solved" || outcome === "failed") {
+    practice.attemptMetrics ??= {};
+    const counters = practice.attemptMetrics[active.puzzle.category] ??= { total: 0, assisted: 0, repeats: 0 };
+    counters.total++;
+    counters.assisted += Number(Boolean(active.hintsUsed));
+    counters.repeats += Number(active.unfamiliar === false);
+  }
+  if (active.mode === "adaptive") countAdaptiveResult(practice, stars);
   practice.libraryProgress[id] = Math.max(bestStars(practice.libraryProgress, id) ?? 0, stars);
   practice.active = null;
   savePractice(practice);
