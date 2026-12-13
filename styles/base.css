@@ -292,7 +292,7 @@ nav a.drop-after { translate: -7px 0; box-shadow: inset -2px 0 var(--focus); }
   :root {
     --cursor-point: url("../assets/cursor-point.svg?v=hand2") 12 2, pointer;
     --cursor-open: url("../assets/cursor-open.svg?v=hand2") 16 16, grab;
-    --cursor-fist: url("../assets/cursor-fist.svg?v=hand4") 16 16, grabbing;
+    --cursor-fist: url("../assets/cursor-fist.svg?v=hand5") 16 16, grabbing;
   }
   body, button:not(:disabled), a[href], summary, select,
   input:is([type="checkbox"], [type="radio"]), [role="button"] { cursor: var(--cursor-point); }
