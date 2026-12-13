@@ -213,7 +213,7 @@
   pointer-events: none;
   background: url("../assets/cursor-open.svg") center / contain no-repeat;
 }
-.battle-pointer.pressed { background-image: url("../assets/cursor-fist.svg?v=hand3"); }
+.battle-pointer.pressed { background-image: url("../assets/cursor-fist.svg?v=hand4"); }
 .battle-pointer .chess-piece { position: absolute; inset: -1.1rem; inline-size: 3.4rem; opacity: .86; }
 
 .battle-player-name { display: inline-flex; align-items: center; gap: .35rem; }
