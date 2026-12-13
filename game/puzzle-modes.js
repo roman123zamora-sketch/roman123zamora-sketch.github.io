@@ -67,10 +67,10 @@ export function pickModeEntries(entries, practice, mode, afterId, random = Math.
     return entry.difficulty >= filters.min && entry.difficulty <= filters.max &&
       (!filters.topics.length || filters.topics.some(topic => puzzleTags[entry.id]?.includes(topic)));
   }).map(entry => ({
-    entry, tie: random(),
+    entry, tie: random(), lastSeen: practice.seen?.[entry.id] ?? 0,
     familiar: Number(Boolean(practice.seen?.[entry.id] || bestStars(practice.libraryProgress, entry.id) !== undefined))
   }));
   return eligible.sort((a, b) =>
     Number(a.entry.id === afterId) - Number(b.entry.id === afterId) ||
-    a.familiar - b.familiar || a.tie - b.tie).map(item => item.entry);
+    a.familiar - b.familiar || a.lastSeen - b.lastSeen || a.tie - b.tie).map(item => item.entry);
 }

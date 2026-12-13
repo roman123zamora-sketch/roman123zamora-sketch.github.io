@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import { isLegalPuzzleMove, puzzleChoice } from "../game/puzzle-library.js";
 
 const roomLifetime = 2 * 60 * 60 * 1000;
@@ -27,9 +27,24 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     }
   }
 
+  function roomDeck(entries) {
+    const deck = [...entries];
+    for (let start = 0; start < deck.length;) {
+      let end = start + 1;
+      const band = Math.floor(deck[start].difficulty / 100);
+      while (end < deck.length && Math.floor(deck[end].difficulty / 100) === band) end++;
+      for (let index = end - 1; index > start; index--) {
+        const other = randomInt(start, index + 1);
+        [deck[index], deck[other]] = [deck[other], deck[index]];
+      }
+      start = end;
+    }
+    return deck;
+  }
+
   async function start(room) {
     room.state = "starting";
-    try { room.deck = await getDeck(); }
+    try { room.deck = roomDeck(await getDeck()); }
     catch (error) { room.state = "lobby"; throw error; }
     room.state = "playing";
     if (!room.settings.group) room.deadline = now() + room.settings.seconds * 1000;
@@ -79,14 +94,21 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     let accepted = puzzleChoice(step, move);
     if (!accepted && puzzle.exactSolutions) {
       if (Object.values(step.rejected ?? {}).some(candidate => candidate.from === from && candidate.to === to &&
-          (candidate.promotion ?? null) === (promotion ?? null))) finishRound(room, member, false);
-      return;
+          (candidate.promotion ?? null) === (promotion ?? null))) {
+        finishRound(room, member, false);
+        return;
+      }
+      if (puzzle.category !== "material") {
+        member.notice = "That move could not be verified. Try a different line.";
+        return;
+      }
     }
     if (!accepted) {
       member.checking = true;
       let proof;
       try {
         proof = await verifyAlternative({
+          origin: puzzle.exactSolutions ? puzzle.origin : undefined,
           history: puzzle.origin.history, prefix: puzzle.line.slice(0, member.step * 2),
           remaining: puzzle.steps.length - member.step, category: puzzle.category, gain: puzzle.gain, move
         });

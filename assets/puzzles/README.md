@@ -63,3 +63,28 @@ all legal defenses, rules out a shorter mate and saves all qualifying solver
 moves. Review the verified line and a rejected move before adding the
 post-solve explanation and theme tags. See `tests/challenge-proof-test.mjs`
 for proof and playable-branch checks.
+
+## Regular puzzle bank
+
+Adaptive, Custom and Puzzle Battle use the same regular manifest. Adaptive
+uses rating bands and revisits the least-recently seen positions after fresh
+positions are exhausted. Custom matches verified theme tags inside its
+selected rating interval. Battle shuffles within 100-point bands once per
+room so everyone plays the same positions in that session.
+
+For a bank expansion, pipe the CC0 Lichess puzzle CSV through
+`collect-bank-leads.py`, then run `verify-bank-expansion.mjs` separately for
+Checkmate and Material. Exact mates are proved across every legal defense
+and other legal solver move. Material proofs certify the net gain under
+bounded tactical search, checking every immediate defense, recaptures,
+checks and promotions. Run `screen-bank-material.py` with a local UCI engine
+to reject lines that fail a separate continuation search. An unresolved
+legal move does not cost a heart on the board.
+
+`publish-bank-expansion.py` replays every new displayed branch with
+python-chess and checks normalized positions, source games, similar
+placements, tactical themes and solve depth before adding assets to the
+manifest. It organizes primary themes and game stages across the regular
+bank. Run `tag-puzzle-library.py` after publishing to refresh the Custom
+taxonomy. Published ratings from the archive are solve-difficulty
+estimates suitable for filtering and bands.

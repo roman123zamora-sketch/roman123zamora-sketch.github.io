@@ -743,9 +743,15 @@ end
 
 -- Rebuild the exact puzzle position so review also preserves repetition and rights.
 function Puzzle.alternative(engine,bot,options)
- local state=engine.initial()
+ local state=options.origin or engine.initial()
+ if options.origin then
+  state=table.clone(state)
+  state.castling=state.castling or {}
+  state.history={}
+  state.positions={[engine.positionKey(state)]=1}
+ end
  local initial
- for index,moves in ipairs({options.history,options.prefix}) do
+ for index,moves in ipairs({options.origin and {} or options.history,options.prefix}) do
   for _,intent in ipairs(moves) do
    local move=recordedMove(engine,state,intent)
    if not move then return {status="unavailable"} end
@@ -755,6 +761,12 @@ function Puzzle.alternative(engine,bot,options)
  end
  local move=recordedMove(engine,state,options.move)
  if not move then return {status="illegal"} end
+ if options.origin and options.category=="material" then
+  local verified=Puzzle.bankMaterial(engine,bot,state,{
+   firstMove=moveID(move), target=math.max(100,initial+options.gain), moves=4, seconds=.3, nodes=14000
+  })
+  return verified and {status="verified",branch=verified} or {status="unavailable"}
+ end
  local child=engine.apply(state,move,false)
  local stop=limit(os.clock()+2,100000)
  local tail
@@ -940,4 +952,91 @@ function Puzzle.lessonMaterialLine(engine,bot,state,move,gain,maxMoves)
  if estimate and estimate.kind=="mate" then return nil end
  return prepend(move,tail)
 end
+-- Certify a bounded, forcing material objective for offline bank curation.
+-- A cutoff at the advertised move or a later default reply rejects the lead.
+function Puzzle.bankMaterial(engine,bot,state,options)
+ local owner=state.turn
+ local initial=balance(state,owner)
+ if not options.target and (initial < -425 or initial>425) then return nil end
+ local stop=limit(os.clock()+options.seconds,options.nodes)
+ local goal=options.target or math.max(100,initial+options.gain)
+ local function certify(position,requested,remaining)
+  if remaining<1 then return nil end
+  local branches={}
+  local rejected={}
+  local selected
+  local legal=engine.allLegal(position)
+  table.sort(legal,function(a,b)
+   local left,right=moveID(a),moveID(b)
+   if left==requested then return right~=requested end
+   if right==requested then return false end
+   return left<right
+  end)
+  for _,candidate in ipairs(legal) do
+   local key=moveID(candidate)
+   if not pcall(stop) then break end
+   local ok,value,tail=pcall(defense,engine,position,candidate,owner,stop,goal,true)
+   if not ok then
+    if key==requested then return nil end
+    continue
+   end
+   if value<goal then
+    table.insert(rejected,candidate)
+    continue
+   end
+   if value==math.huge then continue end
+   local after=engine.apply(position,candidate,false)
+   local branch={line={candidate},steps={}}
+   local frame={move=candidate,position=engine.public(after),legal=legal}
+   frame.position.history=nil
+   if #tail>1 or balance(after,owner)<goal then
+    if #tail<2 then
+     if key==requested then return nil end
+     continue
+    end
+    local reply=tail[1]
+    local follow=engine.apply(after,reply,false)
+    local suffix=certify(follow,moveID(tail[2]),remaining-1)
+    if not suffix then
+     if key==requested then return nil end
+     continue
+    end
+    frame.response=reply
+    frame.afterMove=frame.position
+    frame.position=engine.public(follow)
+    frame.position.history=nil
+    table.insert(branch.line,reply)
+    for _,entry in ipairs(suffix.line) do table.insert(branch.line,entry) end
+    branch.steps=suffix.steps
+   end
+   table.insert(branch.steps,1,frame)
+   table.insert(branches,branch)
+   if key==requested then selected=branch end
+  end
+  if not selected then return nil end
+  local alternatives={}
+  for _,branch in ipairs(branches) do
+   if branch~=selected then table.insert(alternatives,branch) end
+   branch.steps[1].rejected=rejected
+  end
+  -- Alternate root moves share the same proven refutations.
+  selected.steps[1].alternatives=alternatives
+  return selected
+ end
+ local branch=certify(state,options.firstMove,options.moves)
+ if not branch then return nil end
+ local child=engine.apply(state,branch.line[1],false)
+ local estimate=bot.analyze(engine,child,false)
+ if estimate and estimate.kind=="mate" then return nil end
+ local origin=engine.public(state)
+ origin.castling=state.castling
+ origin.ep=state.ep
+ branch.origin=origin
+ branch.side=owner
+ branch.category="material"
+ branch.gain=goal-initial
+ branch.materialProof=2
+ return branch
+end
+
 return Puzzle

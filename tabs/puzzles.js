@@ -553,11 +553,13 @@ export default function puzzles(content, { embedded = false } = {}) {
       if (Object.values(step.rejected ?? {}).some(rejected => rejected.from === move.from &&
           rejected.to === move.to && (rejected.promotion ?? null) === (move.promotion ?? null))) {
         incorrectMove(active, move.from, "Incorrect move.");
-      } else {
+        return;
+      }
+      if (active.puzzle.challenge || active.puzzle.category !== "material") {
         message = "Couldn’t verify that line. No heart lost.";
         render();
+        return;
       }
-      return;
     }
     if (!accepted) {
       const key = move.from + move.to + (move.promotion ?? "");
@@ -576,7 +578,8 @@ export default function puzzles(content, { embedded = false } = {}) {
         proof = await puzzleTools.run("puzzleAlternative", {
           category: active.puzzle.category, gain: active.puzzle.gain,
           state: position,
-        history: active.puzzle.origin.history,
+          history: active.puzzle.origin.history,
+          origin: active.puzzle.exactSolutions ? active.puzzle.origin : undefined,
           prefix: active.puzzle.line.slice(0, stepIndex * 2),
           remaining: active.puzzle.steps.length - stepIndex,
           move
