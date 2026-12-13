@@ -762,10 +762,10 @@ function Puzzle.alternative(engine,bot,options)
  local move=recordedMove(engine,state,options.move)
  if not move then return {status="illegal"} end
  if options.origin and options.category=="material" then
-  local verified=Puzzle.bankMaterial(engine,bot,state,{
+  local verified,verdict=Puzzle.bankMaterial(engine,bot,state,{
    firstMove=moveID(move), target=math.max(100,initial+options.gain), moves=4, seconds=.3, nodes=14000
   })
-  return verified and {status="verified",branch=verified} or {status="unavailable"}
+  return verified and {status="verified",branch=verified} or {status=verdict or "unavailable"}
  end
  local child=engine.apply(state,move,false)
  local stop=limit(os.clock()+2,100000)
@@ -981,6 +981,7 @@ function Puzzle.bankMaterial(engine,bot,state,options)
     continue
    end
    if value<goal then
+    if key==requested then return nil,"wrong" end
     table.insert(rejected,candidate)
     continue
    end
@@ -1023,8 +1024,8 @@ function Puzzle.bankMaterial(engine,bot,state,options)
   selected.steps[1].alternatives=alternatives
   return selected
  end
- local branch=certify(state,options.firstMove,options.moves)
- if not branch then return nil end
+ local branch,verdict=certify(state,options.firstMove,options.moves)
+ if not branch then return nil,verdict end
  local child=engine.apply(state,branch.line[1],false)
  local estimate=bot.analyze(engine,child,false)
  if estimate and estimate.kind=="mate" then return nil end

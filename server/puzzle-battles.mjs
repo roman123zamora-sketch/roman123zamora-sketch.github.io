@@ -98,10 +98,6 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
         finishRound(room, member, false);
         return;
       }
-      if (puzzle.category !== "material") {
-        member.notice = "That move could not be verified. Try a different line.";
-        return;
-      }
     }
     if (!accepted) {
       member.checking = true;

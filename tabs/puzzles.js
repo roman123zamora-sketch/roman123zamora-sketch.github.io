@@ -266,12 +266,12 @@ export default function puzzles(content, { embedded = false } = {}) {
     status.textContent = message;
     status.dataset.outcome = outcome ?? "";
     status.classList.toggle("is-loading", generating);
-    slot.setAttribute("aria-busy", String(generating));
+    slot.setAttribute("aria-busy", String(generating || checkingMove));
     hint.disabled = !canMove() || active?.hint === 2;
     hintLabel.textContent = active?.hint === 1 ? "Show destination" : "Hint";
-    solution.disabled = !puzzle || Boolean(transition || generating);
+    solution.disabled = !puzzle || Boolean(transition || generating || checkingMove || promotion || checkingSavedPuzzle);
     solution.textContent = showSolution ? "Playing solution…" : "See solution";
-    skip.disabled = !active || Boolean(transition || generating);
+    skip.disabled = !active || Boolean(transition || generating || checkingMove || promotion || checkingSavedPuzzle);
   }
 
   let attemptStarted;
@@ -555,7 +555,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         incorrectMove(active, move.from, "Incorrect move.");
         return;
       }
-      if (active.puzzle.challenge || active.puzzle.category !== "material") {
+      if (active.puzzle.challenge && active.puzzle.category === "material") {
         message = "Couldn’t verify that line. No heart lost.";
         render();
         return;
@@ -577,7 +577,6 @@ export default function puzzles(content, { embedded = false } = {}) {
         puzzleTools ??= createPositionTools({ puzzleOnly: true });
         proof = await puzzleTools.run("puzzleAlternative", {
           category: active.puzzle.category, gain: active.puzzle.gain,
-          state: position,
           history: active.puzzle.origin.history,
           origin: active.puzzle.exactSolutions ? active.puzzle.origin : undefined,
           prefix: active.puzzle.line.slice(0, stepIndex * 2),
@@ -695,7 +694,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     render();
   }, listeners);
   solution.addEventListener("click", () => {
-    if (transition || checkingMove || promotion || generating) return;
+    if (transition || checkingMove || promotion || generating || checkingSavedPuzzle) return;
     const active = playable();
     const puzzle = active?.puzzle ?? finished?.puzzle;
     if (!puzzle) return;

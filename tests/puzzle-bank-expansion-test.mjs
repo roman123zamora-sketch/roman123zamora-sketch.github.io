@@ -62,8 +62,8 @@ const origin = {
 };
 const review = move => runtime("puzzleAlternative", 0, 0, { origin, prefix: [], category: "material", gain: 175, move });
 assert.equal((await review({ from: "a1", to: "a7" })).status, "verified");
-assert.equal((await review({ from: "a1", to: "a2" })).status, "unavailable");
-console.log("The Material alternate verifier uses the archived starting position and leaves unresolved moves unpenalized.");
+assert.equal((await review({ from: "a1", to: "a2" })).status, "wrong");
+console.log("The Material alternate verifier uses the archived starting position and distinguishes a verified gain from a refuted move.");
 
 const { createPuzzleBattles } = await import("../server/puzzle-battles.mjs");
 const battleEntries = manifest.material.slice(-30).sort((a, b) => a.difficulty - b.difficulty);
