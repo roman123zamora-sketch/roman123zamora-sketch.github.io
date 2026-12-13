@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { LuauState } from "../game/vendor/luau-web.js";
 
@@ -52,3 +53,56 @@ end
   vm.destroy();
 }
 console.log("Challenge proof distinguishes mate, shorter mate, missed defense, stalemate and search cutoff.");
+
+const { libraryEntries, openLibraryPuzzle, levelEntries, levelLock, challengeLevel, minimumChallengeMoves, puzzleChoice } =
+  await import("../game/puzzle-library.js");
+const originalFetch = globalThis.fetch;
+globalThis.fetch = async input => {
+  const url = new URL(input);
+  url.search = "";
+  return new Response(await readFile(url, "utf8"));
+};
+try {
+  assert.equal(minimumChallengeMoves, 5);
+  const entries = await libraryEntries();
+  const fresh = { libraryProgress: {} };
+  for (const category of ["checkmate", "material"]) {
+    const deck = levelEntries(entries, challengeLevel, category);
+    assert.equal(deck.length, 25);
+    assert.equal(levelLock(entries, challengeLevel, fresh, category), false);
+    for (const entry of deck) {
+      const puzzle = await openLibraryPuzzle(entry);
+      assert.ok(puzzle, entry.id + " is playable");
+      if (!puzzle.exactSolutions) continue;
+      assert.equal(puzzle.objective.moves, 5);
+      assert.equal(puzzle.steps.length, 5);
+      assert.ok(puzzle.tags.includes("mixed"));
+      assert.ok(puzzle.tactics.ideas.length >= 2);
+      assert.ok(puzzle.explanation);
+      const file = new URL("../assets/puzzles/" + puzzle.verification.proof, import.meta.url);
+      const { tree } = JSON.parse(await readFile(file, "utf8"));
+      const verifyPlayback = (steps, node) => {
+        const step = steps[0];
+        for (const branch of node.branches) {
+          const choice = puzzleChoice(step, branch.move);
+          assert.ok(choice, "Every verified solver move is playable");
+          const line = choice === step ? steps : choice.steps;
+          const defender = branch.next;
+          if (defender.plies === 0) assert.equal(line[0].position.status, "checkmate");
+          else {
+            assert.deepEqual(line[0].response, defender.default);
+            const reply = defender.branches.find(item =>
+              item.move.from === defender.default.from && item.move.to === defender.default.to &&
+              item.move.promotion === defender.default.promotion);
+            verifyPlayback(line.slice(1), reply.next);
+          }
+        }
+        for (const { move } of node.rejected) assert.equal(puzzleChoice(step, move), undefined);
+      };
+      verifyPlayback(puzzle.steps, tree);
+    }
+  }
+} finally {
+  globalThis.fetch = originalFetch;
+}
+console.log("Both Challenge libraries open for a fresh player, and the exact-mate grader matches the saved proof branches.");

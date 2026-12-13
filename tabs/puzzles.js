@@ -37,6 +37,7 @@ export default function puzzles(content, { embedded = false } = {}) {
           </div>
         </div>
         <p class="puzzle-message" role="status"></p>
+        <p class="puzzle-previous-lesson help" aria-live="polite" hidden></p>
         <div class="action-row puzzle-result-actions" hidden>
           <button type="button" data-practice>Keep Practicing</button>
         </div>
@@ -142,6 +143,8 @@ export default function puzzles(content, { embedded = false } = {}) {
   let wrongTimer;
   let animationPosition;
   let finished;
+  let previousLesson = "";
+  const lesson = content.querySelector(".puzzle-previous-lesson");
   let nextChoice;
   const resultActions = content.querySelector(".puzzle-result-actions");
   const practiceButton = resultActions.querySelector("[data-practice]");
@@ -235,8 +238,16 @@ export default function puzzles(content, { embedded = false } = {}) {
         : `${puzzle.difficulty} Elo` : "";
     const objective = content.querySelector(".puzzle-objective");
     objective.hidden = !active;
-    if (active) objective.textContent = puzzle.category === "checkmate"
-      ? "Find Mate" : "Win Material";
+    if (active) {
+      const goal = puzzle.objective;
+      objective.textContent = goal?.type === "draw" ? "Save the draw"
+        : goal?.type === "recovery" ? "Recover material"
+        : puzzle.category === "material" ? "Win Material"
+        : puzzle.challenge && goal?.type === "mate" && Number.isInteger(goal.moves)
+          ? `Mate in ${goal.moves}` : "Find Mate";
+    }
+    lesson.textContent = previousLesson;
+    lesson.hidden = !previousLesson;
     const heartLabel = content.querySelector(".puzzle-hearts");
     heartLabel.style.visibility = puzzle ? "visible" : "hidden";
     heartLabel.setAttribute("aria-label", `${hearts} of 3 hearts remaining`);
@@ -394,6 +405,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   async function startPuzzle(playMode, { automatic = false, puzzleId, afterId = finished?.puzzle.id } = {}) {
     if (checkingSavedPuzzle || generating || transition || promotion || checkingMove) return;
     const request = ++generation;
+    if (!automatic) previousLesson = "";
     nextChoice = undefined;
     generating = true;
     pauseAttemptClock();
@@ -488,7 +500,9 @@ export default function puzzles(content, { embedded = false } = {}) {
     outcome = "solved";
     message = `Solved. ${stars} ${stars === 1 ? "star" : "stars"} this attempt.`;
     const technique = puzzleTechnique(active.puzzle);
-    if (technique) message += ` ${technique}`;
+    if (active.puzzle.challenge && active.puzzle.explanation) {
+      previousLesson = active.puzzle.explanation;
+    } else if (technique) message += ` ${technique}`;
     if (advanced) message += ` Next up: ${adaptiveLabel(adaptiveBands[adaptiveProgress(practice).band])} Elo.`;
     const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
     if (!canPractice && playMode === "challenge") message += " Three stars on every Challenge puzzle.";
@@ -532,6 +546,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const stepIndex = active.step;
     let step = active.puzzle.steps[stepIndex];
     if (!isLegalPuzzleMove(step, move)) return;
+    previousLesson = "";
     selected = null;
     let accepted = puzzleChoice(step, move);
     if (!accepted && (active.puzzle.challenge || active.puzzle.exactSolutions)) {

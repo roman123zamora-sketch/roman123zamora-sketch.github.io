@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { LuauState } from "../game/vendor/luau-web.js";
+import { minimumChallengeMoves } from "../game/puzzle-library.js";
 
 const [input, output] = process.argv.slice(2);
 if (!input || !output) throw new Error("Expected input JSONL and audit output path");
@@ -59,7 +60,8 @@ end`, "Challenge audit", true)();
     if (lead.fen) seen.add(lead.fen);
     const suggestions = (lead.pv ?? []).filter(move => typeof move === "string" && /^[a-h][1-8][a-h][1-8][qrbn]?$/i.test(move))
       .map(move => JSON.stringify(move.slice(0, 4).toLowerCase() + move.slice(4).toUpperCase())).join(",");
-    const distance = Number.isInteger(lead.mate) && lead.mate >= 10 && lead.mate <= 14 ? lead.mate : 10;
+    const distance = Number.isInteger(lead.mate) && lead.mate >= minimumChallengeMoves && lead.mate <= 14
+      ? lead.mate : minimumChallengeMoves;
     const moves = lead.history.map(san => JSON.stringify(san)).join(",");
     const id = "challenge-mate-" + createHash("sha256").update(JSON.stringify(lead.history)).digest("hex").slice(0, 16);
     const [status, nodes, position, filterDepth, candidate] = await vm.loadstring(

@@ -47,3 +47,19 @@ are needed to match the intended typical calculation lengths.
    `node scripts/publish-puzzle-pool.mjs selected.json`.
 4. Run `node tests/puzzles-test.mjs` to verify the library, legal histories,
    solutions, retained progress and unlock rules.
+
+
+## Challenge edition
+
+Challenge opens independently of regular tier progress. The minimum is five
+solver turns. The Checkmate edition uses early-game, middlegame, transition
+and endgame positions. It stores a complete proof tree for each exact mate
+and a smaller set of playable branches that uses the longest defense.
+
+To reproduce the Checkmate screening, use the CC0 Lichess puzzle CSV with
+`scripts/collect-challenge-mates.py` and run `scripts/verify-challenge-revision.mjs`
+on each stage. A screened line only seeds the search. The verifier checks
+all legal defenses, rules out a shorter mate and saves all qualifying solver
+moves. Review the verified line and a rejected move before adding the
+post-solve explanation and theme tags. See `tests/challenge-proof-test.mjs`
+for proof and playable-branch checks.

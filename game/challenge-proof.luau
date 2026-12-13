@@ -26,7 +26,9 @@ function Challenge.mate(engine,root,options)
   end
   local count=state.positions[positionKey] or 0
   if remaining<=0 or count>=5 or state.halfmove>=150 or engine.insufficientMaterial(state) then return nil end
-  if not solving and (count>=3 or state.halfmove>=100 or engine.mayClaimWithMove(state)) then return nil end
+  -- No repetition claim is possible before eight reversible plies.
+  if not solving and (count>=3 or state.halfmove>=100 or
+     (state.halfmove>=7 and engine.mayClaimWithMove(state))) then return nil end
   local checks=engine.checkingMoveTester(state)
   if solving and remaining==1 and not tree then
    for _,move in ipairs(legal) do
@@ -71,15 +73,17 @@ function Challenge.mate(engine,root,options)
   return {plies=chosen.plies,default=tree and chosen.move or nil,branches=branches,rejected=rejected}
  end
  search=function(state,remaining,tree,preferred)
-  local key=engine.positionKey(state)
-  -- Captures and pawn moves reset the reversible segment. A legal history
-  -- cannot repeat any position from before that move.
-  if tree or state.halfmove~=0 then return visitPosition(state,remaining,tree,preferred,key) end
+  local key=state.proofKey or engine.positionKey(state)
+  -- Captures and pawn moves reset the reversible segment. Reuse results
+  -- only when the horizon cannot reach a history-dependent draw claim.
+  local horizon=2*remaining-(state.turn==owner and 1 or 0)
+  local historyIndependent=state.halfmove==0 or state.halfmove+horizon<8
+  if not historyIndependent then return visitPosition(state,remaining,tree,preferred,key) end
   local id=key..":"..remaining
   local known=cache[id]
-  if known then return known.proof,known.reply end
+  if known and (not tree or not known.proof) then return known.proof,known.reply end
   local proof,reply=visitPosition(state,remaining,tree,preferred,key)
-  cache[id]={proof=proof,reply=reply}
+  if not tree then cache[id]={proof=proof,reply=reply} end
   return proof,reply
  end
  local function verify()

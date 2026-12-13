@@ -10,6 +10,7 @@ export const levels = [
 ];
 
 export const challengeLevel = levels.length;
+export const minimumChallengeMoves = 5;
 export const puzzleLevel = puzzle => puzzle.challenge ? challengeLevel : levelOf(puzzle.difficulty);
 
 export const levelLabel = ([low, high]) => `${low}–${high}`;
@@ -82,7 +83,8 @@ export async function openLibraryPuzzle(entry) {
   const puzzle = await loadPublishedPuzzle(entry.category, entry);
   if (puzzle?.id === entry.id && puzzle.category === entry.category && puzzle.difficulty === entry.difficulty && puzzle.revision === entry.revision &&
       (!entry.challenge || puzzle.challenge === true && puzzle.verification?.status === "passes" &&
-        puzzle.steps?.length >= 10 && (entry.category !== "checkmate" || puzzle.objective?.moves >= 10))) return puzzle;
+        puzzle.steps?.length >= minimumChallengeMoves &&
+        (entry.category !== "checkmate" || puzzle.objective?.type !== "mate" || puzzle.objective.moves >= minimumChallengeMoves))) return puzzle;
 }
 
 const samePuzzleMove = (answer, move) => answer.from === move.from && answer.to === move.to &&

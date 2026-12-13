@@ -8689,154 +8689,154 @@
   "challenge": {
     "checkmate": [
       {
-        "id": "3178025573",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 2
-      },
-      {
-        "id": "3869784597",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 4
-      },
-      {
-        "id": "585558511",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 27
-      },
-      {
-        "id": "1745524098",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 34
-      },
-      {
-        "id": "1944318071",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 35
-      },
-      {
-        "id": "1414528012",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 44
-      },
-      {
-        "id": "1054703176",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 42
-      },
-      {
-        "id": "995604114",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 49
-      },
-      {
-        "id": "222867771",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 7
-      },
-      {
-        "id": "3092352275",
+        "id": "2443972590",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 1
       },
       {
-        "id": "2694407744",
+        "id": "3927860509",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 2
+      },
+      {
+        "id": "2035475765",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 4
+      },
+      {
+        "id": "359816065",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 6
       },
       {
-        "id": "2331449966",
+        "id": "3083069316",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 7
+      },
+      {
+        "id": "2639231467",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 11
       },
       {
-        "id": "3062635849",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 26
-      },
-      {
-        "id": "1231071715",
+        "id": "216254168",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 14
       },
       {
-        "id": "2406010109",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 25
-      },
-      {
-        "id": "4284777397",
+        "id": "3952749653",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 20
       },
       {
-        "id": "199057264",
+        "id": "643748306",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 25
+      },
+      {
+        "id": "1621202614",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 26
+      },
+      {
+        "id": "654271444",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 27
+      },
+      {
+        "id": "1361380881",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 31
       },
       {
-        "id": "2328030278",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 39
-      },
-      {
-        "id": "2062817710",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 40
-      },
-      {
-        "id": "1766177932",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 41
-      },
-      {
-        "id": "1120885270",
+        "id": "4021292442",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 33
       },
       {
-        "id": "600070333",
+        "id": "1630869817",
         "difficulty": 3000,
         "revision": 1,
-        "challengeOrder": 48
+        "challengeOrder": 34
       },
       {
-        "id": "3328074614",
+        "id": "862038493",
         "difficulty": 3000,
         "revision": 1,
-        "challengeOrder": 45
+        "challengeOrder": 35
       },
       {
-        "id": "3204179429",
+        "id": "2552962001",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 39
+      },
+      {
+        "id": "2970826720",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 40
+      },
+      {
+        "id": "2975046164",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 41
+      },
+      {
+        "id": "59265561",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 42
+      },
+      {
+        "id": "1914350696",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 43
       },
       {
-        "id": "509321271",
+        "id": "2814738354",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 44
+      },
+      {
+        "id": "319430886",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 45
+      },
+      {
+        "id": "287907172",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 47
+      },
+      {
+        "id": "1208615960",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 48
+      },
+      {
+        "id": "3199375332",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 49
       }
     ],
     "material": [
