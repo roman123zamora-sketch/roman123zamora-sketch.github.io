@@ -4,9 +4,9 @@ import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
-import { bestStars, challengeLevel, levelEntries, levelLabel,
+import { bestStars, challengeLevel, levelEntries,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzleTechnique } from "../game/puzzle-library.js";
-import { adaptiveBands, adaptiveProgress, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
+import { adaptiveBands, adaptiveLabel, adaptiveProgress, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
 import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -55,11 +55,11 @@ export default function puzzles(content, { embedded = false } = {}) {
             <button type="button" class="primary" data-start-adaptive>Play Adaptive</button>
           </section>
           <form data-mode-panel="custom" hidden>
-            <label>Objective <select name="category"><option value="">Any</option><option value="checkmate">Checkmate</option><option value="material">Material</option></select></label>
-            <details class="puzzle-topic-filter"><summary>Puzzle types</summary>
+            <div class="puzzle-filter-heading"><strong>Filter</strong><button type="button" data-select-topics>Select all</button></div>
+            <div class="puzzle-topic-filter" aria-label="Puzzle type filters">
               ${Object.entries(topicGroups).map(([group, topics]) => `<fieldset><legend>${group}</legend>${Object.entries(topics).map(([id, label]) =>
                 `<label><input name="topic" type="checkbox" value="${id}"> ${label}</label>`).join("")}</fieldset>`).join("")}
-            </details>
+            </div>
             <div class="puzzle-rating-inputs">
               <label>Min Elo <input name="min" type="number" min="100" max="3000" value="100" required></label>
               <label>Max Elo <input name="max" type="number" min="100" max="3000" value="3000" required></label>
@@ -68,7 +68,7 @@ export default function puzzles(content, { embedded = false } = {}) {
           </form>
           <section data-mode-panel="challenge" hidden>
             <p class="help" data-challenge-progress></p>
-            <div class="puzzle-number-grid" data-challenge-grid></div>
+            <div data-challenge-grid></div>
           </section>
           <section data-mode-panel="battle" hidden>
             <a class="primary" href="#chess/battle">Create a Puzzle Battle</a>
@@ -116,10 +116,9 @@ export default function puzzles(content, { embedded = false } = {}) {
   const best = content.querySelector(".puzzle-best");
   let mode = practice.active?.puzzle.challenge ? "challenge" : practice.active?.mode ?? practice.lastMode ?? "adaptive";
   if (practice.custom) {
-    const { min, max, category, topics } = practice.custom;
+    const { min, max, topics } = practice.custom;
     customForm.elements.min.value = min;
     customForm.elements.max.value = max;
-    customForm.elements.category.value = category;
     for (const checkbox of customForm.querySelectorAll("[name=topic]")) checkbox.checked = topics.includes(checkbox.value);
   }
   let entries = [];
@@ -180,6 +179,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       const resolver = puzzleTools ??= createPositionTools({ puzzleOnly: true });
       const payload = {
         history: active.puzzle.origin.history,
+        origin: active.puzzle.exactSolutions ? active.puzzle.origin : undefined,
         prefix: active.puzzle.line.slice(0, active.step * 2),
         move: hintMove, deep: true,
         mate: active.puzzle.category === "checkmate" ? active.puzzle.steps.length - active.step : undefined,
@@ -224,7 +224,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const playMode = active?.mode ?? finished?.mode;
     content.querySelector(".puzzle-difficulty").textContent = puzzle
       ? puzzle.challenge ? "Challenge" : playMode === "adaptive"
-        ? `${levelLabel(active?.band ?? finished?.band ?? adaptiveBands[adaptiveProgress(practice).band])} Elo`
+        ? `${adaptiveLabel(active?.band ?? finished?.band ?? adaptiveBands[adaptiveProgress(practice).band])} Elo`
         : `${puzzle.difficulty} Elo` : "";
     const objective = content.querySelector(".puzzle-objective");
     objective.hidden = !active;
@@ -303,6 +303,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (disposed) return;
     libraryFailed = entries.length === 0;
     if (!libraryFailed) {
+      advancePastEmptyBands(entries, practice);
       migrateLibraryProgress(entries, practice);
       if (legacy) preserveLadderUnlocks(legacy, practice);
       const saved = practice.active;
@@ -335,7 +336,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     for (const button of modeButtons) button.setAttribute("aria-pressed", String(button.dataset.mode === mode));
     for (const panel of modePanels) panel.hidden = panel.dataset.modePanel !== mode;
     const progress = adaptiveProgress(practice);
-    picker.querySelector("[data-adaptive-range]").textContent = `${levelLabel(adaptiveBands[progress.band])} Elo`;
+    picker.querySelector("[data-adaptive-range]").textContent = `${adaptiveLabel(adaptiveBands[progress.band])} Elo`;
     picker.querySelector("[data-adaptive-streak]").value = progress.streak;
     picker.querySelector("[data-start-adaptive]").disabled = generating || checkingSavedPuzzle;
     customForm.querySelector("[type=submit]").disabled = generating || checkingSavedPuzzle;
@@ -348,7 +349,18 @@ export default function puzzles(content, { embedded = false } = {}) {
     const completed = challenges.filter(entry => bestStars(practice.libraryProgress, entry.id) > 0).length;
     picker.querySelector("[data-challenge-progress]").textContent = `${completed}/${challenges.length} completed`;
     challengeGrid.replaceChildren();
+    let group;
     for (const [index, puzzle] of challenges.entries()) {
+      if ([0, 10, 25, 40].includes(index)) {
+        const label = index === 0 ? "Easy" : index === 10 ? "Medium" : index === 25 ? "Hard" : "Elite";
+        const heading = document.createElement("h2");
+        heading.className = "challenge-heading";
+        heading.textContent = label;
+        group = document.createElement("div");
+        group.className = "puzzle-number-grid";
+        group.setAttribute("aria-label", label);
+        challengeGrid.append(heading, group);
+      }
       const stars = bestStars(practice.libraryProgress, puzzle.id);
       const button = document.createElement("button");
       button.type = "button";
@@ -361,7 +373,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       mark.className = "puzzle-stars";
       mark.innerHTML = starDisplay(stars);
       button.append(document.createTextNode(String(index + 1)), mark);
-      challengeGrid.append(button);
+      group.append(button);
       if (focused === puzzle.id && !button.disabled) button.focus({ preventScroll: true });
     }
   }
@@ -461,12 +473,16 @@ export default function puzzles(content, { embedded = false } = {}) {
     const previousBand = adaptiveProgress(practice).band;
     const stars = resolvePuzzle(practice, active, "solved");
     const advanced = playMode === "adaptive" && adaptiveProgress(practice).band > previousBand;
+    if (advanced) {
+      advancePastEmptyBands(entries, practice);
+      savePractice(practice);
+    }
     finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: active.hearts, position: step.position };
     outcome = "solved";
     message = `Solved. ${stars} ${stars === 1 ? "star" : "stars"} this attempt.`;
     const technique = puzzleTechnique(active.puzzle);
     if (technique) message += ` ${technique}`;
-    if (advanced) message += ` Next up: ${levelLabel(adaptiveBands[adaptiveProgress(practice).band])} Elo.`;
+    if (advanced) message += ` Next up: ${adaptiveLabel(adaptiveBands[adaptiveProgress(practice).band])} Elo.`;
     const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
     if (!canPractice && playMode === "challenge") message += " Three stars on every Challenge puzzle.";
     nextChoice = canPractice ? { playMode, canPractice } : undefined;
@@ -474,7 +490,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       advanceTimer = setTimeout(() => {
         advanceTimer = undefined;
         startPuzzle(playMode, { automatic: true, afterId: active.puzzle.id });
-      }, 1150);
+      }, playMode === "challenge" ? 0 : 1150);
     }
     renderLibrary();
     render();
@@ -511,7 +527,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (!isLegalPuzzleMove(step, move)) return;
     selected = null;
     let accepted = puzzleChoice(step, move);
-    if (!accepted && active.puzzle.challenge) {
+    if (!accepted && (active.puzzle.challenge || active.puzzle.exactSolutions)) {
       if (Object.values(step.rejected ?? {}).some(rejected => rejected.from === move.from &&
           rejected.to === move.to && (rejected.promotion ?? null) === (move.promotion ?? null))) {
         incorrectMove(active, move.from, "Incorrect move.");
@@ -724,6 +740,20 @@ export default function puzzles(content, { embedded = false } = {}) {
       else startPuzzle("adaptive");
     }
   }, listeners);
+  const topicInputs = [...customForm.querySelectorAll("[name=topic]")];
+  const toggleTopics = customForm.querySelector("[data-select-topics]");
+  function syncTopicToggle() {
+    const all = topicInputs.every(input => input.checked);
+    toggleTopics.textContent = all ? "Unselect all" : "Select all";
+    toggleTopics.setAttribute("aria-pressed", String(all));
+  }
+  toggleTopics.addEventListener("click", () => {
+    const checked = !topicInputs.every(input => input.checked);
+    for (const input of topicInputs) input.checked = checked;
+    syncTopicToggle();
+  }, listeners);
+  customForm.addEventListener("change", syncTopicToggle, listeners);
+  syncTopicToggle();
   customForm.addEventListener("submit", event => {
     event.preventDefault();
     const data = new FormData(customForm);
@@ -733,7 +763,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       pickerNotice.textContent = "Minimum Elo must be at or below maximum Elo.";
       return;
     }
-    practice.custom = { min, max, category: data.get("category"), topics: data.getAll("topic") };
+    practice.custom = { min, max, topics: data.getAll("topic") };
     savePractice(practice);
     startPuzzle("custom");
   }, listeners);

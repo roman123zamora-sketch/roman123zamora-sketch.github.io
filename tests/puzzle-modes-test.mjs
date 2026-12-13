@@ -9,8 +9,8 @@ for (const stars of [3, 2, 2, 1, 3, 2, 2, 2]) assert.equal(countAdaptiveResult(p
 assert.equal(adaptiveProgress(practice).streak, 5);
 assert.equal(countAdaptiveResult(practice, 2), true);
 assert.equal(adaptiveProgress(practice).band, 1);
-assert.equal(adaptiveBands.at(-1)[1], 2500);
-for (let index = 0; index < 45; index++) countAdaptiveResult(practice, 3);
+assert.equal(adaptiveBands.at(-1)[0], 2500);
+for (let index = 0; index < 80; index++) countAdaptiveResult(practice, 3);
 assert.equal(adaptiveProgress(practice).band, adaptiveBands.length - 1);
 
 const pin = Object.keys(puzzleTags).find(id => puzzleTags[id].includes("pin"));

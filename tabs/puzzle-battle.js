@@ -22,8 +22,8 @@ export default function puzzleBattle(content) {
       <a href="#chess/puzzles">Back to puzzles</a>
       <form data-battle-create>
         <label>Players <input name="seats" type="number" min="2" max="6" value="2" required></label>
-        <label>Failures allowed <input name="fails" type="number" min="1" max="20" value="3" required></label>
-        <label>Time limit <select name="seconds">${[30, 60, 90, 120, 180, 240, 300, 420, 600].map(seconds =>
+        <label>Fails <input name="fails" type="number" min="1" max="20" value="3" required></label>
+        <label>Time limit <select name="seconds">${Array.from({ length: 20 }, (_, index) => (index + 1) * 30).map(seconds =>
           `<option value="${seconds}"${seconds === 180 ? " selected" : ""}>${timeLabel(seconds)}</option>`).join("")}</select></label>
         <label><input name="group" type="checkbox"> Group Pacing</label>
         <button type="submit" class="primary">Create battle</button>

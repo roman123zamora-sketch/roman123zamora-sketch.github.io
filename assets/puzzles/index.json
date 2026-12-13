@@ -913,7 +913,7 @@
     },
     {
       "id": "728086957",
-      "difficulty": 1970,
+      "difficulty": 1890,
       "idea": "checkmate:R:-:-:dKc8dPa7dPb7dPd5dPe6dPg7dPh7sKg1sPa2sPc2sPc3sPd2sPg2sPh2/f7/c7/d8/g5"
     },
     {
@@ -1414,7 +1414,7 @@
     },
     {
       "id": "682496920",
-      "difficulty": 2430,
+      "difficulty": 2500,
       "idea": "checkmate:Q:N:-:dKb7dPa5dPa7dPc6dPd5dPf4dPg5sKb1sPb2sPe5sPf3sPg2/a4/b5/b5/c7"
     },
     {
@@ -1681,6 +1681,5256 @@
       "id": "1903015760",
       "difficulty": 2991,
       "idea": "checkmate:Q:-:-:dKa6dPa5dPb6dPe6dPf7dPg6sKb1sPb3sPc4sPd4sPe5/c7/b8/c1/c1"
+    },
+    {
+      "id": "586051853",
+      "difficulty": 659,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPb6dPc7dPd7dPe6dPf6dPg3sKf1sPb4sPc3sPd4sPe4sPg2sPh3/e2/a6"
+    },
+    {
+      "id": "1891861530",
+      "difficulty": 747,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc7dPe5dPf6dPh6sKb1sPa3sPc2sPc3sPd3sPg4sPh2/f3/b7"
+    },
+    {
+      "id": "2386138454",
+      "difficulty": 619,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPg3sKa2sPa3/b3/b7"
+    },
+    {
+      "id": "3133070919",
+      "difficulty": 1147,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPa4dPg5dPh4sKc7sPc5sPd4/b5/a5"
+    },
+    {
+      "id": "4074735224",
+      "difficulty": 1092,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb7dPc7dPd6dPe5dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/g5/e6"
+    },
+    {
+      "id": "3102027503",
+      "difficulty": 676,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc7dPd7dPg7dPh7sKd1sPa2sPb2sPc2sPg2sPh2/d2/g5"
+    },
+    {
+      "id": "7606039",
+      "difficulty": 787,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKb8dPa6dPb7dPc6dPc7dPf6dPg7dPh7sKc1sPa5sPb2sPb3sPe4sPf2sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "1888536441",
+      "difficulty": 919,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPf7dPg5dPh5sKg1sPa2sPb2sPc2sPf2sPf3sPh2/a6/c7"
+    },
+    {
+      "id": "3844814040",
+      "difficulty": 457,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPg7dPh7sKb1sPa3sPb2sPc2/d5/d8"
+    },
+    {
+      "id": "3555351776",
+      "difficulty": 664,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa3dPa5dPc5dPe3dPh6sKc2sPa2sPb3sPh2/g4/a4"
+    },
+    {
+      "id": "3111542374",
+      "difficulty": 600,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPb4dPb5dPc6dPd7dPe7dPf7dPg7dPh7sKd1sPa3sPc2sPd2sPe2sPf2sPg2sPh2/d4/b6"
+    },
+    {
+      "id": "4173740483",
+      "difficulty": 774,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa6dPb7dPd5dPe6dPf7dPg7dPh7sKe1sPa2sPb2sPc2sPe3sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "2086910101",
+      "difficulty": 1555,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc6dPa7dPc7dPd6dPh7sKc1sPa2sPb2sPc2sPd4sPe4/f5/b5"
+    },
+    {
+      "id": "1430750922",
+      "difficulty": 1430,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPb6dPb7dPd5dPe4dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/b4/f8"
+    },
+    {
+      "id": "147283423",
+      "difficulty": 1482,
+      "revision": 1,
+      "idea": "checkmate:Q:Q:-:dKa8dPa6dPd4dPh5sKb1sPb3sPc2sPd3/e6/c8"
+    },
+    {
+      "id": "3614841199",
+      "difficulty": 1096,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPc6dPd5dPe6dPf7dPh6sKb3sPa6sPc5sPf3sPf4/a5/d8"
+    },
+    {
+      "id": "1139099434",
+      "difficulty": 820,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPc5dPd7dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "1144878217",
+      "difficulty": 1204,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb6dPc5dPd7dPe6dPh6sKe1sPa2sPb2sPc3sPd3sPe4sPf2sPg2sPh4/g7/f8"
+    },
+    {
+      "id": "3927349473",
+      "difficulty": 1048,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd6dPf7dPg7dPh6sKc1sPa3sPb2sPc2sPe4sPf4sPh3/e3/a7"
+    },
+    {
+      "id": "3922749314",
+      "difficulty": 1138,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa5dPb7dPc7dPd6dPh6sKb3sPa4sPb5sPc4sPd4sPh5/f7/e8"
+    },
+    {
+      "id": "1073076573",
+      "difficulty": 1433,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPe4dPh6sKb1sPa2sPb2/a5/d8"
+    },
+    {
+      "id": "1755545338",
+      "difficulty": 727,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd7dPc7sKh3sPa2sPd5/a8/d8"
+    },
+    {
+      "id": "31080910",
+      "difficulty": 649,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe4dPe7dPf7dPg5dPh6sKd1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "3315239145",
+      "difficulty": 812,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKd8dPa6dPb7dPc7dPe4dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/d4/c6"
+    },
+    {
+      "id": "2766354819",
+      "difficulty": 878,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPc7dPd6dPf6dPg7dPh7sKb1sPa2sPb2sPc2sPf4sPg2sPh2/a6/a7"
+    },
+    {
+      "id": "3013308635",
+      "difficulty": 1483,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKc8dPb7dPc7dPg7dPh7sKc2sPb2sPd3sPe4sPg2sPh3/e5/c7"
+    },
+    {
+      "id": "821392107",
+      "difficulty": 948,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa4dPa6dPb7dPc4sKc2sPa3sPb2/g5/a5"
+    },
+    {
+      "id": "69444751",
+      "difficulty": 538,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPb7dPe3dPe6sKb1sPa3/g7/g8"
+    },
+    {
+      "id": "3402959987",
+      "difficulty": 899,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKb8dPa7dPb6dPd6dPe4dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd5sPe3sPf2sPg2sPh2/b4/d6"
+    },
+    {
+      "id": "1533135598",
+      "difficulty": 893,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc7dPd5dPe5dPf7dPg7dPh7sKd1sPa4sPb2sPc2sPf2sPf3sPg2sPh2/b6/a7"
+    },
+    {
+      "id": "225528934",
+      "difficulty": 967,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKd6dPa3dPb2dPc3dPg7dPh6sKd4sPe4sPf2sPg2sPh3/e4/e5"
+    },
+    {
+      "id": "3602148362",
+      "difficulty": 773,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPc3dPe5sKc1sPa2sPc2sPe4sPf3/h7/b7"
+    },
+    {
+      "id": "192270156",
+      "difficulty": 632,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb7dPh7sKa2sPa3sPb2sPf2sPf3/g7/b7"
+    },
+    {
+      "id": "2049154269",
+      "difficulty": 493,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb6sKb1sPa3sPb2sPc2/c3/c8"
+    },
+    {
+      "id": "3741271961",
+      "difficulty": 529,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe6dPf4dPf6dPh7sKb1sPa2sPb2sPd4sPe5sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "3151266300",
+      "difficulty": 1305,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPc7dPd5dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/e5/c6"
+    },
+    {
+      "id": "3976595723",
+      "difficulty": 465,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc4dPc7dPe7dPg5sKd1sPa2sPb3sPc2sPd4sPf4sPg2sPh2/e1/e7"
+    },
+    {
+      "id": "3624158401",
+      "difficulty": 659,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa5dPc6dPd5dPe4dPg5dPh6sKa2sPa4sPc3sPd4sPe3sPg4sPh3/g3/b8"
+    },
+    {
+      "id": "2864996653",
+      "difficulty": 929,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa5dPa4dPb5dPd5sKc1sPb2sPc3sPd4/e7/a7"
+    },
+    {
+      "id": "1422184857",
+      "difficulty": 1144,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa4dPb5dPc7sKg7sPa3sPc2sPd3sPh6/c6/a6"
+    },
+    {
+      "id": "1140972291",
+      "difficulty": 920,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd4dPd7dPf7dPh7sKd1sPa3sPb2sPc2sPe2sPf2sPg2sPh2/g7/f8"
+    },
+    {
+      "id": "1691228037",
+      "difficulty": 956,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPb5dPc7dPd6dPe5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh3/c3/c7"
+    },
+    {
+      "id": "1503715528",
+      "difficulty": 933,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPf6dPf7dPh6sKb1sPa2sPb2sPc2sPd5sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "1532574245",
+      "difficulty": 549,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd4dPe5dPf4dPh6sKd1sPa3sPb2sPc2sPd3sPf5sPg4sPh3/b4/b7"
+    },
+    {
+      "id": "2832728035",
+      "difficulty": 804,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7sKa4sPa6sPg4sPh3/e6/c7"
+    },
+    {
+      "id": "3267060214",
+      "difficulty": 997,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb7dPc6dPd6dPh5sKa2sPb2/h7/b7"
+    },
+    {
+      "id": "1402114409",
+      "difficulty": 920,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd6dPa6dPb7dPd7dPe6dPg7dPh6sKd1sPa2sPb2sPc2sPd4sPg2sPh2/c4/c5"
+    },
+    {
+      "id": "1768152491",
+      "difficulty": 581,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPf5dPg7dPh7sKb1sPa2sPb2sPc2sPd3sPf3sPg2sPh2/f2/a7"
+    },
+    {
+      "id": "2051939113",
+      "difficulty": 1192,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPd4dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc3sPf2sPg2sPh2/b5/a6"
+    },
+    {
+      "id": "2910842620",
+      "difficulty": 556,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb6dPc7dPe5dPf6dPg5dPg7sKd1sPa2sPb2sPc2sPd3sPe4sPg2sPh2/g4/d7"
+    },
+    {
+      "id": "1064288344",
+      "difficulty": 1368,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb4dPb5dPf5dPh7sKb1sPa2sPb2/a6/a3"
+    },
+    {
+      "id": "3302310096",
+      "difficulty": 1654,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd6dPa5dPb7dPc7dPf6sKd4sPa4sPb3sPd5sPf2/h8/d8"
+    },
+    {
+      "id": "1915535264",
+      "difficulty": 481,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPb7dPc7dPd7dPf5dPg6dPh7sKd1sPa2sPb2sPc2sPe5sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "2262343713",
+      "difficulty": 814,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKc8dPa6dPb6dPd7dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe3sPf3sPg2sPh2/a4/b6"
+    },
+    {
+      "id": "3701623219",
+      "difficulty": 900,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPc6dPc7dPd5sKb1sPa2sPb3sPc2sPd4sPh7/e6/c8"
+    },
+    {
+      "id": "1009767455",
+      "difficulty": 1116,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPc6dPd5dPf7dPg7dPh6sKd1sPb2sPc2sPd3sPe2sPg4sPh3/b6/a6"
+    },
+    {
+      "id": "2320563350",
+      "difficulty": 982,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKb6dPa5dPb7dPc6dPh6sKa1sPa3sPb2sPb4/g7/b7"
+    },
+    {
+      "id": "1525582077",
+      "difficulty": 1165,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc5dPa5dPc4dPd4dPf5sKc1sPa3sPf4/e1/e5"
+    },
+    {
+      "id": "4013325752",
+      "difficulty": 764,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb7dPe4dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd5sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "402690947",
+      "difficulty": 824,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb5dPc7dPd6dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPh2/e1/e8"
+    },
+    {
+      "id": "2579652961",
+      "difficulty": 1090,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPb6dPd5dPh4sKb1sPa4sPb3sPd4sPg2sPh2/d8/a8"
+    },
+    {
+      "id": "2905433422",
+      "difficulty": 610,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf6dPg7dPh7sKf1sPa3sPb4sPc2sPf2sPg2sPh2/d4/a7"
+    },
+    {
+      "id": "1288405084",
+      "difficulty": 1327,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPc3dPd4dPe2dPg7dPh6sKa1sPa3sPg2sPh4/b4/a4"
+    },
+    {
+      "id": "341652428",
+      "difficulty": 1187,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPg7dPh6sKa2sPa3sPb3sPf3sPh4/b5/b7"
+    },
+    {
+      "id": "3812961142",
+      "difficulty": 711,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe7dPf7dPg6dPh7sKd1sPa4sPb2sPc2sPd5sPf2sPg2sPh2/e5/c7"
+    },
+    {
+      "id": "1020016629",
+      "difficulty": 721,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPb7dPc7dPd6dPg7dPh7sKd1sPa2sPb2sPf2sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "1616910010",
+      "difficulty": 1394,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc4dPc7dPe6dPf5dPg7sKb1sPa3sPb2sPc2sPd4sPe3sPf4sPg3/h1/b7"
+    },
+    {
+      "id": "2216486046",
+      "difficulty": 679,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc7dPd6dPe5dPf6dPg7dPh5sKb1sPa2sPb3sPc2sPd4sPe3sPf4sPg3sPh3/f3/b7"
+    },
+    {
+      "id": "3210168464",
+      "difficulty": 1242,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd4dPa5dPb6dPd5dPf4sKf1sPb2/c6/c3"
+    },
+    {
+      "id": "979354140",
+      "difficulty": 739,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc4dPa6dPc6dPe5dPh4sKd2sPb4sPe4sPh3/c8/e6"
+    },
+    {
+      "id": "3330120570",
+      "difficulty": 1024,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKd2sPa2sPb2sPc2sPd4sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "3046317596",
+      "difficulty": 644,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb5dPc6dPd7dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd5sPe4sPf2sPg2sPh2/e1/a5"
+    },
+    {
+      "id": "3242073958",
+      "difficulty": 531,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb6dPc7sKg2sPb5sPc6sPf4sPg3sPh2/d7/d8"
+    },
+    {
+      "id": "3035362640",
+      "difficulty": 1028,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPc6dPd5dPe4dPf5dPg7sKa2sPc2sPd4sPf4/f8/e7"
+    },
+    {
+      "id": "986707908",
+      "difficulty": 1147,
+      "revision": 1,
+      "idea": "checkmate:Q:Q:-:dKa8dPg7dPh7sKg1sPc2sPd5sPg2sPh2/c8/a6"
+    },
+    {
+      "id": "4089752111",
+      "difficulty": 900,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb5dPa6dPc7sKa3sPa2sPb4sPc5/e4/c3"
+    },
+    {
+      "id": "2089246095",
+      "difficulty": 689,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc6dPd5dPe6dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPd4sPe2sPf3sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "2034853053",
+      "difficulty": 1358,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe7dPf7dPg4dPh6sKd1sPa2sPb2sPc2sPf6sPg2sPh2/e1/e7"
+    },
+    {
+      "id": "3852670729",
+      "difficulty": 690,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa6dPb7dPc7dPd6dPg7dPh6sKf1sPa2sPb2sPc2sPd5sPf3sPh3/e3/e8"
+    },
+    {
+      "id": "883632257",
+      "difficulty": 1100,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPc7dPg2dPg7dPh7sKc1sPa2sPb2sPc2sPe3sPf2sPh2/a4/a8"
+    },
+    {
+      "id": "3996152322",
+      "difficulty": 720,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPb6dPd6dPe5dPg3sKc3sPd3sPd5sPe4/g2/a2"
+    },
+    {
+      "id": "987822417",
+      "difficulty": 1327,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa5dPb6dPe6sKh3sPg3/e7/a3"
+    },
+    {
+      "id": "1702982126",
+      "difficulty": 920,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh3/e1/e8"
+    },
+    {
+      "id": "2429229224",
+      "difficulty": 400,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKd8dPa7dPb4dPd7dPe5dPg7dPh7sKe1sPa2sPb2sPc2sPd4sPg2sPh2/f7/f8"
+    },
+    {
+      "id": "1790110048",
+      "difficulty": 574,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPf6dPg7dPh7sKb1sPa2sPb2sPc4sPd3sPe2sPg3sPh2/b3/b7"
+    },
+    {
+      "id": "2370410256",
+      "difficulty": 810,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPg5dPh6sKb1sPa3sPb2sPd3sPf2sPf3sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "2104969836",
+      "difficulty": 1443,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd5dPb6dPc5sKe3sPd3/g6/d6"
+    },
+    {
+      "id": "1470948525",
+      "difficulty": 1174,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc4dPa4dPb7dPc6dPe4sKa2sPd4sPf2sPh3/h5/c5"
+    },
+    {
+      "id": "3771469578",
+      "difficulty": 1325,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd7dPe4dPg7dPh7sKd1sPa2sPb2sPd6sPe2sPf2sPg3sPh2/c3/c7"
+    },
+    {
+      "id": "6843236",
+      "difficulty": 1395,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa6dPb7dPc7dPe4dPe7dPf6dPg7dPh7sKb1sPa2sPb2sPc4sPd4sPe2sPf2sPg2sPh2/b5/e8"
+    },
+    {
+      "id": "94462255",
+      "difficulty": 1585,
+      "revision": 1,
+      "idea": "checkmate:Q:N:-:dKd8dPe6dPf7dPg7dPh7sKc1sPa3sPb2sPc2sPf3sPg4sPh4/d6/d7"
+    },
+    {
+      "id": "2623252300",
+      "difficulty": 723,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPg6dPh7sKa2sPa3sPc2sPc3sPg3sPh2/d5/b7"
+    },
+    {
+      "id": "2558917020",
+      "difficulty": 715,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPa5dPb7dPg5sKb5sPc4sPg4/e8/a8"
+    },
+    {
+      "id": "1051078255",
+      "difficulty": 1269,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa5dPa6dPg5sKa3sPa4sPg4/e5/c4"
+    },
+    {
+      "id": "417930274",
+      "difficulty": 486,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd6dPe7dPg7dPh6sKf1sPa2sPb2sPc2sPf2sPg2sPh2/d4/a7"
+    },
+    {
+      "id": "1212936422",
+      "difficulty": 922,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa4sPb2sPc2sPf2sPf3sPg2sPh2/e5/c7"
+    },
+    {
+      "id": "959137461",
+      "difficulty": 863,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPa7dPb7dPd6dPf7dPh6sKe2sPa4sPb2sPc3sPd5sPg2/b2/b4"
+    },
+    {
+      "id": "1972240470",
+      "difficulty": 705,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb6dPd5dPf7dPg7dPh7sKd1sPb2sPc2sPe3sPf3sPg2sPh2/a4/a7"
+    },
+    {
+      "id": "1073728297",
+      "difficulty": 568,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7sKb1sPa2sPb3sPc2sPd6/e6/e8"
+    },
+    {
+      "id": "3589978159",
+      "difficulty": 611,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKa8dPa7dPb7dPf6dPh5sKb1sPa2sPa6sPc7sPg3sPh2/e4/b7"
+    },
+    {
+      "id": "3182123710",
+      "difficulty": 546,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd4dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd2sPe4sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "317651869",
+      "difficulty": 571,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPf3sPh2/e3/a7"
+    },
+    {
+      "id": "2083189523",
+      "difficulty": 938,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb6dPb7dPc5dPc6dPg7dPh6sKb1sPa2sPb2sPc2sPe4sPh4/a4/a7"
+    },
+    {
+      "id": "2830745060",
+      "difficulty": 989,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPb7dPc6dPd6dPf7dPg7dPh7sKb1sPa2sPb2sPc4sPf2sPh2/d4/a7"
+    },
+    {
+      "id": "1631839417",
+      "difficulty": 869,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPd4dPf3dPg7dPh7sKb3sPa3sPc4/c7/c6"
+    },
+    {
+      "id": "1328828337",
+      "difficulty": 1245,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc6dPc7dPd6dPh7sKa1sPa2sPc2sPh2/a5/b5"
+    },
+    {
+      "id": "1788911699",
+      "difficulty": 711,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPb7dPc7dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/e5/c7"
+    },
+    {
+      "id": "3416735174",
+      "difficulty": 672,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa5dPc6dPc7dPd5dPf7dPg7dPh7sKe1sPa2sPb2sPc5sPe3sPf2sPg2sPh2/b3/b7"
+    },
+    {
+      "id": "1126185025",
+      "difficulty": 942,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPb5dPc6dPd5dPe6dPh4sKh3sPb3sPd4sPe5/g8/d8"
+    },
+    {
+      "id": "751301181",
+      "difficulty": 487,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKa8dPa7dPb7dPc6dPf5dPg6sKb1sPa2sPb3sPc2sPh3/d1/d8"
+    },
+    {
+      "id": "1871041303",
+      "difficulty": 1087,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPb6dPc5dPg5sKa2sPa3sPb2sPg4/d5/a8"
+    },
+    {
+      "id": "4065622987",
+      "difficulty": 1480,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPb7dPc7dPg7sKe3sPa2sPb2sPe4sPh4/a4/e8"
+    },
+    {
+      "id": "515325683",
+      "difficulty": 756,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb7dPd4dPd6dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "2870396421",
+      "difficulty": 1138,
+      "revision": 1,
+      "idea": "checkmate:Q:N:-:dKb8dPb7dPc7dPe5dPf7dPg7dPh7sKd1sPb2sPb5sPc2sPd2sPf3sPg2sPh2/f2/a7"
+    },
+    {
+      "id": "4194412200",
+      "difficulty": 1006,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd7dPg7dPh7sKb1sPa2sPb2sPc2sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "3578744222",
+      "difficulty": 1354,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKc8dPb7dPc7dPf6dPg5dPh7sKg1sPa2sPc3sPf2sPg2sPh2/a4/e8"
+    },
+    {
+      "id": "4139703570",
+      "difficulty": 993,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa4dPa5dPb3dPc7dPg5dPh6sKh2sPg2sPh3/d1/a1"
+    },
+    {
+      "id": "762535776",
+      "difficulty": 999,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPh6sKc6sPh3/h7/h8"
+    },
+    {
+      "id": "1216120028",
+      "difficulty": 962,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPb6dPc6dPd7dPf4dPf6dPg5dPh6sKd1sPa2sPb2sPc2sPd3sPe4sPg2sPh4/a5/b6"
+    },
+    {
+      "id": "2526423054",
+      "difficulty": 901,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc7dPd5dPf4dPf6dPg7dPh7sKd1sPa4sPb2sPc2sPf2sPf3sPg2sPh2/e3/a7"
+    },
+    {
+      "id": "1384621898",
+      "difficulty": 999,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb7dPa6dPb6dPc7dPd6dPe5dPh6sKa1sPa2sPb2sPc2sPd5/g8/b8"
+    },
+    {
+      "id": "602672002",
+      "difficulty": 623,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKa7dPa6dPb6dPf5dPg4dPh3sKb1sPa2sPb3sPc2sPh2/d1/d7"
+    },
+    {
+      "id": "2411409167",
+      "difficulty": 1024,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc5dPb5dPc6dPe4dPh2sKe3/d8/d4"
+    },
+    {
+      "id": "1612102041",
+      "difficulty": 1269,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPf4dPh7sKb1sPa3sPb2sPh3/c6/c8"
+    },
+    {
+      "id": "951953687",
+      "difficulty": 480,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPf7dPg7dPh7sKa1sPa2sPb2sPd5sPe2sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "3756012000",
+      "difficulty": 877,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe4dPf5dPg5dPh6sKb1sPa2sPb3sPc2sPd2sPe3sPf3sPg2sPh2/g3/c7"
+    },
+    {
+      "id": "504401066",
+      "difficulty": 1153,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc7dPh4sKf2sPa2sPb2sPc3sPd4sPf3sPg2/b3/b7"
+    },
+    {
+      "id": "1427378402",
+      "difficulty": 1120,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPb5dPd6dPg7dPh7sKb1sPa2sPb3sPc2sPe4sPf3sPg2sPh2/a5/a7"
+    },
+    {
+      "id": "1700203875",
+      "difficulty": 681,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPc6dPg7dPh6sKb1sPa2sPb2sPc5/c7/c8"
+    },
+    {
+      "id": "2302207368",
+      "difficulty": 1253,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPa6dPb6sKc4sPa4sPb2/b2/b4"
+    },
+    {
+      "id": "3766130396",
+      "difficulty": 399,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKd8dPa7dPb7dPc7dPd6dPg7dPh6sKf1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/e4/e7"
+    },
+    {
+      "id": "1481575666",
+      "difficulty": 1097,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPf5dPg7dPh7sKd1sPa3sPb2sPc2sPd3sPe2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "2796647212",
+      "difficulty": 1519,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb6dPe7dPg5dPh7sKa1sPa2sPb2sPc4sPd5sPh2/c7/a6"
+    },
+    {
+      "id": "4275844276",
+      "difficulty": 1059,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKc8dPa6dPb7dPc5dPe6dPf7dPg6dPg7sKe2sPa2sPc2sPf2sPg2sPh2/c4/b6"
+    },
+    {
+      "id": "1062601909",
+      "difficulty": 601,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb4dPa7dPb6dPc7sKc1sPb2sPb3sPc4/e5/b5"
+    },
+    {
+      "id": "646774528",
+      "difficulty": 712,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPa5dPb7sKb3sPa4sPc5/c8/a8"
+    },
+    {
+      "id": "166665068",
+      "difficulty": 1287,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd7dPe4dPg7dPh7sKb1sPa2sPb2sPc2sPd3sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "3128438056",
+      "difficulty": 898,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa5dPb7dPd5dPe5dPf6dPg7dPh7sKd1sPa4sPb6sPc2sPe3sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "2776070200",
+      "difficulty": 498,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPb4dPb7dPc7dPd6dPe7dPf6dPh5sKc1sPb3sPc2sPd4sPf2sPg2sPh2/e3/e7"
+    },
+    {
+      "id": "1560813532",
+      "difficulty": 748,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb6dPc7dPd4dPe5dPf5dPh7sKf1sPa6sPc2sPc4sPd3sPf2sPg2sPh3/f3/b7"
+    },
+    {
+      "id": "932626363",
+      "difficulty": 852,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb7dPa7dPb6dPe4sKb1sPa4sPb5sPc3/h8/b8"
+    },
+    {
+      "id": "2263308752",
+      "difficulty": 1811,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa4dPa7dPb6dPc7dPf4dPh7sKb1sPa3sPc2/d3/a6"
+    },
+    {
+      "id": "3961101027",
+      "difficulty": 812,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd7dPf6dPg7dPh7sKd1sPa3sPb2sPc2sPd3sPe2sPg2sPh2/b4/f8"
+    },
+    {
+      "id": "2557333291",
+      "difficulty": 814,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPb5dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPf3sPg2sPh2/e5/c7"
+    },
+    {
+      "id": "4006943253",
+      "difficulty": 743,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPf6dPf7dPh7sKa2sPa3sPb2sPf2sPg3sPh2/b4/b7"
+    },
+    {
+      "id": "205519413",
+      "difficulty": 978,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb6dPd5dPf7dPh4sKh2sPa2sPb2sPc3sPd4sPf2sPg2sPh3/d6/b8"
+    },
+    {
+      "id": "2092778467",
+      "difficulty": 712,
+      "revision": 1,
+      "idea": "checkmate:Q:Q:-:dKa8dPa7dPe5dPf4sKc8sPc6sPd5/d6/b8"
+    },
+    {
+      "id": "438246968",
+      "difficulty": 977,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd6dPc6dPf6dPg7sKd3sPd4sPe3/a7/d7"
+    },
+    {
+      "id": "3807264135",
+      "difficulty": 719,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd6dPe5dPg7dPh6sKd1sPa2sPb4sPc2sPe4sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "2917617829",
+      "difficulty": 757,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd4dPd6dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "2751137596",
+      "difficulty": 550,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb7dPe6dPf7dPg7dPh6sKg1sPb2sPb5sPe5sPf2sPg2sPh3/a5/a8"
+    },
+    {
+      "id": "4226895372",
+      "difficulty": 1128,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPa4dPb7dPd6dPe5dPg4dPh6sKa2sPb4sPd3sPg3sPh2/d8/a5"
+    },
+    {
+      "id": "1571324649",
+      "difficulty": 958,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb7dPc6dPf7dPg7dPh7sKa2sPa4/b4/b7"
+    },
+    {
+      "id": "2733333940",
+      "difficulty": 1104,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKd5dPa6dPb7dPc5dPg5sKd3sPa2sPb3sPc2sPg4/c2/c4"
+    },
+    {
+      "id": "4228106644",
+      "difficulty": 1262,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc7dPa7dPb7dPd5dPf7dPg7dPh7sKd2sPa2sPb2sPc2sPd4sPe5sPg2sPh2/b4/d6"
+    },
+    {
+      "id": "813672350",
+      "difficulty": 794,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd7dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKg1sPa2sPb2sPc2sPd4sPf2sPg2sPh3/d3/f5"
+    },
+    {
+      "id": "3005017197",
+      "difficulty": 695,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7dPc7dPf5dPg7dPh6sKf1sPe5sPf4sPg3sPh2/d1/d8"
+    },
+    {
+      "id": "145742960",
+      "difficulty": 425,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb7dPd5dPf5dPg6dPh7sKb1sPa2sPb2sPd4sPe3sPf3/b3/b7"
+    },
+    {
+      "id": "589524814",
+      "difficulty": 472,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb4dPa5dPb6dPd4sKb2sPa4sPb3sPc2/c8/c4"
+    },
+    {
+      "id": "2460749871",
+      "difficulty": 1027,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb6dPa6dPb7dPh6sKb2sPa2sPb4sPc3/h5/c5"
+    },
+    {
+      "id": "16886370",
+      "difficulty": 654,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPb6dPd5dPd7dPf6dPg7dPh7sKd1sPa2sPb2sPe4sPf4sPg2sPh2/d4/b6"
+    },
+    {
+      "id": "1280745961",
+      "difficulty": 709,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPb7dPc7dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPf3sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "479123750",
+      "difficulty": 904,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPc7dPd5dPe6dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPd4sPe3sPf2sPg4sPh3/a6/a8"
+    },
+    {
+      "id": "3806012029",
+      "difficulty": 764,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb7dPc7dPh7sKb1sPa3sPb2sPf3sPh2/d1/d8"
+    },
+    {
+      "id": "3619181477",
+      "difficulty": 1161,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa6dPa7dPb5dPc5dPg7dPh7sKa3sPg2sPg3/d7/c8"
+    },
+    {
+      "id": "939964400",
+      "difficulty": 507,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKc8dPf6dPg7sKc6sPc7sPd6sPf5sPh5/d6/d7"
+    },
+    {
+      "id": "1857669213",
+      "difficulty": 643,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKb1sPa3sPb2sPc2sPe2sPf2sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "3316516487",
+      "difficulty": 647,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc5dPd4dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "4135190094",
+      "difficulty": 927,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKb7dPa7dPb6dPc7dPh4sKa2sPd4/a3/a7"
+    },
+    {
+      "id": "2071344520",
+      "difficulty": 885,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa6dPb7dPg5dPh6sKg1sPb6sPf2sPg3sPh2/d1/d8"
+    },
+    {
+      "id": "2332890898",
+      "difficulty": 1266,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPd6dPh2sKb6sPc4/h7/h8"
+    },
+    {
+      "id": "2077811135",
+      "difficulty": 949,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPc6dPh7sKh1sPa3sPd3sPg2sPh2/e6/c8"
+    },
+    {
+      "id": "60419778",
+      "difficulty": 694,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd7dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPe2sPf3sPg2sPh2/c3/c7"
+    },
+    {
+      "id": "2189671633",
+      "difficulty": 929,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe3sPf3sPh2/c3/c7"
+    },
+    {
+      "id": "3415378408",
+      "difficulty": 988,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPc6dPd7dPe6sKa1sPa2sPb2sPd4sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "3018968517",
+      "difficulty": 932,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa4dPf6dPh7sKa1sPa3sPf5sPg3sPh2/b2/f6"
+    },
+    {
+      "id": "2701044407",
+      "difficulty": 643,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb6dPc7dPd6dPe4dPg7sKc2sPd5sPh2/a3/a8"
+    },
+    {
+      "id": "1636447960",
+      "difficulty": 1529,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc5dPa6dPb7dPg4sKb2sPa3sPb3sPc4/c7/b6"
+    },
+    {
+      "id": "3850600512",
+      "difficulty": 712,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc4dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPd4sPe2sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "1072420584",
+      "difficulty": 650,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPb7dPc7dPd5dPf6dPf7dPh7sKd1sPa2sPb2sPc2sPf2sPf3sPh3/e1/e8"
+    },
+    {
+      "id": "3326203508",
+      "difficulty": 591,
+      "revision": 1,
+      "idea": "checkmate:R:Q:-:dKa8dPa7dPb7dPd6dPe5dPf6dPg7dPh7sKb1sPa3sPb2sPd3sPd5sPf2sPg2sPh2/c1/c8"
+    },
+    {
+      "id": "3177570716",
+      "difficulty": 1011,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPb6dPd6dPf4dPg7dPh7sKf1sPd3sPd5sPe4sPf3sPh2/d1/a1"
+    },
+    {
+      "id": "1100181662",
+      "difficulty": 1153,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc6dPb6dPd5dPe4sKb1sPa4sPb2sPc3/e7/c7"
+    },
+    {
+      "id": "4289257406",
+      "difficulty": 1582,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPa6dPb6dPc7sKa2sPa3sPb2sPc2/h8/a8"
+    },
+    {
+      "id": "4127630586",
+      "difficulty": 738,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd6dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPe3sPf2sPg2sPh2/a5/c7"
+    },
+    {
+      "id": "3320489262",
+      "difficulty": 663,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPc4dPc7dPd4dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPf3sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "1966308502",
+      "difficulty": 820,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa5dPd7dPg5dPh6sKa1sPa3sPb2sPg3sPh2/f1/f8"
+    },
+    {
+      "id": "1686101279",
+      "difficulty": 744,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe5dPf6dPg7dPh7sKd1sPa4sPb2sPc2sPd3sPf2sPg2sPh2/c4/c7"
+    },
+    {
+      "id": "4066176979",
+      "difficulty": 963,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa4dPd5dPh7sKh1sPa3/c5/b4"
+    },
+    {
+      "id": "1832643631",
+      "difficulty": 965,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKc5dPa7dPb5dPd4dPf4sKc3sPa3sPb2sPf3/d8/d4"
+    },
+    {
+      "id": "4160455122",
+      "difficulty": 474,
+      "revision": 1,
+      "idea": "checkmate:Q:Q:-:dKd8dPa6dPb6dPc7dPd5dPf6dPg7dPh7sKf1sPa3sPb2sPc2sPd4sPf2sPg2sPh2/e2/e8"
+    },
+    {
+      "id": "3273715955",
+      "difficulty": 530,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc7dPd5dPe6dPf7dPg7dPh6sKd1sPa4sPb2sPc2sPf2sPf3sPg2sPh3/e3/a7"
+    },
+    {
+      "id": "1152430213",
+      "difficulty": 687,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKd8dPa7dPb7dPc7dPg7dPh7sKf2sPa2sPb2sPg2sPh2/e6/e7"
+    },
+    {
+      "id": "3428149409",
+      "difficulty": 651,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc7dPd6dPe5dPg7dPh7sKf1sPa4sPc4sPd3sPf2sPg2sPh3/e3/a7"
+    },
+    {
+      "id": "2969499336",
+      "difficulty": 649,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc5sKc3sPa3sPg6/h8/e8"
+    },
+    {
+      "id": "4283159970",
+      "difficulty": 701,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa5dPb4dPf3dPf4dPh7sKb5sPb3/f7/f8"
+    },
+    {
+      "id": "2872377755",
+      "difficulty": 1175,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKd8dPa7dPb7dPc7dPd7dPe6dPg5dPh6sKb1sPa2sPb2sPc2sPf2sPg2sPh2/c5/e6"
+    },
+    {
+      "id": "1754618174",
+      "difficulty": 1179,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd6dPg7dPh7sKe1sPa2sPb2sPd2sPf2sPf3sPh2/e5/e8"
+    },
+    {
+      "id": "1568219494",
+      "difficulty": 654,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd5dPe6dPg5dPh6sKb1sPa2sPb2sPc2sPe5sPf3sPg4sPh2/a5/a7"
+    },
+    {
+      "id": "3039552185",
+      "difficulty": 988,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPb7dPd4dPg6sKb1sPa5sPc2sPc4sPe4sPg2sPh2/b3/b6"
+    },
+    {
+      "id": "1969679274",
+      "difficulty": 981,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKc6dPa5dPb6dPc5dPd6sKf5sPa4sPc4/f8/c8"
+    },
+    {
+      "id": "4288816898",
+      "difficulty": 1355,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPg6dPh7sKb6sPe4sPf3sPg2sPh2/d1/d8"
+    },
+    {
+      "id": "1916471742",
+      "difficulty": 979,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPc6dPc7dPd7dPe6dPf5dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "2988318592",
+      "difficulty": 964,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc3dPc5dPe4dPg7dPh7sKd1sPa2sPb2sPc2sPd2sPe2sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "3336879069",
+      "difficulty": 1130,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPc5dPe5dPf6dPg7dPh7sKd2sPa2sPc4sPd3sPe4sPf4sPg2sPh3/d5/c7"
+    },
+    {
+      "id": "295111690",
+      "difficulty": 815,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKb8dPa7dPb7dPe4dPf5dPg4dPh5sKb2sPa2sPb3sPf2sPg3sPh4/c2/c8"
+    },
+    {
+      "id": "132740575",
+      "difficulty": 708,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPh4sKa1sPa3sPb2/b4/b7"
+    },
+    {
+      "id": "2978698725",
+      "difficulty": 967,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPb2dPg7dPh6sKe3sPd6sPf4sPg3sPh3/b7/b8"
+    },
+    {
+      "id": "3214390616",
+      "difficulty": 753,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPd6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPf3sPg2sPh2/d4/c6"
+    },
+    {
+      "id": "2919438314",
+      "difficulty": 685,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd5dPf6dPf7dPh7sKb1sPa2sPb2sPc2sPf2sPf3sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "2843021862",
+      "difficulty": 984,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb6dPb4dPb7dPe5dPf7dPg6dPh7sKb1sPa2sPc2sPd5sPe4sPf2sPh3/a3/a7"
+    },
+    {
+      "id": "3475579136",
+      "difficulty": 919,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKc4dPa6dPb4dPe4dPh5sKc2sPb2sPe3sPf2sPg3sPh4/b2/b3"
+    },
+    {
+      "id": "1324359126",
+      "difficulty": 1732,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPd6dPg3dPh6sKg1sPa5sPg2/b5/f5"
+    },
+    {
+      "id": "2068115319",
+      "difficulty": 1514,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb5dPc5dPd6dPe5dPf4dPh3sKf2sPd5/a8/b8"
+    },
+    {
+      "id": "1123373385",
+      "difficulty": 1130,
+      "revision": 1,
+      "idea": "checkmate:R:B:-:dKd8dPa7dPb7dPc7dPd7dPe7dPg7sKd1sPa2sPb2sPc2sPd2/f1/f8"
+    },
+    {
+      "id": "2872352842",
+      "difficulty": 492,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd4dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPf2sPf3sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "1214231426",
+      "difficulty": 483,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa5dPb7dPc7dPd6dPe3dPf7dPg6dPh6sKd1sPa4sPb2sPc2sPd3sPe4sPf2sPg2sPh2/b3/b7"
+    },
+    {
+      "id": "1393602574",
+      "difficulty": 1085,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc7dPb7dPe5dPf6dPg5dPh5sKg1sPb2sPf3sPg2sPh2/f2/b6"
+    },
+    {
+      "id": "310705193",
+      "difficulty": 787,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa5dPa6dPe3dPg7dPh6sKf3sPh5/c1/c5"
+    },
+    {
+      "id": "3612930275",
+      "difficulty": 855,
+      "revision": 1,
+      "idea": "checkmate:Q:Q:-:dKa8dPc6dPg5dPh5sKg1sPe3sPg4sPh3/b6/a6"
+    },
+    {
+      "id": "567301139",
+      "difficulty": 619,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb5dPc6dPd7dPe5dPf5dPg7dPh7sKd1sPa2sPb3sPc5sPd6sPe3sPf2sPg2sPh2/e1/a5"
+    },
+    {
+      "id": "3451754133",
+      "difficulty": 876,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa4sPb2sPc2sPf2sPf3sPg2sPh2/e3/a7"
+    },
+    {
+      "id": "1975387729",
+      "difficulty": 589,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPd6sKb1sPa2sPb4sPc2sPd5/f1/f8"
+    },
+    {
+      "id": "2651442436",
+      "difficulty": 479,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc6dPd5dPe5dPf6dPh4sKh1sPa3sPc5sPd3sPd4sPe3sPf2/b2/b7"
+    },
+    {
+      "id": "3946107166",
+      "difficulty": 799,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb6dPg6sKa2sPa3sPb2sPe6/h7/d7"
+    },
+    {
+      "id": "3889900653",
+      "difficulty": 952,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPe2sKb5sPc6/c4/b6"
+    },
+    {
+      "id": "1852502525",
+      "difficulty": 449,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPb7dPc7dPd6dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd5sPf2sPg2sPh2/e1/e8"
+    },
+    {
+      "id": "3475421898",
+      "difficulty": 824,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb7dPc7dPd4dPg7dPh7sKe1sPa2sPb2sPe3sPf2sPg2sPh2/b3/e6"
+    },
+    {
+      "id": "521099170",
+      "difficulty": 1081,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb5dPc7dPd6dPe5dPg6dPh7sKa1sPa2sPb3sPc2sPd5sPg4sPh3/a4/a6"
+    },
+    {
+      "id": "292815547",
+      "difficulty": 1061,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPe5dPf6dPg7dPh7sKa2sPa3sPb2sPd5sPe3sPg2sPh3/b6/b7"
+    },
+    {
+      "id": "2453395100",
+      "difficulty": 1750,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPc5dPf5dPg6dPh7sKc3sPa2sPg3/a2/a4"
+    },
+    {
+      "id": "699644396",
+      "difficulty": 861,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb6dPa6dPc6sKb4sPb3sPc4/c4/c5"
+    },
+    {
+      "id": "1292486368",
+      "difficulty": 942,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPf6dPf7dPg7dPh6sKc1sPa2sPb2sPe2sPf3sPg4sPh2/g3/c7"
+    },
+    {
+      "id": "3918299398",
+      "difficulty": 911,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPd5dPe6dPf5dPg7dPh7sKd1sPa2sPb3sPc2sPd2sPe2sPf4sPg2sPh2/e5/c6"
+    },
+    {
+      "id": "1593877546",
+      "difficulty": 866,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKc8dPc7dPe4dPf7dPg6dPh7sKh2sPa2sPb2sPc2sPf2sPg2/a7/c7"
+    },
+    {
+      "id": "3849352529",
+      "difficulty": 1074,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPe5dPf6dPh7sKe2sPa4sPf2sPh2/b7/b8"
+    },
+    {
+      "id": "2797550337",
+      "difficulty": 926,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPc5dPd6dPe4dPh7sKa3sPa6sPd3sPf2/b5/b7"
+    },
+    {
+      "id": "1599168431",
+      "difficulty": 1043,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPd5dPg4sKb6sPb3sPd4/f1/f8"
+    },
+    {
+      "id": "1951888341",
+      "difficulty": 1095,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd7dPf7dPg7dPh7sKd1sPa2sPb2sPe4sPf2sPg2sPh2/f4/c7"
+    },
+    {
+      "id": "3868088401",
+      "difficulty": 794,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa6dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa4sPb2sPc2sPf2sPf3sPg3sPh2/e3/a7"
+    },
+    {
+      "id": "2487582348",
+      "difficulty": 572,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb5dPe6dPf7dPg7dPh7sKb1sPa5sPe4sPe5sPg2sPh2/c1/c8"
+    },
+    {
+      "id": "3168078317",
+      "difficulty": 853,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc6dPd5dPg7dPh7sKc2sPa2sPb2sPe4sPf2sPg2sPh2/d4/a7"
+    },
+    {
+      "id": "3150360983",
+      "difficulty": 1046,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPc7dPf5dPf6dPh5sKb2sPa3sPc6sPd5sPh3/e6/d7"
+    },
+    {
+      "id": "3619812763",
+      "difficulty": 1139,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa3dPb6sKd6sPg2sPh2/a7/a8"
+    },
+    {
+      "id": "4042485948",
+      "difficulty": 1307,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb6dPc7dPd7dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPe2sPf2sPg2sPh2/a4/a7"
+    },
+    {
+      "id": "3233774552",
+      "difficulty": 1429,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb7dPc7dPd7dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPe2sPf2sPg2sPh4/d4/e6"
+    },
+    {
+      "id": "2189339016",
+      "difficulty": 726,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPe3dPg6dPh7sKa1sPa3sPb2sPc4sPg4sPh2/b3/b7"
+    },
+    {
+      "id": "2536725334",
+      "difficulty": 1283,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc6dPa7dPb6dPc7dPg4sKb1sPa2sPd3sPe4sPh2sPh3/f7/d5"
+    },
+    {
+      "id": "3089317804",
+      "difficulty": 956,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd6sKb1sPa3sPb2sPd5sPg4/g5/d8"
+    },
+    {
+      "id": "56408462",
+      "difficulty": 873,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPb5dPf5dPg6dPh5sKd6sPg2sPh3/h7/d7"
+    },
+    {
+      "id": "1696949132",
+      "difficulty": 1002,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPc6dPe6dPf5dPg7dPh7sKf1sPa2sPb2sPf2sPg2sPh2/a4/b6/b6/a4"
+    },
+    {
+      "id": "2451566315",
+      "difficulty": 1473,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh5sKb1sPa2sPb3sPc2sPf5sPg3sPh4/d7/c8/c8/d8"
+    },
+    {
+      "id": "1214041973",
+      "difficulty": 1449,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPa7dPc5dPd3dPe6dPh6sKf3sPg3sPh2/e8/b5/a8/b8"
+    },
+    {
+      "id": "2248250347",
+      "difficulty": 531,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKa8dPa7dPb6dPc7dPh5sKa3sPa6sPb3sPh3/g5/g8/d8/d8"
+    },
+    {
+      "id": "3854527236",
+      "difficulty": 816,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPf5dPg7dPh6sKd1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/c3/c7/e8/c8"
+    },
+    {
+      "id": "2217527608",
+      "difficulty": 1591,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb5dPc5dPd7dPe5dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/e1/a5/c8/c7"
+    },
+    {
+      "id": "1587338539",
+      "difficulty": 968,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPc7dPd4dPg6dPh7sKc2sPa2sPb3sPc6sPg2sPh4/f1/f8/e8/e8"
+    },
+    {
+      "id": "3091513869",
+      "difficulty": 937,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPc7dPe5dPf6dPg5sKg1sPd3sPe4sPg3sPh2/f2/a7/c8/a8"
+    },
+    {
+      "id": "3250819169",
+      "difficulty": 1575,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKc6dPa7dPd7dPe6sKd3sPb4sPc3sPd4/b4/b5/d5/c4"
+    },
+    {
+      "id": "233273113",
+      "difficulty": 1168,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPg7dPh7sKb3sPb5sPc4sPg3sPh2/c6/a8/b8/b8"
+    },
+    {
+      "id": "4109134517",
+      "difficulty": 1404,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPe6dPf7dPg7dPh7sKd1sPa3sPb2sPc2sPd4sPe2sPf2sPg2sPh3/f4/c7/d7/e5"
+    },
+    {
+      "id": "984156091",
+      "difficulty": 1550,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPb6dPd5dPe6dPf7dPg7dPh7sKd1sPa2sPb3sPc2sPe3sPf2sPg2sPh2/a5/b6/d7/b5"
+    },
+    {
+      "id": "3264450538",
+      "difficulty": 561,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc5dPc7dPe5dPg5sKa3sPa4sPb5sPe4sPf3/b3/g8/d8/d8"
+    },
+    {
+      "id": "3080825690",
+      "difficulty": 655,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb6dPe4dPf6dPg7dPh7sKb1sPa3sPb2sPc2sPg3/d1/d8/c8/c8"
+    },
+    {
+      "id": "1151482586",
+      "difficulty": 1165,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb6dPc7dPg5sKb1sPa3sPb2sPf2/h2/c7/a8/c8"
+    },
+    {
+      "id": "1946968286",
+      "difficulty": 906,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa7dPc7dPg3sKb4sPb3sPb5/a5/c6/b7/b8"
+    },
+    {
+      "id": "4176495577",
+      "difficulty": 1222,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPe7dPf7dPg7dPh6sKd1sPa2sPb2sPc2sPd4sPd5sPf2sPg2sPh2/e1/e5/c8/c7"
+    },
+    {
+      "id": "2669611750",
+      "difficulty": 1752,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPd7dPe5dPf6dPg7dPh7sKb1sPa3sPb2sPc2sPf2sPg2sPh2/c5/b6/b6/b6"
+    },
+    {
+      "id": "2009391531",
+      "difficulty": 1151,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa6dPe6dPf7dPg7dPh7sKb1sPa2sPb2sPd4sPe4sPf2sPg2sPh2/a5/b6/a8/a6"
+    },
+    {
+      "id": "911948152",
+      "difficulty": 1761,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc5dPe3dPe5dPg7dPh6sKb1sPa2sPc2sPh5/a5/c7/a8/b7"
+    },
+    {
+      "id": "3884378746",
+      "difficulty": 1610,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa4dPc5dPd4dPg6dPh7sKc4sPe5sPg4sPh3/c1/a1/a2/a2"
+    },
+    {
+      "id": "2210105960",
+      "difficulty": 790,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa6dPb6dPd5sKc1sPa4sPb4sPc3sPd4/b4/b5/a5/a7"
+    },
+    {
+      "id": "2938373886",
+      "difficulty": 1290,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc6dPe6dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPd4sPh2/f4/c7/d7/e5"
+    },
+    {
+      "id": "2966307271",
+      "difficulty": 908,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa6dPb7dPc7dPe4dPf5dPg7dPh7sKd1sPa2sPb3sPc2sPd2sPf4sPg2sPh2/d4/c6/c6/a7"
+    },
+    {
+      "id": "973318533",
+      "difficulty": 1079,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc7dPb6dPc6dPf6dPf7dPh7sKb1sPa2sPb2sPf2sPg3sPh2/a3/d6/d8/d7"
+    },
+    {
+      "id": "1748795806",
+      "difficulty": 954,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKc6dPa5dPc5dPf6dPh4sKg2sPc4sPh2/f1/f6/e6/e6"
+    },
+    {
+      "id": "3486387937",
+      "difficulty": 1026,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPc5dPd3dPd6dPf7dPh6sKc6sPb6sPc4sPd5sPf4/e7/e8/d8/d8"
+    },
+    {
+      "id": "3221356780",
+      "difficulty": 1246,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd2dPa6dPd3dPg6sKb1sPf2sPg2sPh2/b7/b2/e1/c1"
+    },
+    {
+      "id": "4272708147",
+      "difficulty": 1126,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPc5dPd7dPe5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/e1/a5/c8/c7"
+    },
+    {
+      "id": "3734393572",
+      "difficulty": 1150,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb5dPd4dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/e1/a5/c8/c7"
+    },
+    {
+      "id": "1196096874",
+      "difficulty": 1169,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa8dPa7dPb7dPc7dPe2dPf5dPh7sKb1sPa2sPb2sPc3sPh2/a4/a7/a7/a5"
+    },
+    {
+      "id": "2586920460",
+      "difficulty": 815,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPd4dPg7sKb2sPa2sPb3sPd3sPf4sPg3/h7/h8/e8/e8"
+    },
+    {
+      "id": "2670749469",
+      "difficulty": 588,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPc4dPf4sKb6sPa2sPa7sPf3/h7/h8/d8/d8"
+    },
+    {
+      "id": "1382154289",
+      "difficulty": 1300,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPb4dPb6dPc5dPf4dPg5sKb3sPa3sPf3/a3/a4/c6/c7"
+    },
+    {
+      "id": "2550252552",
+      "difficulty": 1479,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb7dPc6dPd5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/a5/c7/e6/d4"
+    },
+    {
+      "id": "2044458925",
+      "difficulty": 1788,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd2sPf3sPh2/e5/c6/c8/a6"
+    },
+    {
+      "id": "3224459456",
+      "difficulty": 1159,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa7dPa5dPb6dPc7dPd6dPf6dPg7dPh7sKb2sPa2sPb5sPc2sPe4sPg2sPh2/a4/a5/a5/a5"
+    },
+    {
+      "id": "808127493",
+      "difficulty": 595,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKb1sPa2sPb3sPc4sPf2sPf3sPg3sPh3/e3/e8/d8/d8"
+    },
+    {
+      "id": "4093063378",
+      "difficulty": 613,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc6dPh5sKa1sPa3sPb2sPh2/f5/f8/d8/d8"
+    },
+    {
+      "id": "3967494007",
+      "difficulty": 948,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc4dPb3dPb5dPd4dPd5sKd2sPa3sPc2/d8/c8/c6/c6"
+    },
+    {
+      "id": "2916783668",
+      "difficulty": 1350,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc4dPe6dPf7dPg7dPh7sKd1sPa3sPb2sPc2sPd4sPe3sPf2sPg2sPh2/f4/c7/d7/e5"
+    },
+    {
+      "id": "3563352762",
+      "difficulty": 718,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKg1sPa2sPb2sPd2sPe2sPf2sPg3sPh2/a4/a7/c8/a8"
+    },
+    {
+      "id": "1793645381",
+      "difficulty": 488,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPe5dPf6dPg7dPh7sKb1sPa3sPb2sPe4sPg3sPh2/d6/d8/c8/c8"
+    },
+    {
+      "id": "4154509260",
+      "difficulty": 899,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPb7dPd5dPf5dPg6dPh7sKb1sPa2sPb3sPh2/d4/h8/c8/c8"
+    },
+    {
+      "id": "2323293237",
+      "difficulty": 1230,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPb5dPf6dPg5sKc6sPg4sPh3/h7/h8/e8/e8"
+    },
+    {
+      "id": "3293776247",
+      "difficulty": 1913,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa4dPa2dPb5dPf7sKa1sPd4/d5/a2/b4/c3"
+    },
+    {
+      "id": "3593371923",
+      "difficulty": 1134,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb6dPc6dPe4dPe7dPg7dPh7sKb1sPa2sPb2sPd4sPf3sPg2sPh2/f4/c7/c8/a6"
+    },
+    {
+      "id": "1858581062",
+      "difficulty": 905,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKe1sPa3sPb2sPd3sPe4sPf2sPg2sPh2/a4/a7/c8/a8"
+    },
+    {
+      "id": "359697189",
+      "difficulty": 2036,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPe6dPf5dPg7dPh7sKb1sPa2sPb2sPd5sPe3sPg2sPh2/d4/c6/c8/a6"
+    },
+    {
+      "id": "1650461600",
+      "difficulty": 2008,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPg7dPh6sKb1sPa2sPb4sPc2sPg2sPh2/e5/e8/b7/b8"
+    },
+    {
+      "id": "2529669760",
+      "difficulty": 888,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPf5dPg5dPh6sKa2sPb2sPc4sPh2/a4/a7/c6/c7"
+    },
+    {
+      "id": "2189783097",
+      "difficulty": 505,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPd4sKe1sPf5sPh5/e2/e8/d8/d8"
+    },
+    {
+      "id": "4203114504",
+      "difficulty": 1193,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPb5dPc4dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPd4sPf2sPg2sPh2/a5/c7/e8/c8"
+    },
+    {
+      "id": "1467880838",
+      "difficulty": 1175,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb7dPc7dPd6dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPf4sPg2sPh2/g5/f7/d7/f5"
+    },
+    {
+      "id": "1752803532",
+      "difficulty": 1252,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe4dPe6dPh6sKb1sPa3sPb2sPc2sPh3/c5/c7/a8/d8"
+    },
+    {
+      "id": "3612647438",
+      "difficulty": 1115,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPc4dPe6dPg6sKb1sPb2sPc2sPd4/f7/a7/a7/a7"
+    },
+    {
+      "id": "583670412",
+      "difficulty": 750,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa6dPb7dPc7sKc3sPa3sPb3sPc4sPe6/g2/g8/f8/f8"
+    },
+    {
+      "id": "3952782199",
+      "difficulty": 1651,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb6dPe4dPf6sKb3sPa3sPb4/a5/a6/b5/a4"
+    },
+    {
+      "id": "558740654",
+      "difficulty": 1391,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPd7dPe7dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd6sPe2sPf2sPg2sPh2/c3/c7/c7/c7"
+    },
+    {
+      "id": "3492651774",
+      "difficulty": 1319,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa7dPb7dPc3dPc7dPg7dPh7sKd1sPa2sPb2sPd3sPe2sPg2sPh2/e5/c6/c6/a7"
+    },
+    {
+      "id": "2124210817",
+      "difficulty": 1731,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKa8dPa7dPc6dPf7dPg6dPh7sKg3sPa2sPd4sPf5sPg2sPh2/d5/c6/c6/b8"
+    },
+    {
+      "id": "3176345621",
+      "difficulty": 633,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPb7dPe5dPh5sKc1sPa3sPb2sPc2sPh2/e4/a4/a5/a5"
+    },
+    {
+      "id": "3045962051",
+      "difficulty": 653,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPg4sKb1sPa2sPb3sPc2sPe3/h5/h8/f8/f8"
+    },
+    {
+      "id": "2210159894",
+      "difficulty": 715,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7sKb1sPa3sPb2sPc2sPh3/g4/g8/e8/e8"
+    },
+    {
+      "id": "1824296059",
+      "difficulty": 1021,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc8dPa7dPc6dPc7dPe6dPf7dPg7dPh7sKe1sPa2sPb2sPc2sPf2sPg2sPh2/e2/a6/b8/d8"
+    },
+    {
+      "id": "3062410144",
+      "difficulty": 955,
+      "revision": 1,
+      "idea": "checkmate:Q:N:-:dKd8dPa6dPb5dPc5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/e1/a5/d7/c7"
+    },
+    {
+      "id": "3099385062",
+      "difficulty": 1714,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa7dPa6dPc7dPe5dPf6dPg5dPh5sKb3sPa2sPb2sPd3sPe4sPh2/c6/a6/a6/a5"
+    },
+    {
+      "id": "487572436",
+      "difficulty": 1051,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc7sKc3sPa3sPf5sPg2sPh2/f7/e8/d8/d8"
+    },
+    {
+      "id": "1107874076",
+      "difficulty": 462,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7sKd2sPc4sPh2/h7/h8/d8/d8"
+    },
+    {
+      "id": "2854969034",
+      "difficulty": 760,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb6dPb7dPg6dPh4sKb2sPc2sPc3/d3/d8/a7/a4"
+    },
+    {
+      "id": "842860396",
+      "difficulty": 1111,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb5dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "3153238008",
+      "difficulty": 1249,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPe6dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPf3sPg2sPh3/f4/c7/d7/b5"
+    },
+    {
+      "id": "117127311",
+      "difficulty": 1155,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPb6dPc7dPd6dPe6dPf7sKg1sPa3sPc4sPd5/h1/h8/e7/e8"
+    },
+    {
+      "id": "1417780621",
+      "difficulty": 1398,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPg7dPh7sKb1sPa2sPb2sPc2sPg2sPh2/d6/b8/b8/c7"
+    },
+    {
+      "id": "2691557964",
+      "difficulty": 449,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPg5sKa1sPa3sPb2sPf3sPg2/e1/e8/d8/d8"
+    },
+    {
+      "id": "466567380",
+      "difficulty": 1198,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb3dPa7dPb6dPe5sKb1sPa3sPb2sPc4/c6/b5/b4/b4"
+    },
+    {
+      "id": "1936150800",
+      "difficulty": 1406,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKd8dPa7dPb6dPc6dPd5dPe6dPf7dPg7dPh6sKd1sPa2sPb2sPc2sPd4sPe4sPf2sPg2sPh2/e5/c6/c8/a6"
+    },
+    {
+      "id": "3294572616",
+      "difficulty": 1044,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc5dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe2sPg2sPh2/d6/c7/e7/d6"
+    },
+    {
+      "id": "2792877321",
+      "difficulty": 1152,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPc6dPe6dPf5dPg4dPh5sKg1sPb6sPd4sPe5sPg2sPh2/a4/a7/c8/c7"
+    },
+    {
+      "id": "1356405248",
+      "difficulty": 1115,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKa8dPa7dPc5dPc6dPd5dPf7dPg5dPh4sKg1sPa6sPb2sPe3sPf2sPg2sPh2/b5/c6/c6/b7"
+    },
+    {
+      "id": "3808975988",
+      "difficulty": 1186,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPd6dPf5dPh5sKb6sPf4sPh4/d8/c7/c8/d8"
+    },
+    {
+      "id": "3828479336",
+      "difficulty": 605,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPb7dPc7sKb2sPa2sPb3sPc2sPd4/g5/d8/c8/c8"
+    },
+    {
+      "id": "1488294198",
+      "difficulty": 1103,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb5dPc5dPd6dPe5dPf6dPg7dPh7sKb1sPa2sPb2sPc2sPe4sPf2sPg2sPh2/e1/a5/c8/c7"
+    },
+    {
+      "id": "1617348709",
+      "difficulty": 1096,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "4166457845",
+      "difficulty": 399,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb7dPc7dPd6dPg6dPh6sKb1sPa2sPb3sPc2sPg3sPh2/e2/e8/e8/e8"
+    },
+    {
+      "id": "2366972552",
+      "difficulty": 735,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKg1sPa2sPc3sPf2sPg2sPh2/e1/e8/d8/d8"
+    },
+    {
+      "id": "3419218761",
+      "difficulty": 1452,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPa6dPb7dPc5dPe5dPg2dPg5sKb2sPa2sPb3/a2/a4/b4/d2"
+    },
+    {
+      "id": "275926611",
+      "difficulty": 1157,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPa7dPb5dPc5dPg7dPh6sKb3sPa2/d2/d6/a5/a7"
+    },
+    {
+      "id": "3270682231",
+      "difficulty": 808,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd7dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "1595326860",
+      "difficulty": 1608,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/e5/c6/c8/a6"
+    },
+    {
+      "id": "3203286652",
+      "difficulty": 972,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb6dPc7dPf4dPh4sKh3sPd5sPf5sPg4/a7/a8/b7/a7"
+    },
+    {
+      "id": "2369545537",
+      "difficulty": 904,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPf6dPg7dPh7sKb1sPa3sPc2sPe4sPf2sPf3sPh2/c5/c8/c8/c8"
+    },
+    {
+      "id": "3253209159",
+      "difficulty": 957,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa6dPb7dPc6dPh6sKb3sPa2sPc3sPg2/h3/c8/a7/b7"
+    },
+    {
+      "id": "740003890",
+      "difficulty": 1991,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPd6dPh2sKd3sPa6sPb3/d5/b6/b8/b7"
+    },
+    {
+      "id": "2847322837",
+      "difficulty": 962,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe4sPf3sPg2sPh2/f4/c7/d7/d6"
+    },
+    {
+      "id": "709909534",
+      "difficulty": 2034,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKd8dPa7dPc6dPc7dPd5dPf3dPg7dPh7sKd1sPa2sPb2sPc3sPd2sPf5sPg2sPh2/d4/c6/d7/e6"
+    },
+    {
+      "id": "4115117583",
+      "difficulty": 746,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKc8dPa7dPb7dPc7dPf6dPg6dPh7sKf1sPa4sPf2sPg2sPh3/f5/e7/b8/d8"
+    },
+    {
+      "id": "3282963874",
+      "difficulty": 1157,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf4dPh5sKb1sPa2sPb3sPc2sPd3sPh2/c3/c7/a8/b7"
+    },
+    {
+      "id": "3998353500",
+      "difficulty": 1483,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPc2sKb3sPb6/g7/a7/b5/a4"
+    },
+    {
+      "id": "1641457574",
+      "difficulty": 503,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7sKb2sPa3sPb3/g7/g8/d8/d8"
+    },
+    {
+      "id": "2582299731",
+      "difficulty": 1079,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/c7/a6/a8/c8"
+    },
+    {
+      "id": "838941061",
+      "difficulty": 1411,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd7dPa6dPb7dPc5dPd5dPg7dPh7sKe1sPa2sPb3sPc2sPd2sPe3sPf2sPg3sPh2/f1/h3/g4/g4"
+    },
+    {
+      "id": "3590717933",
+      "difficulty": 1629,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPf7dPg7dPh6sKb1sPa3sPc2sPf2sPf3sPh4/a5/a6/b8/b7"
+    },
+    {
+      "id": "182499560",
+      "difficulty": 884,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb7dPc7dPg7dPh7sKb1sPb2sPd3sPe4sPg2sPh2/f1/f8/e8/e8"
+    },
+    {
+      "id": "2512994160",
+      "difficulty": 466,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb7dPg3sKb3sPb6sPc5/h1/h8/g8/g8"
+    },
+    {
+      "id": "1499268045",
+      "difficulty": 692,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPh3sKc1sPb5sPc2/d3/d8/d8/d8"
+    },
+    {
+      "id": "183919256",
+      "difficulty": 629,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPd6dPe5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "422056923",
+      "difficulty": 742,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd4dPd6dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd5sPe4sPf2sPg3sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "1257080112",
+      "difficulty": 966,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb7dPa5dPb6dPc6dPe5dPg6dPh7sKb1sPa4sPb2sPf3sPh2/d1/d7/a6/a8"
+    },
+    {
+      "id": "3230993923",
+      "difficulty": 1400,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa7dPb7dPc5dPd4dPg4dPg7sKg2sPa3sPb2sPc4sPd3sPe4/f1/f8/d8/b8"
+    },
+    {
+      "id": "4194519667",
+      "difficulty": 652,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPb7sKg2sPf6sPh2/h5/h8/f8/f8"
+    },
+    {
+      "id": "452793217",
+      "difficulty": 930,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa8dPa6dPb7dPd5dPe4sKa2sPa3sPb2sPd4/c6/a6/a6/a6"
+    },
+    {
+      "id": "490038056",
+      "difficulty": 1099,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd7dPe6dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd6sPe2sPf2sPg2sPh2/c3/c7/c7/c7"
+    },
+    {
+      "id": "849936627",
+      "difficulty": 921,
+      "revision": 1,
+      "idea": "checkmate:B:B:-:dKd8dPa7dPb7dPc6dPd7dPe5dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPg2sPh2/e3/b6/b6/b6"
+    },
+    {
+      "id": "4186573842",
+      "difficulty": 923,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKd7dPa7dPb6dPc7dPd6dPf6dPg5dPh4sKf1sPa2sPb2sPd3sPd4sPf3sPg2sPh2/e4/f6/d8/e8"
+    },
+    {
+      "id": "120721297",
+      "difficulty": 1247,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPe6dPf7dPg7dPh6sKa2sPa3sPb2sPb3sPe5sPg4sPh4/e2/a6/b8/b7"
+    },
+    {
+      "id": "2561035351",
+      "difficulty": 879,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPb7dPc7dPf4dPf6dPh7sKf1sPa2sPb3sPc4/g7/g8/e8/e8"
+    },
+    {
+      "id": "1897501302",
+      "difficulty": 707,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb7dPg2sKc1sPa4/g7/g8/f8/f8"
+    },
+    {
+      "id": "1108255699",
+      "difficulty": 1061,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd7dPf7dPg7dPh6sKd1sPa2sPb2sPc2sPe2sPf3sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "1726815756",
+      "difficulty": 742,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa4dPa6dPc4dPc7dPe7dPf6dPg7dPh7sKd1sPa2sPb2sPc6sPe3sPf2sPg2sPh2/e1/b4/a8/b7"
+    },
+    {
+      "id": "2032786890",
+      "difficulty": 1617,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPb6dPe5dPg6dPh7sKd1sPb2sPb5sPc2sPf3sPg2sPh2/e1/a5/b8/b6"
+    },
+    {
+      "id": "891465256",
+      "difficulty": 1039,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPc7dPh7sKe3sPd3sPg4sPh3/c3/h8/g8/g8"
+    },
+    {
+      "id": "6205304",
+      "difficulty": 1607,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKb8dPc6dPd5dPf5dPh2sKa5sPb7sPf4/a5/b6/f4/d7"
+    },
+    {
+      "id": "463201967",
+      "difficulty": 1668,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPd4dPh7sKh1sPg4sPh5/f6/a6/a7/b7"
+    },
+    {
+      "id": "3682825833",
+      "difficulty": 968,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPe5dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPg2sPh2/d6/c7/e8/d6"
+    },
+    {
+      "id": "3985918479",
+      "difficulty": 683,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKd8dPa6dPb7dPc5dPd7dPe5dPf4dPg5dPh7sKd1sPa2sPb2sPc4sPd6sPe4sPf3sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "161589130",
+      "difficulty": 1939,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPc7dPg7dPh7sKf1sPa2sPc2sPc6sPd3sPf2sPg2/b5/b8/b8/e8"
+    },
+    {
+      "id": "1562007060",
+      "difficulty": 1861,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa6dPb7dPc5dPg7dPh6sKb1sPa2sPb3sPd4sPg4sPh3/f4/f8/f8/f8"
+    },
+    {
+      "id": "1546652089",
+      "difficulty": 494,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc5dPb4dPb6dPd4dPd6dPe5sKb3sPb2sPc4sPd3sPe4/f8/c8/c7/c7"
+    },
+    {
+      "id": "1696933518",
+      "difficulty": 1636,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPa5dPc7dPd6sKb3sPa3sPc3sPd4/b5/a6/b8/c6"
+    },
+    {
+      "id": "2662535680",
+      "difficulty": 1074,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb7dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "1128853803",
+      "difficulty": 1593,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPd7dPe5dPg7dPh7sKe1sPa2sPb2sPc2sPd4sPg2sPh2/c1/g5/e7/f8"
+    },
+    {
+      "id": "2468047722",
+      "difficulty": 1369,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd7dPa6dPb7dPf2sKh2sPa4sPc5sPg2/e1/e7/c8/c7"
+    },
+    {
+      "id": "2431237310",
+      "difficulty": 1053,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPf6sKb1sPa2sPb2sPd3sPh4/c3/c7/a8/b7"
+    },
+    {
+      "id": "3481213892",
+      "difficulty": 1095,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5sKc2sPb2sPc3sPe4/b2/b4/a4/a6"
+    },
+    {
+      "id": "1244322189",
+      "difficulty": 590,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc5dPg6dPh7sKb2sPb3sPb5sPc3sPd6/e4/e8/d8/d8"
+    },
+    {
+      "id": "3985639866",
+      "difficulty": 1254,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd7dPa7dPb7dPc4dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPe2sPf2sPg2sPh2/f3/e5/e8/c7"
+    },
+    {
+      "id": "921698372",
+      "difficulty": 1635,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc4dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPh2/d4/f6/e8/d8"
+    },
+    {
+      "id": "3251968031",
+      "difficulty": 812,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKe2sPa3sPc2sPc5sPf4sPg2sPh2/e4/e8/d8/d8"
+    },
+    {
+      "id": "2600297395",
+      "difficulty": 1169,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb7dPc6dPe5dPf6dPh6sKh5sPd3sPf5sPh3/e4/c6/b8/b7"
+    },
+    {
+      "id": "3760018636",
+      "difficulty": 804,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPc6sKa1sPa2sPb3sPf4sPh2/g1/g8/d8/d8"
+    },
+    {
+      "id": "171600127",
+      "difficulty": 833,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa4dPa7dPb5sKa2sPa3sPb4/c5/a7/a6/a6"
+    },
+    {
+      "id": "1228338352",
+      "difficulty": 2278,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa5dPb7dPc7dPd4dPd6dPg7dPh6sKe1sPa4sPb2sPc2sPd3sPe4sPf2sPg2sPh2/d5/f5/c6/b5"
+    },
+    {
+      "id": "1285386911",
+      "difficulty": 792,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc4dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPe2sPf2sPg2sPh2/d4/a7/c8/a8"
+    },
+    {
+      "id": "2822466975",
+      "difficulty": 1266,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPc7dPf5sKa2sPa3sPb2sPc2sPg2/c4/g8/f8/f8"
+    },
+    {
+      "id": "2282514881",
+      "difficulty": 2046,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb6dPf5sKg1sPa2sPc4sPe2/c6/b6/b7/b7"
+    },
+    {
+      "id": "3603579189",
+      "difficulty": 916,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPa6dPd4dPf6dPg5sKb4sPa4sPg2sPg4/d8/a8/b6/a5"
+    },
+    {
+      "id": "243255254",
+      "difficulty": 1450,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKd8dPa3dPb6dPh7sKc6sPd6sPe6sPg3/e6/e7/e8/c7"
+    },
+    {
+      "id": "2327347930",
+      "difficulty": 1289,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh4/f4/c7/d7/e5"
+    },
+    {
+      "id": "261939705",
+      "difficulty": 1850,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPf6dPh5sKe1sPa2sPf2sPf5sPg4sPh2/e5/c7/e8/f6"
+    },
+    {
+      "id": "4199816798",
+      "difficulty": 591,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPf7dPg7dPh7sKg1sPa2sPb3sPe2sPf2sPg3sPh2/c5/c8/c8/c8"
+    },
+    {
+      "id": "1259093558",
+      "difficulty": 846,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa6dPc7dPe3dPf7dPg7dPh5sKa1sPa2sPb2sPf3sPg3sPh2/d1/d8/a7/a8"
+    },
+    {
+      "id": "1435795194",
+      "difficulty": 467,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb6dPc7dPd6sKa6sPa3sPb4sPd5/g7/g8/f8/f8"
+    },
+    {
+      "id": "2494020194",
+      "difficulty": 1275,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb5dPd7dPf6dPg6dPh7sKf1sPb3sPf2sPg2sPh2/c1/c4/a5/a4"
+    },
+    {
+      "id": "3623826158",
+      "difficulty": 1095,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb7dPc6dPd6dPf4dPh7sKg1sPa2sPb2sPc2sPd4sPe4sPg2sPh2/g7/e6/e8/h5"
+    },
+    {
+      "id": "2442730015",
+      "difficulty": 889,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa6dPb4dPc6dPd7dPe5dPg7dPh7sKe1sPa2sPb2sPc2sPd3sPf2sPg2sPh2/c1/g5/e7/e7"
+    },
+    {
+      "id": "4038556803",
+      "difficulty": 1360,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKa8dPb7dPd6dPe5dPf5dPg7dPh6sKd1sPa2sPc2sPd3sPe4sPf3sPg2sPh2/a6/b7/b7/b7"
+    },
+    {
+      "id": "4108117677",
+      "difficulty": 915,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPc7dPd5dPf5dPh2sKg3sPa2sPc3sPd4sPf4/a3/a7/c8/a8"
+    },
+    {
+      "id": "917869080",
+      "difficulty": 1077,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPc7dPd6dPh7sKa6sPb4/f1/f8/d8/d8"
+    },
+    {
+      "id": "3210274864",
+      "difficulty": 1005,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPb7dPc7sKe6sPd5/e5/d7/c8/a8"
+    },
+    {
+      "id": "3878695030",
+      "difficulty": 1307,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc4dPe6dPf7dPg7dPh6sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh4/f4/c7/d7/e5"
+    },
+    {
+      "id": "2784661648",
+      "difficulty": 1877,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb5dPc6dPd4dPd7dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPe5sPf3sPg2sPh2/e1/a5/e7/g5"
+    },
+    {
+      "id": "2945270863",
+      "difficulty": 1051,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd3dPc4dPd5dPf5dPg6dPh7sKf1sPe5sPf4sPg2sPh3/c1/c3/e4/g3"
+    },
+    {
+      "id": "1074864000",
+      "difficulty": 993,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPc6dPc7dPd6dPe5dPf5dPh7sKd1sPa2sPb2sPc2sPd3sPf2sPg3sPh4/e1/b4/a8/b7"
+    },
+    {
+      "id": "755746698",
+      "difficulty": 1701,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPa7dPb5dPc3dPh6sKa1sPa3sPb2/b2/b4/a4/a6"
+    },
+    {
+      "id": "4121382951",
+      "difficulty": 819,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKb8dPb6dPc6dPh6sKh1sPa2sPb2sPg2/g8/f8/d8/d8"
+    },
+    {
+      "id": "2185614128",
+      "difficulty": 1358,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc4dPe6dPf7dPg7dPh7sKd1sPa2sPb3sPc2sPd4sPe4sPf2sPg2sPh2/f4/c7/d7/e5"
+    },
+    {
+      "id": "608509009",
+      "difficulty": 1199,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc7dPd7dPg6dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/c1/g5/f6/f6"
+    },
+    {
+      "id": "3699314972",
+      "difficulty": 1257,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc7dPd6dPe5sKh1sPa4sPb5sPf3sPh3/e6/g8/g8/g8"
+    },
+    {
+      "id": "3695934734",
+      "difficulty": 1203,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd6dPb5dPc6dPe5dPh6sKa3sPa2sPb3sPf3sPh4/g1/g6/d5/d7"
+    },
+    {
+      "id": "2175329501",
+      "difficulty": 1695,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa6dPf6dPh2sKb1sPa2sPb2sPd6/d8/c6/c8/c7"
+    },
+    {
+      "id": "3016452429",
+      "difficulty": 972,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb4dPb6dPc5dPd4sKc2sPb3sPd3sPe4/g3/e1/a3/a1"
+    },
+    {
+      "id": "4075226936",
+      "difficulty": 998,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa7dPb3dPb7dPe7dPf7dPg7dPh7sKb1sPa2sPd4sPe2sPf2sPg2sPh2/c7/a6/a8/c8"
+    },
+    {
+      "id": "1048254502",
+      "difficulty": 1623,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa7dPb7dPc7dPd6dPf5dPg7dPh6sKb1sPa2sPb2sPc2sPf2sPg2sPh2/d4/c6/a8/a5"
+    },
+    {
+      "id": "482355828",
+      "difficulty": 557,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPd4dPd6dPg6sKb1sPa3sPb2sPc2sPg2/e6/e8/e8/e8"
+    },
+    {
+      "id": "3435312217",
+      "difficulty": 522,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPf5dPg4dPh3sKb1sPa3sPb3sPc2sPe3sPf2sPg3sPh2/c3/h8/g8/g8"
+    },
+    {
+      "id": "824054196",
+      "difficulty": 935,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKa7dPa6dPb7dPc6dPh4sKc4sPb4sPc5/d4/c6/a8/h8"
+    },
+    {
+      "id": "3904614422",
+      "difficulty": 506,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPc5dPh7sKg2sPa2sPb2sPc2sPh3/f5/f8/e8/e8"
+    },
+    {
+      "id": "3256841781",
+      "difficulty": 1069,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe7dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/a5/c7/e8/c8"
+    },
+    {
+      "id": "2248000936",
+      "difficulty": 670,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa5dPb5dPd7dPe7dPf7dPg7dPh5sKd1sPa2sPb2sPc2sPd4sPe4sPf2sPg2sPh2/d2/a5/a5/a5"
+    },
+    {
+      "id": "4114486072",
+      "difficulty": 853,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe3dPe6dPf7dPg7dPh7sKa1sPa2sPb2sPc4sPg4sPh3/d6/f8/d8/d8"
+    },
+    {
+      "id": "2343814139",
+      "difficulty": 1087,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPc2dPe5dPh7sKh1sPa5sPf2sPg2sPh3/c4/c8/c8/c8"
+    },
+    {
+      "id": "1781146955",
+      "difficulty": 1064,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7sKe7sPa3sPc2/h1/h8/g8/g8"
+    },
+    {
+      "id": "1605112479",
+      "difficulty": 1428,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd5dPa6dPb5dPc4dPd4dPh6sKf4sPg2sPh2/f6/f5/e5/e5"
+    },
+    {
+      "id": "2200913687",
+      "difficulty": 1439,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa5dPb7dPc7dPe6dPf7dPg7dPh7sKb1sPa3sPb2sPc2sPd4sPe3sPf2sPg2sPh2/f4/c7/d7/e5"
+    },
+    {
+      "id": "1970617090",
+      "difficulty": 1346,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd7dPa7dPb7dPc5dPd5dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe3sPf3sPg2sPh2/f1/b5/e6/e5"
+    },
+    {
+      "id": "2918232608",
+      "difficulty": 894,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc8dPa7dPb7dPc7dPe5dPf6dPh5sKe2sPa3sPc2sPe4sPf2sPg2sPh3/b3/e6/b8/d8"
+    },
+    {
+      "id": "3862736151",
+      "difficulty": 1157,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa5dPb6dPe4dPf6dPg5dPh5sKb1sPc2sPe3sPf2sPg3sPh2/e6/c8/a7/b7"
+    },
+    {
+      "id": "675909158",
+      "difficulty": 1119,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPc5sKb6sPb3sPc3/h7/h8/f8/f8"
+    },
+    {
+      "id": "1136728966",
+      "difficulty": 1862,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa7dPb7dPc5dPd4sKh4sPd3/f7/b7/a8/c8"
+    },
+    {
+      "id": "2418453961",
+      "difficulty": 705,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPd7dPe7dPf6dPf7dPh7sKd1sPa2sPb2sPc2sPe3sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "3468675241",
+      "difficulty": 1133,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg4sPh3/c3/c7/e8/b5"
+    },
+    {
+      "id": "2220060346",
+      "difficulty": 1069,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb6dPc7dPd6dPe5dPg4dPh6sKb2sPb4sPc4sPd5sPe4sPg3/a5/a8/b7/a7"
+    },
+    {
+      "id": "4280785277",
+      "difficulty": 1608,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa7dPb6dPc7dPd6dPe5dPg7dPh7sKa1sPa2sPb2sPc6sPd5sPf3/a6/a7/a7/a3"
+    },
+    {
+      "id": "1385139990",
+      "difficulty": 839,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKa8dPb7dPc7dPh7sKa1sPa3/h8/f8/d8/d8"
+    },
+    {
+      "id": "1415993083",
+      "difficulty": 650,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7dPe5dPf6sKf5sPb6/f7/f8/d8/d8"
+    },
+    {
+      "id": "2340737472",
+      "difficulty": 1124,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa6dPe6dPf3dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPg2sPh2/a5/b6/a8/a6"
+    },
+    {
+      "id": "2570405052",
+      "difficulty": 1799,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd6dPa7dPb7dPc6dPd3dPe5dPf5dPg5dPg7sKe1sPa2sPb3sPc4sPd2sPe3sPf2sPg3sPh2/c1/a3/c5/b5"
+    },
+    {
+      "id": "1607902853",
+      "difficulty": 1293,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb5dPb6dPd7dPe6dPf5dPh5sKb1sPa2sPb2sPc2sPe5sPg3sPh2/c7/b8/b8/c7"
+    },
+    {
+      "id": "1125031073",
+      "difficulty": 399,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPd4dPf7dPg7dPh5sKb1sPa3sPb2sPc2sPd3sPg3sPh2/e1/e8/d8/d8"
+    },
+    {
+      "id": "1324844942",
+      "difficulty": 1990,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPd6dPe5sKb1sPc2/a4/b6/a7/a6"
+    },
+    {
+      "id": "2168482598",
+      "difficulty": 444,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa7dPb6dPc7dPg6dPh5sKb1sPa2sPb2sPc6sPh2/f7/f8/e8/e8"
+    },
+    {
+      "id": "958528360",
+      "difficulty": 915,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb6dPd4dPe7dPf7dPg7dPh7sKc2sPa2sPb2sPd5sPf3sPg2sPh2/e5/c7/e8/c8"
+    },
+    {
+      "id": "3856095899",
+      "difficulty": 1311,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa7dPb7dPc7dPd5dPe6dPf7dPg7dPh6sKd1sPa2sPb2sPc2sPd3sPe2sPf4sPg2sPh3/e5/c6/c6/a7"
+    },
+    {
+      "id": "3443141541",
+      "difficulty": 907,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb6dPc7sKc3sPa4sPb3sPc2sPf2/c4/c7/a8/a7"
+    },
+    {
+      "id": "2939336549",
+      "difficulty": 1168,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa8dPd4dPe6dPf7dPg7dPh7sKd3sPa4sPa7sPb2sPe2sPg3sPh2/h3/g2/c6/c6"
+    },
+    {
+      "id": "2432981529",
+      "difficulty": 963,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPc6dPg4sKa4sPa3sPb4/h5/h8/e8/e8"
+    },
+    {
+      "id": "3242027648",
+      "difficulty": 1103,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPc7dPe5dPf6sKb4sPg2/a6/a7/c8/c7"
+    },
+    {
+      "id": "1614357663",
+      "difficulty": 1240,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa6dPa7dPc7dPd6dPe7dPf7dPg6dPh4sKb1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/c3/c7/e8/d8"
+    },
+    {
+      "id": "622911279",
+      "difficulty": 1307,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb7dPc6dPd4dPf5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe2sPf2sPg2sPh2/a5/c7/e6/f4"
+    },
+    {
+      "id": "711314127",
+      "difficulty": 1763,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPc6dPc7dPd7dPe6dPg7dPh6sKa1sPa2sPb2sPc5sPd4sPf2sPg2sPh2/a5/a6/a6/a6"
+    },
+    {
+      "id": "687082402",
+      "difficulty": 1331,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc7dPa7dPb7dPc6dPf7dPg6sKb1sPa3sPb2sPf3sPg4/c3/a5/d7/d8"
+    },
+    {
+      "id": "1552290701",
+      "difficulty": 820,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa5dPb7sKb6sPb3sPc4/e3/e8/e8/e8"
+    },
+    {
+      "id": "2457369507",
+      "difficulty": 946,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPg7dPh6sKe3sPe4sPg2/f1/f8/d8/d8"
+    },
+    {
+      "id": "916621879",
+      "difficulty": 1441,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb7dPc7dPe6dPf7dPg7dPh6sKd1sPa3sPb2sPc2sPd4sPe2sPf2sPg2sPh4/f4/c7/d7/e5"
+    },
+    {
+      "id": "2812237024",
+      "difficulty": 1000,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPd6dPe7dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/g5/e6/c8/c7"
+    },
+    {
+      "id": "3618536699",
+      "difficulty": 746,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf6dPh5sKb1sPa2sPb2sPc2sPd5sPf3sPh4/d4/a7/c8/a8"
+    },
+    {
+      "id": "1566832567",
+      "difficulty": 400,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPb7dPg7dPh7sKa1sPa3sPb2sPh3/e1/e8/c8/c8"
+    },
+    {
+      "id": "292152733",
+      "difficulty": 1155,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb6dPa7dPb5dPc7dPh6sKd4sPb4sPh4/g4/g6/c6/c6"
+    },
+    {
+      "id": "713309986",
+      "difficulty": 437,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPg7dPh6sKa2sPa3sPb2sPg2sPh3/f3/f8/e8/e8"
+    },
+    {
+      "id": "1250083330",
+      "difficulty": 958,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc4sPe2sPf3sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "2143408084",
+      "difficulty": 1199,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKb8dPa7dPb7dPe4dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf3sPg2sPh2/g3/d6/c8/c7"
+    },
+    {
+      "id": "3293046506",
+      "difficulty": 1391,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa5dPb7dPf7dPg7dPh7sKb1sPa2sPb3sPd2sPd3sPf3sPg3sPh2/e1/e5/d6/d6"
+    },
+    {
+      "id": "2209341628",
+      "difficulty": 571,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb6dPe4dPg7dPh7sKc6sPa2sPb3sPg4sPh3/f3/f8/d8/d8"
+    },
+    {
+      "id": "3443436037",
+      "difficulty": 921,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPc4dPd6dPh7sKa2sPa4sPb2sPd5/f5/f8/c8/c8"
+    },
+    {
+      "id": "1823558697",
+      "difficulty": 1110,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa8dPa7dPb2dPh6sKc4sPg3sPh4/d7/a7/a7/a7"
+    },
+    {
+      "id": "2871247316",
+      "difficulty": 893,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb6dPe5dPf7dPg7dPh7sKe1sPa2sPb2sPc2sPe2sPf2sPg2sPh2/d2/g5/e8/d8"
+    },
+    {
+      "id": "2744889577",
+      "difficulty": 1189,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe2sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "74374737",
+      "difficulty": 1209,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKa8dPf5dPg4dPh5sKe2sPd3sPd5sPf2sPg2sPh2/d6/a6/a7/a7"
+    },
+    {
+      "id": "1850620556",
+      "difficulty": 2003,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd6dPa7dPb7dPc6dPd4sKh1sPg3sPh2/g7/d4/c7/c8"
+    },
+    {
+      "id": "3073468031",
+      "difficulty": 1017,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb7dPa7dPc7sKa5sPb5sPc5/c5/c6/c8/e8"
+    },
+    {
+      "id": "1001731857",
+      "difficulty": 2171,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPb7dPe4dPf5sKb1sPa3sPb6sPc6/f1/a6/a6/c7"
+    },
+    {
+      "id": "4141565770",
+      "difficulty": 1010,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPa6dPb7dPc7dPd6dPe5dPf6dPg7dPh7sKb1sPa2sPb2sPc2sPd3sPe4sPf4sPg3sPh2/e3/a7/a7/a7"
+    },
+    {
+      "id": "448243107",
+      "difficulty": 1376,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd6dPa7dPc4dPe6dPf5dPg7dPh7sKd1sPa3sPb2sPc2sPd4sPe3sPf2sPg2sPh2/a5/c5/d7/e5"
+    },
+    {
+      "id": "1919315952",
+      "difficulty": 1100,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPc6dPe5dPf6dPg7dPh7sKb1sPb2sPc2sPe4sPf5sPg2sPh2/e3/a7/a8/b6"
+    },
+    {
+      "id": "2607270080",
+      "difficulty": 810,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc7dPh5dPh7sKb1sPa2sPb2sPc2sPe4sPh2/c5/c7/a8/b7"
+    },
+    {
+      "id": "19154438",
+      "difficulty": 1073,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb7dPa7dPc7dPf7dPg7dPh7sKb4sPa5sPb5sPh2/a5/a6/b6/b8"
+    },
+    {
+      "id": "3991181242",
+      "difficulty": 1228,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb5dPd6dPe4dPe5dPg6dPh6sKe1sPf2sPh2/a2/b2/a6/a1"
+    },
+    {
+      "id": "2996102382",
+      "difficulty": 1359,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKd1sPa2sPb3sPc2sPd3sPe2sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "791894374",
+      "difficulty": 1511,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb7dPc7dPd5dPf6dPg7dPh7sKd1sPa3sPb2sPc2sPe2sPf2sPg2sPh2/d4/c6/c6/a7"
+    },
+    {
+      "id": "3451946576",
+      "difficulty": 1164,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPc4dPd6dPe7dPg6dPh7sKg1sPb2sPc3sPf4sPh2/a7/a8/a8/a7"
+    },
+    {
+      "id": "247373018",
+      "difficulty": 1985,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPb6dPb7dPc6dPe5dPf6dPh3sKb1sPc2sPe4sPf5sPg3/c3/a3/b5/c4"
+    },
+    {
+      "id": "3486459631",
+      "difficulty": 1018,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa8dPa7dPg6dPh7sKa1sPc2sPf3sPh2/e6/d5/c6/c6"
+    },
+    {
+      "id": "750028656",
+      "difficulty": 475,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPh5sKa2sPa3sPb2sPg2sPh3/h7/h8/f8/f8"
+    },
+    {
+      "id": "3108251168",
+      "difficulty": 1434,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/f4/c7/d7/e5"
+    },
+    {
+      "id": "4071411189",
+      "difficulty": 1218,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPc6dPe5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPf3sPg2sPh2/a5/b6/a8/a7"
+    },
+    {
+      "id": "1228888582",
+      "difficulty": 588,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7dPc7dPd6dPe4dPh6sKb1sPb2sPb3sPc2sPh2sPh4/g6/g8/e8/e8"
+    },
+    {
+      "id": "843678432",
+      "difficulty": 1121,
+      "revision": 1,
+      "idea": "checkmate:Q:N:-:dKb8dPc7dPd6dPg7dPh6sKb1sPa2sPb2sPc2sPg2sPh3/a6/a7/c8/c7"
+    },
+    {
+      "id": "2285106427",
+      "difficulty": 931,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb6dPf5sKb2sPa3sPb3sPc2sPf2sPf3/c7/d8/c8/c8"
+    },
+    {
+      "id": "1934093529",
+      "difficulty": 815,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa5dPa6dPb6dPd5sKb3sPa4sPc3/d4/b4/b4/b4"
+    },
+    {
+      "id": "4017949367",
+      "difficulty": 1575,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa6dPb5dPc5dPd7dPe6dPf7dPg6dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/d2/a5/a5/a5"
+    },
+    {
+      "id": "4266182181",
+      "difficulty": 1121,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb7dPc7dPd5dPf7dPg7dPh7sKb1sPa3sPb4sPc2sPe2sPe4sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "2192021885",
+      "difficulty": 1182,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa7dPb7dPf6dPg7dPh7sKb1sPa2sPb2sPh2/a5/a7/a7/a5"
+    },
+    {
+      "id": "474375458",
+      "difficulty": 1034,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKd5dPa7dPb6dPc5dPf6sKd3sPa4sPb5sPc3sPf3sPf5sPg4/c3/c4/e5/f4"
+    },
+    {
+      "id": "1789012108",
+      "difficulty": 1090,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPf7dPg7dPh7sKa2sPb6sPd4sPh3/c2/c7/a8/d8"
+    },
+    {
+      "id": "1401252958",
+      "difficulty": 879,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa2dPb7sKa1sPf2/f8/d7/a7/a4"
+    },
+    {
+      "id": "91801708",
+      "difficulty": 1138,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd6dPe5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe4sPf2sPg3sPh2/c4/c7/e8/d6"
+    },
+    {
+      "id": "1909979178",
+      "difficulty": 881,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPa6dPb7dPc7dPd5dPe4dPf7dPg7dPh7sKd1sPa4sPb2sPc2sPd3sPe2sPf5sPg4sPh3/e3/a7/a7/a7"
+    },
+    {
+      "id": "2209062937",
+      "difficulty": 808,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa7dPc6sKg1sPa2sPc3sPd4sPg3sPh2/d5/c6/b7/b7"
+    },
+    {
+      "id": "4144875955",
+      "difficulty": 544,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPc7dPe6dPf7dPg7dPh7sKb3sPa3sPb4sPb6sPe5sPg2sPh2/d1/d8/c8/c8"
+    },
+    {
+      "id": "3039366292",
+      "difficulty": 475,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPc6dPg6sKa1sPa2sPb3sPh2/e1/e8/d8/d8"
+    },
+    {
+      "id": "2302834112",
+      "difficulty": 1400,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb5dPc6dPf5sKh1sPb4sPg2sPh2/a1/a5/b6/b8"
+    },
+    {
+      "id": "1270593023",
+      "difficulty": 1147,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa7dPb7dPc7dPd6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe2sPg2sPh2/d4/c6/c6/a7"
+    },
+    {
+      "id": "1327400886",
+      "difficulty": 1981,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb7dPc7dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPf2sPg2sPh2/e5/c6/c6/c7"
+    },
+    {
+      "id": "1736078471",
+      "difficulty": 860,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPb7dPd4dPe5dPf4dPh5sKh1sPb6sPd3sPe4sPf3sPh2/f1/a1/b8/a7"
+    },
+    {
+      "id": "2824007877",
+      "difficulty": 1185,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb6dPc7dPg7dPh7sKb1sPa3sPb2sPg3sPh2/e5/c7/a8/c8"
+    },
+    {
+      "id": "3111765851",
+      "difficulty": 970,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb5dPb7dPc7dPd6dPg7sKa5sPb3sPc2/e4/e8/a7/b5"
+    },
+    {
+      "id": "553780366",
+      "difficulty": 897,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKa7dPa6dPb6dPb7dPd5sKb3sPa3sPb4sPc3/d4/b6/b8/g8"
+    },
+    {
+      "id": "2954618247",
+      "difficulty": 1279,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb7dPc7dPe6dPf7dPg7dPh6sKd1sPa3sPb2sPc2sPd4sPe2sPf2sPg3sPh2/f4/c7/d7/e5"
+    },
+    {
+      "id": "3876113892",
+      "difficulty": 1353,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa7dPb6dPc7dPd7dPe6dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/e5/c6/c6/a7"
+    },
+    {
+      "id": "1922899879",
+      "difficulty": 2037,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb7dPa7dPc7dPd6dPe7dPg4dPh6sKb1sPa3sPb2sPc2sPe3sPf2sPg2/b5/c6/c6/b5"
+    },
+    {
+      "id": "178410118",
+      "difficulty": 1456,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb7dPc7dPe5dPf6sKh1sPa2sPb2sPc3sPe4sPf3sPh2/f7/e6/b8/d8"
+    },
+    {
+      "id": "2892510608",
+      "difficulty": 1790,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPa5dPb5dPg2sKb8sPa4sPb3/g7/g6/c6/c6"
+    },
+    {
+      "id": "343110772",
+      "difficulty": 1180,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPb6dPc7dPd4dPh6sKb1sPb2sPh2/d3/a6/b8/c6"
+    },
+    {
+      "id": "791319025",
+      "difficulty": 1230,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPf7dPg7dPh7sKf3sPa2sPc2sPd4sPe3sPf2sPg5sPh2/a5/c7/e8/c8"
+    },
+    {
+      "id": "3439389244",
+      "difficulty": 1123,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb5dPc4dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe4sPf2sPg2sPh2/e1/a5/d7/c7"
+    },
+    {
+      "id": "3399657259",
+      "difficulty": 656,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPc5dPh7sKa1sPa2sPd5sPg2sPh2/f1/f8/e8/e8"
+    },
+    {
+      "id": "3127404289",
+      "difficulty": 965,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPb7dPc7dPf6dPg7dPh7sKb1sPa2sPb2sPc2sPd3sPe4sPg2sPh2/d4/c6/c6/a7"
+    },
+    {
+      "id": "1063611640",
+      "difficulty": 1168,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPa7dPb6dPh7sKb2sPb5sPc2sPh2/c3/c7/a8/b8"
+    },
+    {
+      "id": "2090984457",
+      "difficulty": 1021,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa6dPb7dPc7dPf5sKf3sPd5/h3/h8/d7/d8"
+    },
+    {
+      "id": "3930235153",
+      "difficulty": 725,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe4dPf7dPg7dPh7sKd1sPa2sPb3sPc2sPe2sPf4sPg2sPh2/d4/a7/c8/a8"
+    },
+    {
+      "id": "1175901313",
+      "difficulty": 914,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPa6dPb7dPc7dPd5dPe7dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe2sPf4sPg2sPh2/e3/a7/a7/a7"
+    },
+    {
+      "id": "3414786714",
+      "difficulty": 591,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKd8dPa7dPb7dPc7dPd6dPg5dPh6sKd1sPa2sPb2sPc2sPe4sPg2sPh2/f4/f8/f8/f8"
+    },
+    {
+      "id": "337870121",
+      "difficulty": 532,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa7dPb6dPc7dPd6sKc3sPa3sPb4sPc4sPf2/e3/e8/e8/e8"
+    },
+    {
+      "id": "4284541230",
+      "difficulty": 469,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa7dPb7dPc5sKd6sPa2sPb2sPd3/f6/f8/e8/e8"
+    },
+    {
+      "id": "1875422224",
+      "difficulty": 993,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPg7dPh6sKa2sPa3sPb3sPh2/c7/c8/c8/c8"
+    },
+    {
+      "id": "1450632731",
+      "difficulty": 1609,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/g3/c7/d7/b5"
+    },
+    {
+      "id": "934046386",
+      "difficulty": 1230,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPc5dPd4dPd7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe2sPf2sPg2sPh2/e1/a5/c8/c7"
+    },
+    {
+      "id": "2593869019",
+      "difficulty": 2024,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKb4dPb5dPd5dPe4dPg5dPh6sKb2sPb3sPc2sPd4sPe3sPg2sPh2/c3/d5/d5/c3"
+    },
+    {
+      "id": "230053888",
+      "difficulty": 1330,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa7dPa6dPc7dPf6dPg7dPh7sKa2sPb2sPc2sPe4sPf3sPf5/b6/c8/c8/b7"
+    },
+    {
+      "id": "1911770480",
+      "difficulty": 1715,
+      "revision": 1,
+      "idea": "checkmate:R:B:-:dKb8dPb6dPc5dPc7sKc2sPb2sPe6/g8/c8/c8/a8"
+    },
+    {
+      "id": "3489219151",
+      "difficulty": 419,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa4dPa7dPb7sKg3sPd3/e1/e8/c8/c8"
+    },
+    {
+      "id": "3801082634",
+      "difficulty": 1248,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPd4sPe3sPf3sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "2859504140",
+      "difficulty": 1254,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd7dPc5dPd6dPe5dPf4dPg5dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg3sPh2/f1/h3/g4/g4"
+    },
+    {
+      "id": "3467265774",
+      "difficulty": 428,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPg5dPh6sKb1sPa3sPb2sPc2sPg2sPh2/f7/f8/e8/e8"
+    },
+    {
+      "id": "1252091637",
+      "difficulty": 583,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKb8dPa7dPb7dPc7dPe5dPg6dPh7sKf1sPa2sPb2sPc3sPe4sPg2sPh2/d3/d8/d8/d8"
+    },
+    {
+      "id": "689518295",
+      "difficulty": 1102,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa6dPb7dPc6sKh1sPe4sPg2sPh3/a5/b6/a8/b7"
+    },
+    {
+      "id": "753593927",
+      "difficulty": 1244,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPe4sKb2sPb3sPe3sPg2/c3/h8/f8/f8"
+    },
+    {
+      "id": "3965660611",
+      "difficulty": 1528,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb7dPc5dPd6dPf6dPg7dPh7sKd1sPa2sPb2sPe4sPf2sPg2sPh2/a5/c7/e6/f4"
+    },
+    {
+      "id": "612992838",
+      "difficulty": 1473,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPg6dPh7sKf1sPa2sPb2sPc2sPd2sPg2sPh2/e5/e8/e8/e8"
+    },
+    {
+      "id": "4116849044",
+      "difficulty": 1330,
+      "revision": 1,
+      "idea": "checkmate:R:B:-:dKa8dPa7dPb7dPg6dPh7sKb1sPa2sPb3sPd6sPe5sPh2/c7/c8/c8/b7"
+    },
+    {
+      "id": "2692447502",
+      "difficulty": 818,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb7dPa7dPc7dPd7dPf6dPg3sKb2sPa5sPc2sPd3sPd5/b3/c5/c8/h8"
+    },
+    {
+      "id": "462560234",
+      "difficulty": 1908,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPf5dPg6sKb5sPb6sPc5/f7/f8/b7/c6"
+    },
+    {
+      "id": "287479625",
+      "difficulty": 577,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7dPc7sKg2sPc2sPf3sPg4/e1/e8/d8/d8"
+    },
+    {
+      "id": "1833690875",
+      "difficulty": 1104,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa6dPb7dPc7dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe4sPg2sPh2/f4/c7/e7/d6"
+    },
+    {
+      "id": "4277498667",
+      "difficulty": 773,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPd5dPd7dPe5dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPd6sPe3sPf2sPg2sPh2/d2/a5/b6/b6"
+    },
+    {
+      "id": "2055824110",
+      "difficulty": 859,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKc8dPa7dPb7dPc7dPf2dPg7sKf3sPa3sPb4/d5/e7/b8/d8"
+    },
+    {
+      "id": "2058494882",
+      "difficulty": 1145,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPb6dPc7dPd6dPg6dPh7sKb1sPa2sPb2sPc2sPf4sPg2sPh2/d5/a5/b8/a8"
+    },
+    {
+      "id": "3830592250",
+      "difficulty": 608,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPc7dPh7sKb1sPa3sPf3/f7/f8/d8/d8"
+    },
+    {
+      "id": "2459230665",
+      "difficulty": 1059,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPb6dPh3sKa2sPa3sPb3sPc2/a3/a4/b4/c4"
+    },
+    {
+      "id": "2381994692",
+      "difficulty": 819,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/a5/c7/e8/c8"
+    },
+    {
+      "id": "2356883063",
+      "difficulty": 1083,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPc7dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd2sPf3sPg2sPh2/a4/a7/c8/a8"
+    },
+    {
+      "id": "1776831938",
+      "difficulty": 827,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa8dPa7dPb6dPf6dPg7dPh7sKb1sPa2sPb2sPc2sPc6sPd3sPf5sPg3sPh2/c6/c7/g2/g2"
+    },
+    {
+      "id": "163524285",
+      "difficulty": 1653,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPb7dPf7dPh7sKb1sPa2sPb3sPd3sPd7/e7/d8/d8/c8"
+    },
+    {
+      "id": "2194034892",
+      "difficulty": 1127,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPe4dPg7dPh7sKg2sPf3sPg3sPh2/c3/c7/a7/a1"
+    },
+    {
+      "id": "3589973364",
+      "difficulty": 1396,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPa7dPb6dPc7dPh4sKa3sPa4sPb3sPc3/h3/c8/a5/b4"
+    },
+    {
+      "id": "1805963763",
+      "difficulty": 1479,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd6dPe5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "2605769320",
+      "difficulty": 1335,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc7dPg7dPh7sKb1sPa2sPb2sPc2sPg2sPh2/e6/c8/c8/e8"
+    },
+    {
+      "id": "4179001616",
+      "difficulty": 1042,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf5dPg7dPh7sKa1sPa2sPb2sPe3sPf2sPf4sPh2/c5/c7/a8/c8"
+    },
+    {
+      "id": "3095958283",
+      "difficulty": 1259,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc6dPb6dPb7dPf6dPg7dPh7sKc1/a8/c8/b5/d5"
+    },
+    {
+      "id": "3176387212",
+      "difficulty": 1100,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPd4sPe3sPf2sPg2sPh2/e1/a5/e7/c5"
+    },
+    {
+      "id": "3619384733",
+      "difficulty": 2022,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa8dPa7dPb7dPg7dPh6sKb1sPa2sPb2sPh2/c8/f5/f8/f8"
+    },
+    {
+      "id": "249585090",
+      "difficulty": 1475,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKa8dPb7dPe6dPg4dPh5sKc5sPa2sPb3sPh3/c5/b6/d2/e8"
+    },
+    {
+      "id": "490243870",
+      "difficulty": 1268,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPf6dPf7sKg4sPc6sPd4sPd5/e7/e8/c7/b7"
+    },
+    {
+      "id": "4264899671",
+      "difficulty": 1727,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPc4dPh2sKa2sPa3sPb2/d5/d8/d8/d8"
+    },
+    {
+      "id": "532844673",
+      "difficulty": 948,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb7dPc7dPg7dPh7sKb1sPb3sPc2sPg3sPh2/f7/d7/b8/d8"
+    },
+    {
+      "id": "1627165383",
+      "difficulty": 815,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPa7dPb5dPc5dPh3sKc3sPa3sPb3/b3/b4/b4/b4"
+    },
+    {
+      "id": "1746919168",
+      "difficulty": 709,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPg7sKc2sPf3sPf4sPg5/h7/h8/e8/e8"
+    },
+    {
+      "id": "3815785114",
+      "difficulty": 1718,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb7dPc4dPf7dPg7dPh7sKe1sPa2sPb2sPd4sPe2sPg2sPh2/e5/c6/c6/c7"
+    },
+    {
+      "id": "48345260",
+      "difficulty": 1626,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPd4dPe6dPf7dPg5dPh6sKc1sPa4sPc2sPe5sPf4sPg3sPh2/e1/a5/b7/b6"
+    },
+    {
+      "id": "2966871268",
+      "difficulty": 760,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd7dPe3dPh6sKc1sPa2sPb2sPc2sPe2sPf4sPg3sPh3/c3/h8/g8/g8"
+    },
+    {
+      "id": "608078940",
+      "difficulty": 1191,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPa7dPb5dPc7dPf6sKc2sPb2sPc3sPe4sPh3/c4/c6/a5/b4"
+    },
+    {
+      "id": "3350000140",
+      "difficulty": 1143,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa7dPa6dPb6dPg5sKb1sPa3sPb2sPc2/e5/c6/a8/d8"
+    },
+    {
+      "id": "2964030373",
+      "difficulty": 1224,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPg7dPh7sKd1sPa3sPb2sPe3sPf2sPg2sPh3/c3/c7/e8/b5"
+    },
+    {
+      "id": "727210970",
+      "difficulty": 1157,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPd3dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "2638483963",
+      "difficulty": 1316,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa5dPc7dPd7sKg1sPa2sPb2sPf2sPg2sPh3/e2/e7/c8/e8"
+    },
+    {
+      "id": "2329990168",
+      "difficulty": 927,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPb7dPc4dPf6dPg7dPh7sKb1sPb4sPc2sPd4sPf3sPh4/e7/e8/e8/e8"
+    },
+    {
+      "id": "2466937093",
+      "difficulty": 614,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPg7dPh6sKf3sPa5sPg4/e4/e8/d8/d8"
+    },
+    {
+      "id": "29016449",
+      "difficulty": 2031,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKa5sKb3sPa4sPb2sPc3sPc4/b3/a3/c4/b4"
+    },
+    {
+      "id": "2770810589",
+      "difficulty": 972,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc5dPe7dPf7dPg7dPh7sKd1sPb3sPc3sPd5sPf2sPg2sPh2/e5/c7/e8/b5"
+    },
+    {
+      "id": "3638401500",
+      "difficulty": 1331,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPd4dPd6sKb1sPa2sPb3sPc2sPd3sPg2sPh3/d7/d8/b8/f3"
+    },
+    {
+      "id": "1986827771",
+      "difficulty": 1381,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd5dPe4sKe2sPa2sPb5sPc3sPd4/d2/f4/a8/f8"
+    },
+    {
+      "id": "1700696717",
+      "difficulty": 1615,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa4dPb5dPc3dPh6sKa2sPb2sPg2sPh4/b2/b3/b4/e7"
+    },
+    {
+      "id": "126003555",
+      "difficulty": 1143,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa8dPf6dPg7dPh6sKc7sPa6sPb6sPh2/b6/b7/b7/b7"
+    },
+    {
+      "id": "4138501299",
+      "difficulty": 1606,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe4dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe3sPh2/g3/c7/e8/f6"
+    },
+    {
+      "id": "898592025",
+      "difficulty": 1434,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb6dPd6dPg5sKa1sPa3sPb2sPg4/c7/c8/c8/c7"
+    },
+    {
+      "id": "1720135019",
+      "difficulty": 1225,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPb5dPc5dPd6dPh7sKa2sPa3sPb4sPc2sPh2/f2/f7/e7/e7"
+    },
+    {
+      "id": "2183566224",
+      "difficulty": 1001,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPa6dPb5dPc5sKc3sPa3sPb2sPc2/b2/b4/b4/b4"
+    },
+    {
+      "id": "3843943321",
+      "difficulty": 1200,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa6dPb7dPc7dPd6sKd2sPa3sPb2sPc5/b3/g8/f8/f8"
+    },
+    {
+      "id": "1013856678",
+      "difficulty": 868,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa6dPb7dPd4dPd7dPe5dPf6dPg7dPh7sKb1sPa2sPb2sPc2sPd3sPe4sPf2sPg2sPh3/d2/a5/a5/a5"
+    },
+    {
+      "id": "3116999700",
+      "difficulty": 1089,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPd5sKb1sPa2sPb2sPc2sPd4sPe3sPh2/h7/h8/f8/f8"
+    },
+    {
+      "id": "778367056",
+      "difficulty": 1187,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa7dPb5dPb7dPe4dPf5dPh6sKb1sPa2sPc5sPd4sPe3sPh4/a3/a7/a7/a3"
+    },
+    {
+      "id": "1438171998",
+      "difficulty": 1523,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa7dPh6sKc6sPa4sPh2/e5/d4/b6/b6"
+    },
+    {
+      "id": "1114839332",
+      "difficulty": 2330,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb7dPf6dPg7dPh6sKa1sPa3sPf5sPh2/a6/b6/a8/b8"
+    },
+    {
+      "id": "3449578181",
+      "difficulty": 1187,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb2dPb7dPd5dPe6dPf7dPg7dPh7sKb1sPa3sPc2sPf3sPf5sPg2sPh2/e1/a5/e7/c5"
+    },
+    {
+      "id": "3620703296",
+      "difficulty": 1068,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPb7dPc7dPd6dPf6dPh7sKb1sPa2sPb2sPc4sPd5sPg2sPh3/d2/a5/b8/a7"
+    },
+    {
+      "id": "3275824739",
+      "difficulty": 796,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh6sKa1sPa2sPb2sPe2sPg4sPh3/c4/c7/a8/c8"
+    },
+    {
+      "id": "3424828166",
+      "difficulty": 1459,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc7dPa3dPe5dPg7dPh6sKa1sPh5/b3/c3/b6/b1"
+    },
+    {
+      "id": "4005448837",
+      "difficulty": 1124,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb3dPb4dPc5dPe5dPh6sKc1sPd3sPg4/e4/d5/c4/c4"
+    },
+    {
+      "id": "3842274495",
+      "difficulty": 2043,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa6dPb7dPc7dPd6dPe5dPh5sKb1sPa5sPb2sPc2sPe3sPf4sPg3sPh4/b4/b6/b6/b6"
+    },
+    {
+      "id": "3418419756",
+      "difficulty": 1694,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKb8dPa7dPb7dPc6dPe6dPf7dPg6dPh7sKb1sPa2sPb2sPc5/b3/b7/b7/a6"
+    },
+    {
+      "id": "1668821593",
+      "difficulty": 1353,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPg7dPh6sKf1sPc5/e6/e8/d8/d8"
+    },
+    {
+      "id": "2197241165",
+      "difficulty": 1392,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc5dPa7dPb7sKe4sPb5sPc4sPe3/h7/c7/d6/c5"
+    },
+    {
+      "id": "1503653463",
+      "difficulty": 941,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa6dPc6dPd6dPf6dPg6dPh7sKa2sPa3sPb2sPc2sPh2/e2/e7/c7/c7"
+    },
+    {
+      "id": "2253360491",
+      "difficulty": 2069,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc8dPa7dPb7dPc3dPc7dPf3dPg7dPh7sKg1sPa2sPf2sPg2sPh2/e8/d7/b8/e8"
+    },
+    {
+      "id": "2572340732",
+      "difficulty": 599,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7sKd2sPa2sPb2sPc3sPd3/h2/h8/e8/e8"
+    },
+    {
+      "id": "120538750",
+      "difficulty": 1245,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPh7sKb2sPa2sPb3sPd2sPh3/g2/g8/f8/f8"
+    },
+    {
+      "id": "1426851155",
+      "difficulty": 1405,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPd4dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf3sPg2sPh2/g3/c7/e8/d6"
+    },
+    {
+      "id": "853363944",
+      "difficulty": 1431,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe2sPf2sPg4sPh3/a5/c7/a8/b8"
+    },
+    {
+      "id": "1896234351",
+      "difficulty": 1012,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa8dPa7dPb6dPc3dPf7dPg7dPh6sKc2sPb2sPf2sPg2sPh2/d3/e4/c6/c6"
+    },
+    {
+      "id": "2531099450",
+      "difficulty": 971,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc8dPa7dPc6dPc7sKg2sPa2sPb2sPe4sPh2/b5/a6/b8/d8"
+    },
+    {
+      "id": "66955082",
+      "difficulty": 1699,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPa6dPb6dPc6sKa2sPa3sPb2sPc2/e8/d7/c7/c8"
+    },
+    {
+      "id": "2974387662",
+      "difficulty": 1125,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa5dPa6dPb4sKc1sPb2sPc2/c3/c5/a4/b3"
+    },
+    {
+      "id": "63771226",
+      "difficulty": 1483,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPe4dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPc6sPf3sPh2/e1/d2/c8/d7"
+    },
+    {
+      "id": "3677486335",
+      "difficulty": 1019,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPd5dPe5dPg7dPh7sKd1sPb2sPc2sPe4sPf2sPg2sPh2/b5/a5/a6/a6"
+    },
+    {
+      "id": "538143821",
+      "difficulty": 1702,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKa7dPb7dPc6dPd2dPf6dPg6dPh5sKa4sPb4sPc5/a5/c6/a8/e8"
+    },
+    {
+      "id": "3391526033",
+      "difficulty": 1088,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPh7sKa1sPa2sPb2sPe4/g7/c7/a8/c8"
+    },
+    {
+      "id": "468670505",
+      "difficulty": 969,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPb7dPh7sKb1sPa2sPb2sPe5/g5/d8/d8/d8"
+    },
+    {
+      "id": "4144995118",
+      "difficulty": 1803,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb5dPc6dPd5dPe7dPg7dPh7sKb1sPa2sPb2sPc2sPd4sPg2sPh2/e1/a5/d7/c7"
+    },
+    {
+      "id": "3124729468",
+      "difficulty": 1376,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg4sPh3/c3/c7/a8/b8"
+    },
+    {
+      "id": "1639867410",
+      "difficulty": 1773,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd6sKb1sPa2sPb2sPh2/h7/c7/c7/e8"
+    },
+    {
+      "id": "2230093498",
+      "difficulty": 1047,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd2dPf6sKa1sPa2sPb2sPe4sPg4sPh3/g7/c7/a8/c8"
+    },
+    {
+      "id": "1779735815",
+      "difficulty": 1948,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa6dPa7dPb6dPf3sKd3sPa2sPb2sPc4/d5/b4/a5/c6"
+    },
+    {
+      "id": "2225348756",
+      "difficulty": 1954,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa6dPa4dPb6sKa1sPa3sPd4sPh2/b8/b6/a7/b8"
+    },
+    {
+      "id": "1316509603",
+      "difficulty": 2021,
+      "revision": 1,
+      "idea": "checkmate:Q:B:-:dKb8dPa6dPe6dPg7dPh6sKe1sPa4sPe5sPf4sPg4sPh2/e4/b7/b7/d5"
+    },
+    {
+      "id": "293842470",
+      "difficulty": 1952,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKb8dPb6dPc7dPf5sKa1sPa2sPb3sPd5sPh3/c6/b6/b6/e5"
+    },
+    {
+      "id": "3384830991",
+      "difficulty": 949,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7dPc6sKb6sPa3sPb4sPc5/g7/g8/f8/f8"
+    },
+    {
+      "id": "3146082862",
+      "difficulty": 400,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb6dPc7dPh7sKh2sPa6sPg2sPh3/g7/g8/f8/f8"
+    },
+    {
+      "id": "1129156138",
+      "difficulty": 1362,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb6dPc7dPd6dPe5dPf7dPg6dPh7sKd1sPa2sPb2sPc2sPd3sPd5sPg2sPh2/h4/a4/b5/b5"
+    },
+    {
+      "id": "2703332023",
+      "difficulty": 1296,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPd3dPd6dPe5dPg7dPh7sKd1sPa3sPb2sPc2sPe4sPf3sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "1915872833",
+      "difficulty": 1130,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPe4dPg4dPh5sKg3sPc5sPh2sPh4/d7/b6/b6/a3"
+    },
+    {
+      "id": "3013278137",
+      "difficulty": 1532,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa6dPb7dPc7dPf6dPg6dPg7sKb1sPa2sPb2sPe4/f7/c7/c7/d8"
+    },
+    {
+      "id": "3323196466",
+      "difficulty": 1575,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKa8dPa6dPc3dPh2sKc6sPa3sPb4/c6/b6/g1/h8"
+    },
+    {
+      "id": "2847043292",
+      "difficulty": 1757,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKb8dPb4dPe5sKb5sPb7sPc6sPd6sPe4sPf5/b5/b6/c2/c7"
+    },
+    {
+      "id": "1616042581",
+      "difficulty": 1297,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPc5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc4sPf2sPf3sPg2sPh3/d5/b6/b6/a3"
+    },
+    {
+      "id": "3448410079",
+      "difficulty": 977,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa8dPa6dPb7dPe6dPg2sKa1sPa2sPb2sPd4/a5/a6/a6/a6"
+    },
+    {
+      "id": "967944746",
+      "difficulty": 1094,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb6dPc5dPd4dPd5dPg7dPh7sKf1sPa2sPb3sPc2sPf2sPg2sPh2/b5/c6/b7/e8"
+    },
+    {
+      "id": "4231924647",
+      "difficulty": 1673,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb6dPc7dPg5sKe7sPa5sPb5/h2/h8/f8/f8"
+    },
+    {
+      "id": "1510645651",
+      "difficulty": 1313,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPg6dPh2sKa4sPa2sPc4/d5/d8/c8/d7"
+    },
+    {
+      "id": "345094371",
+      "difficulty": 800,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa6dPb7dPd6dPd7dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPf2sPg2sPh2/d2/a5/a5/a5"
+    },
+    {
+      "id": "430033795",
+      "difficulty": 1527,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPd4dPf3dPg3dPh6sKb1sPa3sPc2sPc5/f7/f8/e8/e8"
+    },
+    {
+      "id": "4093679493",
+      "difficulty": 1214,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPf6dPg7dPh7sKb1sPb2sPe4sPe5sPf5sPg4sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "2005454888",
+      "difficulty": 1130,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKa8dPa7dPb7dPh2sKa2sPa3sPb2sPd6/e8/b8/b8/e8"
+    },
+    {
+      "id": "1643045740",
+      "difficulty": 1105,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa5dPb6dPc7dPg7dPh6sKg6sPa2/f7/f8/d8/d8"
+    },
+    {
+      "id": "2860932136",
+      "difficulty": 1123,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb6dPc7dPd7dPf5dPg7dPh7sKf1sPa2sPb2sPc2sPd4sPf2sPg2/e5/f7/c8/e8"
+    },
+    {
+      "id": "1334198218",
+      "difficulty": 1326,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb2dPb7dPd5dPe6dPf7dPg7dPh6sKb1sPa2sPc2sPf2sPf5sPg2sPh2/e1/a5/e7/c5"
+    },
+    {
+      "id": "2396478724",
+      "difficulty": 1099,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPe7dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPh2/d7/b6/b6/a3"
+    },
+    {
+      "id": "4277927938",
+      "difficulty": 1094,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc6dPg7dPh7sKb1sPa2sPb3sPc2/e6/d6/a8/d8"
+    },
+    {
+      "id": "2723742790",
+      "difficulty": 1200,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPb7dPc7dPh7sKh2sPf2sPg2/e5/d7/a7/a1"
+    },
+    {
+      "id": "3543930797",
+      "difficulty": 1278,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPc5dPh2sKd7sPa4sPc3sPd5/c7/c8/a7/c6"
+    },
+    {
+      "id": "1005480312",
+      "difficulty": 1235,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe6dPf7dPg7dPh7sKd1sPa2sPc4sPe3sPf3sPg2sPh2/e1/g3/e5/e5"
+    },
+    {
+      "id": "734429595",
+      "difficulty": 2154,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKb8dPa6dPb7dPc6dPf5dPf7dPg4dPg6sKg2sPa2sPc5sPd6sPf2sPg3sPh2/b4/b7/b7/c7"
+    },
+    {
+      "id": "4184824063",
+      "difficulty": 932,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf7dPg6dPh7sKb1sPb3sPe3sPf2sPg2sPh2/f4/c7/a8/c8"
+    },
+    {
+      "id": "3877139797",
+      "difficulty": 1586,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKa8dPb4dPh2sKc5sPa5sPc2/c5/b6/g1/h8"
+    },
+    {
+      "id": "3234320106",
+      "difficulty": 753,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa6dPb7dPg7sKa1sPa2sPb3/f4/f8/f8/f8"
+    },
+    {
+      "id": "3974174428",
+      "difficulty": 2286,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd7dPa7dPb7dPc7dPd6dPe5dPf6dPh7sKe1sPa2sPb2sPc2sPd3sPe4sPf4sPg2/c4/e6/e6/e8"
+    },
+    {
+      "id": "728746236",
+      "difficulty": 1416,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb7dPe7dPf4dPf5dPh7sKd1sPa2sPb2sPc2sPd4sPf2sPg2sPh2/c7/a6/a8/b8"
+    },
+    {
+      "id": "3336850186",
+      "difficulty": 1047,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb6dPc4dPc7dPg6dPh7sKb1sPa2sPb5sPc6sPg2sPh3/d1/d8/a7/c7"
+    },
+    {
+      "id": "3896779874",
+      "difficulty": 2073,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb6dPc7dPe5dPg7dPh7sKb1sPa2sPb2sPh2/a6/c8/c8/a6"
+    },
+    {
+      "id": "3921699370",
+      "difficulty": 1102,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPc6dPc7dPg5sKb1sPa2sPb4sPh2/h6/h8/b7/c5"
+    },
+    {
+      "id": "437664237",
+      "difficulty": 1896,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb6dPa7dPb7dPf6dPh6sKb4sPb3sPc4sPf3/c4/c5/a6/c6"
+    },
+    {
+      "id": "2422155093",
+      "difficulty": 2019,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa4dPa5dPd2dPg5dPh6sKf1sPb2sPf2sPg2sPh2/e4/c5/c5/a1"
+    },
+    {
+      "id": "1912470523",
+      "difficulty": 1816,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPb7dPc5dPe2dPg7dPh7sKb3sPc3sPc4sPg2sPh3/a1/a8/b8/b8"
+    },
+    {
+      "id": "3695617803",
+      "difficulty": 1388,
+      "revision": 1,
+      "idea": "checkmate:P:P:-:dKa7dPb6dPh2sKg7sPa5sPf6/a5/b6/a8/b7"
+    },
+    {
+      "id": "1219418786",
+      "difficulty": 1383,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKa8dPa6dPb7dPf4dPg5dPh6sKc5sPb4/c5/b6/e3/f8"
+    },
+    {
+      "id": "2266637348",
+      "difficulty": 1077,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPg7dPh7sKe2sPa2sPb2sPc2sPd4sPe3sPg2sPh2/a5/c7/e8/b5"
+    },
+    {
+      "id": "3298429445",
+      "difficulty": 1143,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc5dPe7dPf7dPg7dPh7sKd1sPb3sPd5sPf2sPg2sPh2/e5/c7/e8/b5"
+    },
+    {
+      "id": "1633893533",
+      "difficulty": 1225,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc7dPh6sKb1sPa2sPb2sPc2sPf2sPh4/a3/f8/e8/d8"
+    },
+    {
+      "id": "813247519",
+      "difficulty": 1251,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPh7sKb1sPb2sPc2sPf2sPg2sPh2/d1/d8/c8/d7"
+    },
+    {
+      "id": "3515656573",
+      "difficulty": 2168,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc3dPb4dPf5sKb1sPb3sPc2sPf4sPh3/h1/d1/b3/c7"
+    },
+    {
+      "id": "3946141165",
+      "difficulty": 1015,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb6dPa6dPc6dPg6dPh5sKc3sPa4sPb4/a4/a5/b5/b7"
+    },
+    {
+      "id": "2663565882",
+      "difficulty": 887,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKc8dPa6dPc7dPd5dPe6dPf7dPg7dPh7sKe1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/d3/a6/b8/b5"
+    },
+    {
+      "id": "3330802819",
+      "difficulty": 1683,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd5sPf2sPg2sPh2/c3/g3/e5/e5"
+    },
+    {
+      "id": "351910622",
+      "difficulty": 1175,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb7dPg7dPh7sKa1sPa2sPb2sPh2/c7/a6/a8/b8"
+    },
+    {
+      "id": "670684240",
+      "difficulty": 1768,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPd4dPe5dPg5sKb1sPa2sPb2sPc2sPd3sPe4/e6/e8/e8/e8"
+    },
+    {
+      "id": "1574208258",
+      "difficulty": 2025,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa3dPa5dPb5dPc6sKc2sPc3/g1/c1/a4/a1"
+    },
+    {
+      "id": "2568786827",
+      "difficulty": 753,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPc2dPc6dPh5sKf3sPa2/g1/g8/e8/e8"
+    },
+    {
+      "id": "3512194092",
+      "difficulty": 1060,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPa7dPb7dPe4dPe7dPf7dPg7dPh7sKc1sPa2sPb2sPc3sPf2sPg2sPh2/e3/f4/e5/e5"
+    },
+    {
+      "id": "3825182089",
+      "difficulty": 1328,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPf6dPg7dPh7sKb1sPa2sPb2sPf2sPg2sPh2/g3/c7/d7/b5"
+    },
+    {
+      "id": "785492269",
+      "difficulty": 834,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb6dPc7sKb1sPa4sPb2sPc2/f5/f8/f8/f8"
+    },
+    {
+      "id": "1425478473",
+      "difficulty": 1833,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb7dPa7dPb6dPc7sKa2sPa3sPb2sPd5/c4/a6/b8/c6"
+    },
+    {
+      "id": "1899069575",
+      "difficulty": 1160,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKc8dPa2dPg7dPh7sKa6sPc6sPd4sPh3/d5/e7/b8/c7"
+    },
+    {
+      "id": "1358903317",
+      "difficulty": 1165,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPd5dPe6dPf7dPh7sKd1sPa3sPb2sPc2sPf2sPg2sPh2/g7/f8/d7/d6"
+    },
+    {
+      "id": "2762842813",
+      "difficulty": 1153,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe4dPf6dPg7dPh7sKb1sPa2sPb2sPf2sPg2sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "574640056",
+      "difficulty": 834,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPh7sKa1sPa2sPb2sPf2sPh2/c7/c8/c8/c8"
+    },
+    {
+      "id": "3243215806",
+      "difficulty": 897,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPb7dPc7dPe2dPe6sKa1sPa3sPb2sPc5/c4/a4/b8/g8"
+    },
+    {
+      "id": "1690451403",
+      "difficulty": 1693,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa6dPa7dPb5dPc3dPh2sKb8sPa3/h5/h6/g6/g6"
+    },
+    {
+      "id": "2783915395",
+      "difficulty": 1486,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPa6dPb5dPe4dPe7dPf7dPg7dPh7sKd1sPa5sPb2sPc2sPd5sPf2sPg2sPh2/e1/e3/b7/b6"
+    },
+    {
+      "id": "684059442",
+      "difficulty": 1463,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd5dPg7dPh7sKd1sPa4sPb2sPc2sPe2sPf2sPg2sPh3/a5/c7/a8/b8"
+    },
+    {
+      "id": "2699897727",
+      "difficulty": 1211,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb4dPb6dPd6dPg4dPh5sKa1sPa3sPd5sPe4sPg3/c1/c8/c8/c7"
+    },
+    {
+      "id": "2009225426",
+      "difficulty": 1644,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb6dPc7dPg7dPh7sKb1sPa2sPb2sPc2sPh3/d1/d8/c8/c7"
+    },
+    {
+      "id": "2253024846",
+      "difficulty": 942,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd4dPf6sKb1sPa2sPb2sPh2/c2/c7/a8/c8"
+    },
+    {
+      "id": "700898085",
+      "difficulty": 1337,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa7dPa6dPb7dPg5sKg1sPa2sPb5sPc4sPf3sPg2/b5/b6/a8/h8"
+    },
+    {
+      "id": "1897944024",
+      "difficulty": 1147,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe7dPf7dPg7dPh7sKd1sPa2sPc4sPe2sPf3sPg2sPh2/e1/g3/e5/e5"
+    },
+    {
+      "id": "371273574",
+      "difficulty": 1304,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPb6dPc4dPd5dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPe3sPf2sPg2sPh2/a5/b6/d7/c7"
+    },
+    {
+      "id": "2393648021",
+      "difficulty": 803,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPf6dPg5dPh7sKb1sPa3sPb2sPd3sPe4sPf2sPg2sPh2/c5/c7/a8/c8"
+    },
+    {
+      "id": "2916276819",
+      "difficulty": 1050,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPd5dPg4dPh5sKe1sPa4sPb3sPc2sPf4sPh4/d4/h8/e8/e8"
+    },
+    {
+      "id": "1626886879",
+      "difficulty": 1384,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPf5sKa1sPa2sPb2/c3/h8/h8/h8"
+    },
+    {
+      "id": "668113064",
+      "difficulty": 607,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa5dPb6dPc7dPd6dPh4sKe1/h5/h8/f8/f8"
+    },
+    {
+      "id": "3662433980",
+      "difficulty": 1895,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPa7dPc5dPd5dPe6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/e1/a5/e7/c5"
+    },
+    {
+      "id": "1232538247",
+      "difficulty": 1452,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPb7dPc4dPc7dPf5dPh7sKb1sPa2sPb2sPc2sPf4sPg3/e5/d7/a8/a7"
+    },
+    {
+      "id": "2141933249",
+      "difficulty": 985,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd4dPf4dPg5dPh6sKb1sPa3sPb2sPd3sPf3sPg4sPh5/c4/c7/a8/c8"
+    },
+    {
+      "id": "2586729408",
+      "difficulty": 514,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7sKb1sPa2sPb3sPc2/h1/h8/g8/g8"
+    },
+    {
+      "id": "739626640",
+      "difficulty": 925,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb5dPc7sKd2sPc6/d5/d8/a7/d4"
+    },
+    {
+      "id": "3544174934",
+      "difficulty": 924,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPf6dPg6dPh7sKb1sPb2sPe4sPf4sPg3sPh2/c5/c7/a8/c8"
+    },
+    {
+      "id": "2455642367",
+      "difficulty": 1506,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPc6dPc7dPe6dPf5sKf6/a3/a8/d7/d1"
+    },
+    {
+      "id": "2887466958",
+      "difficulty": 1001,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPb5dPc5dPg2sKc3sPa3sPb2/b2/b4/b4/b4"
+    },
+    {
+      "id": "1549309053",
+      "difficulty": 1438,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd5dPe6dPf7dPg7dPh7sKb1sPa2sPb2sPe2sPf3sPg2sPh2/e1/g3/e5/e5"
+    },
+    {
+      "id": "4230886648",
+      "difficulty": 1117,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPb7dPd6dPe5dPg6dPh7sKb2sPb5sPe4sPf3sPg2sPh3/d5/a2/b8/a7"
+    },
+    {
+      "id": "3431237070",
+      "difficulty": 1644,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb7dPc7dPd6dPe3dPg7dPh7sKb1sPc2sPg3sPh2/f8/c8/c8/e6"
+    },
+    {
+      "id": "259180543",
+      "difficulty": 1996,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa3dPa4dPg6dPh4sKc3sPd4sPh3/d8/e7/a2/e2"
+    },
+    {
+      "id": "1845092019",
+      "difficulty": 1316,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa8dPh6sKc7sPa7sPb6sPh4/b6/b7/a7/b8"
+    },
+    {
+      "id": "2099195967",
+      "difficulty": 2006,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPd4dPf7dPg7dPh6sKf1sPa2sPb2sPc2sPf2sPg2sPh2/e3/e8/e8/b5"
+    },
+    {
+      "id": "2828515727",
+      "difficulty": 1166,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPf6dPg5dPh5sKf1sPa2sPb2sPf2sPg2sPg3/c3/c7/a8/c8"
+    },
+    {
+      "id": "1374431643",
+      "difficulty": 1582,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPb7dPc6dPg5sKh2sPb6sPc2sPc5/c3/a5/b8/a7"
+    },
+    {
+      "id": "4116742667",
+      "difficulty": 1298,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPg6dPh5sKc6sPb7/g7/g8/d8/d8"
+    },
+    {
+      "id": "1776845683",
+      "difficulty": 1742,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPc7dPd3dPe7dPf7dPg7dPh7sKb1sPa2sPb2sPd4sPe3sPf2sPg2sPh2/c3/c7/e8/c8"
+    },
+    {
+      "id": "2136763636",
+      "difficulty": 2263,
+      "revision": 1,
+      "idea": "checkmate:P:P:-:dKb8dPb7dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPb2sPb6sPd4sPe3sPf2sPg2sPh2/b6/c7/c7/c7"
+    },
+    {
+      "id": "3134811278",
+      "difficulty": 896,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPg7dPh7sKb1sPa2sPb2sPe4sPg2sPh2/d2/d8/d8/d8"
+    },
+    {
+      "id": "852273922",
+      "difficulty": 1840,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc8dPa4sKa2sPa3sPb2sPe4/d5/e6/b8/a7"
+    },
+    {
+      "id": "1612263822",
+      "difficulty": 1113,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa7dPa6dPg3dPh4sKa2sPa4/c6/a6/b8/d8"
+    },
+    {
+      "id": "2937776283",
+      "difficulty": 1236,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKc1sPa2sPb2sPc2sPf2sPh2/f4/c7/c7/c7"
+    },
+    {
+      "id": "2819932622",
+      "difficulty": 2274,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKd8dPa7dPb7dPc7dPe7dPf4dPg7sKe2sPa2sPb2sPc2sPc3sPe5sPg2sPh2/d7/f5/d4/d4"
+    },
+    {
+      "id": "4255361443",
+      "difficulty": 1646,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa7dPa5dPb6dPc7dPd5dPg4dPh7sKa2sPa3sPc2/c6/c7/a6/b8"
+    },
+    {
+      "id": "770653985",
+      "difficulty": 1681,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPa7dPb6dPe6dPg5sKa3sPa2sPb3sPc2/c2/c4/c4/c4"
+    },
+    {
+      "id": "1387974878",
+      "difficulty": 2032,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa7dPa6dPc7dPd6dPe5dPf4dPg3sKf1sPb4sPc4sPd5sPe4sPf3sPg2/a5/a6/a6/c5"
+    },
+    {
+      "id": "99630276",
+      "difficulty": 1753,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPh6sKa2sPa3sPb2sPf2sPg4sPh3/d4/d8/c8/c8"
+    },
+    {
+      "id": "3680267370",
+      "difficulty": 631,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPe5dPh4sKh3sPa3sPb4/g1/g8/f8/f8"
+    },
+    {
+      "id": "869848584",
+      "difficulty": 400,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPe3dPh7sKa3sPa2sPb3sPg4/f1/f8/e8/e8"
+    },
+    {
+      "id": "455945721",
+      "difficulty": 1008,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPe3sPf3sPg2sPh2/c3/c7/e8/b5"
+    },
+    {
+      "id": "2538661291",
+      "difficulty": 1565,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd5dPf7dPg7dPh7sKb1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh2/a5/c7/a8/b8"
+    },
+    {
+      "id": "361385921",
+      "difficulty": 963,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPf6dPf7dPg7dPh6sKa1sPa2sPb2sPb3sPf2sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "3368619493",
+      "difficulty": 1223,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb7dPc6dPd6dPg5dPh6sKb1sPa2sPb2sPc2sPf3sPg2sPh2/a5/a7/c8/a8"
+    },
+    {
+      "id": "1698000482",
+      "difficulty": 1219,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPb5dPc7dPg6sKe3sPg4/f6/d8/b7/c7"
+    },
+    {
+      "id": "3331822817",
+      "difficulty": 2269,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKd8dPa7dPb7dPf6dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPc5sPe2sPf2sPg2sPh2/d4/e6/e7/d6"
+    },
+    {
+      "id": "3402035549",
+      "difficulty": 2217,
+      "revision": 1,
+      "idea": "checkmate:R:P:-:dKa7dPa6dPb7dPc5dPd6dPg6sKa1sPa2sPb2sPc4sPd5/b6/a6/a6/c7"
+    },
+    {
+      "id": "3345003077",
+      "difficulty": 1454,
+      "revision": 1,
+      "idea": "checkmate:K:P:-:dKa8dPa6dPb6dPd5dPe3dPe6dPh7sKb5sPb4sPf4/b5/b6/a5/a5"
+    },
+    {
+      "id": "4185422077",
+      "difficulty": 1524,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb7dPc7dPh2dPh3sKh1sPd4/f2/f5/b8/f8"
+    },
+    {
+      "id": "4082030672",
+      "difficulty": 1659,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd6dPe5dPg7dPh7sKe1sPa2sPb2sPc2sPd3sPe4sPf2sPh2/f7/c7/e8/f6"
+    },
+    {
+      "id": "3797042865",
+      "difficulty": 1111,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd6dPe5dPf5dPg7dPh7sKb1sPa4sPb2sPc2sPd3sPe4sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "4090198954",
+      "difficulty": 1302,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPd6dPe7dPf5dPf7dPh7sKg1sPa5sPb2sPc2sPf2sPg2sPh2/f1/a6/a7/c6"
+    },
+    {
+      "id": "2006385428",
+      "difficulty": 1164,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb7dPc7dPg6dPh7sKb2sPa2sPb3sPc2sPf3sPh2/f7/d7/b8/d8"
+    },
+    {
+      "id": "4254715486",
+      "difficulty": 2217,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKc6dPb6dPd6sKa2sPa3sPb2sPd3sPe4/d5/e7/b5/a4"
+    },
+    {
+      "id": "683783030",
+      "difficulty": 1560,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPb6dPc3sKb3sPa3sPb4/a3/a4/a6/b5"
+    },
+    {
+      "id": "2339180908",
+      "difficulty": 2252,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc5dPe4dPe7dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/d2/a5/b6/c7"
+    },
+    {
+      "id": "2602027678",
+      "difficulty": 1501,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPe3dPf5dPf6dPh7sKb2sPa2sPg2sPh2/d1/d8/c8/b6"
+    },
+    {
+      "id": "2915659952",
+      "difficulty": 884,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPb7dPf5sKb2sPa2sPc3sPf4/h6/h8/d8/d8"
+    },
+    {
+      "id": "2799193361",
+      "difficulty": 942,
+      "revision": 1,
+      "idea": "checkmate:N:P:-:dKa7dPa6dPb7dPc6dPh6sKb2sPa5/e5/c6/a8/e8"
+    },
+    {
+      "id": "3454031682",
+      "difficulty": 1803,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe7dPf6dPf7dPh7sKd1sPa2sPb2sPd5sPf2sPg2sPh2/c3/g3/e5/e6"
+    },
+    {
+      "id": "2932453289",
+      "difficulty": 1081,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa7dPa6dPb7dPd5dPd6dPe3dPf3sKb2sPa5sPb3sPc2sPf2/d8/b6/b8/h8"
+    },
+    {
+      "id": "3689260871",
+      "difficulty": 1489,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb5dPg7sKc6sPf4/h1/h8/a7/b5"
+    },
+    {
+      "id": "1435920384",
+      "difficulty": 859,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPf2sKb1sPa2sPb3sPh2/g7/g8/f8/f8"
+    },
+    {
+      "id": "474765758",
+      "difficulty": 1124,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd5dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe3sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "1110952824",
+      "difficulty": 1133,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe5dPf6dPh6sKb1sPa2sPb3sPh5/g7/c7/a8/c8"
+    },
+    {
+      "id": "3661561753",
+      "difficulty": 1107,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa5dPa6dPb5dPe5dPh4sKb1sPa3sPb2sPc2sPe4sPh2/b2/b4/a4/a6"
+    },
+    {
+      "id": "1985669451",
+      "difficulty": 2177,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa5dPa6dPb4dPh5sKa2sPa3sPb3sPh2/e6/e5/b5/b4"
+    },
+    {
+      "id": "3155252767",
+      "difficulty": 1807,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPb5dPc6dPg5dPh5sKa6sPc3sPf3sPh2/c5/d7/c8/b6"
+    },
+    {
+      "id": "3591683681",
+      "difficulty": 1070,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/d5/b6/b6/a3"
+    },
+    {
+      "id": "638909853",
+      "difficulty": 747,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc6dPc7dPf6dPg5sKa2sPa3sPb2sPc2sPg2sPh3/h7/h8/g8/g8"
+    },
+    {
+      "id": "3330055909",
+      "difficulty": 843,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb8dPa7dPb7dPc5dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPf3sPg2sPh2/c1/f4/e5/e5"
+    },
+    {
+      "id": "2546380244",
+      "difficulty": 1627,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPb4dPb7sKc7sPe7/e8/a8/a8/e8"
+    },
+    {
+      "id": "3016305764",
+      "difficulty": 1790,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPc7dPg6dPh7sKb5sPb2sPh2/c5/a6/a7/c7"
+    },
+    {
+      "id": "1446867409",
+      "difficulty": 1277,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPc4dPc7dPd4dPf7dPg7dPh7sKd1sPa4sPb2sPe2sPf2sPf4sPh2/a5/c7/e8/d6"
+    },
+    {
+      "id": "974865410",
+      "difficulty": 767,
+      "revision": 1,
+      "idea": "checkmate:R:R:-:dKb8dPa7dPb7dPc7dPf7dPg7dPh7sKg1sPa4sPb3sPf2sPg2sPh2/e1/e8/d8/d8"
+    },
+    {
+      "id": "1528908896",
+      "difficulty": 989,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPh7sKf1sPa2sPf2sPg3sPh2/e1/e8/e8/e8"
+    },
+    {
+      "id": "291959299",
+      "difficulty": 1392,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa7dPa6dPb6sKb2sPa2sPb3sPc2sPd4sPe5/e7/c6/a8/d8"
+    },
+    {
+      "id": "1803384976",
+      "difficulty": 2264,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKc5dPa5dPd5dPg4sKc3sPa3sPb3sPg3/f4/c7/f3/b4"
+    },
+    {
+      "id": "4110184624",
+      "difficulty": 1717,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb5dPb7dPc7dPe7dPf7dPg7dPh7sKd1sPb2sPb6sPc2sPd4sPe5sPf2sPg2sPh2/a1/a8/a8/a5"
+    },
+    {
+      "id": "3318207732",
+      "difficulty": 749,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPe5dPf6dPg7dPh7sKb1sPa2sPb2sPf4sPg2sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "3052848593",
+      "difficulty": 1121,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb6dPd4dPf2sKf1sPa6sPc2sPh2/g5/g8/f8/f8"
+    },
+    {
+      "id": "3878208647",
+      "difficulty": 1972,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa6dPb6dPf7dPg7dPh7sKa1sPb2sPg3sPh2/a2/b4/a7/a2"
+    },
+    {
+      "id": "3415508801",
+      "difficulty": 2030,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPd2sPf3sPh2/e5/c7/e8/d6"
+    },
+    {
+      "id": "2454769647",
+      "difficulty": 1531,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa6dPb6dPc7dPd6dPe5dPg7dPh6sKb1sPa2sPb2sPc4sPd3sPg3sPh4/e4/a8/d7/c6"
+    },
+    {
+      "id": "2658103911",
+      "difficulty": 1831,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa4dPa7dPc6dPd4dPg5dPh6sKa2sPb2sPc2sPe7sPg3/d7/d8/d8/d8"
+    },
+    {
+      "id": "84091308",
+      "difficulty": 881,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPb7dPc6dPf7dPh7sKa1sPa3sPb2/b4/f8/d8/d8"
+    },
+    {
+      "id": "3145111907",
+      "difficulty": 929,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPg6dPh7sKb3sPa3sPb2sPd5/d4/h8/f8/f8"
+    },
+    {
+      "id": "3257653690",
+      "difficulty": 1189,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPe7dPf7dPg7dPh7sKc1sPb3sPd5sPg2sPh2/c3/c7/e8/b5"
+    },
+    {
+      "id": "2559063908",
+      "difficulty": 1597,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa7dPb7dPc6dPd5dPg7dPh6sKa1sPa2sPb2sPc5sPd4sPg2sPg3/a4/a7/a7/a3"
+    },
+    {
+      "id": "428735482",
+      "difficulty": 1139,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPc7dPf6sKb1sPa2sPb2sPc2/f5/c8/c8/g8"
+    },
+    {
+      "id": "2977353961",
+      "difficulty": 1885,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb6dPa3dPb5dPc6dPh7sKb3sPc3sPg4sPh3/d6/c8/c5/f5"
+    },
+    {
+      "id": "2428562418",
+      "difficulty": 1305,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7dPc7sKb1sPa2sPb2sPc3/d1/d8/a7/c5"
+    },
+    {
+      "id": "802624019",
+      "difficulty": 1566,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb3dPc7dPe7dPf7dPg7dPh7sKa1sPa2sPd4sPe2sPf2sPg2sPh2/c3/c7/e8/c8"
+    },
+    {
+      "id": "4160423246",
+      "difficulty": 1611,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb6dPe7dPf7dPg7dPh7sKb1sPa2sPb2sPd4sPe2sPf2sPg2sPh2/a5/b6/b7/c6"
+    },
+    {
+      "id": "2965607263",
+      "difficulty": 1341,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPf4dPh6sKd1sPa2sPb3sPc5sPd4sPh2/g7/e7/c8/e8"
+    },
+    {
+      "id": "4179462472",
+      "difficulty": 1113,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa7dPb6dPc6dPd4dPd5dPh5sKf1sPd3sPf3sPg2sPh3/d1/a1/b7/a8"
+    },
+    {
+      "id": "3196514232",
+      "difficulty": 545,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPe7dPh7sKg3sPa2sPg4sPh3/f3/f8/e8/e8"
+    },
+    {
+      "id": "1726956928",
+      "difficulty": 1069,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPh6sKb1sPa2sPb3sPf4/e5/c7/a8/c8"
+    },
+    {
+      "id": "1811514455",
+      "difficulty": 948,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe7dPf7dPg7dPh7sKb1sPa2sPb2sPe2sPf3sPg2sPh2/d2/f4/e5/e5"
+    },
+    {
+      "id": "2534435059",
+      "difficulty": 1630,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa8dPa7dPb7dPd4dPf7dPg7dPh7sKd1sPa3sPb2sPc2sPc5sPe2sPf2sPg2sPh2/a4/b6/b6/b4"
+    },
+    {
+      "id": "1828530389",
+      "difficulty": 940,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPf5dPg4dPh6sKa1sPa2sPb3sPc5sPd6sPg3sPh2/g7/c7/a8/d8"
+    },
+    {
+      "id": "1905053127",
+      "difficulty": 1761,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa8dPa6dPc5dPc7dPd4dPd6dPf5dPf6dPh7sKb2sPa2sPb3sPc4sPe3sPf2sPg3sPh2/a4/a6/a6/a6"
+    },
+    {
+      "id": "1981527272",
+      "difficulty": 773,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPh3sKa2sPa3sPb2sPe4/f4/c7/a8/c8"
+    },
+    {
+      "id": "2947962305",
+      "difficulty": 1614,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa7dPb6dPc6sKf1sPd3sPf2sPf3sPh3/e3/b6/a8/a6"
+    },
+    {
+      "id": "1252562509",
+      "difficulty": 942,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPf5dPg7dPh7sKd1sPa2sPb2sPc2sPe4sPg2sPh2/e1/g3/f4/f4"
+    },
+    {
+      "id": "1648532789",
+      "difficulty": 1635,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa7dPc7dPd6dPe5dPh5sKb1sPb3sPc2sPh3/d8/c6/c6/f8"
+    },
+    {
+      "id": "1620992251",
+      "difficulty": 1386,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe6dPf6dPg7dPh5sKa3sPa2sPb3sPh3/c5/c7/a8/c8"
+    },
+    {
+      "id": "4109612209",
+      "difficulty": 1079,
+      "revision": 1,
+      "idea": "checkmate:P:P:-:dKb8dPa6dPc7dPf6dPg5sKb2sPb6sPf2/b6/c7/a7/b8"
+    },
+    {
+      "id": "1737959220",
+      "difficulty": 1057,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb6dPa7dPb7dPc6dPh3sKb3sPa4sPb4/a4/a5/b5/g5"
+    },
+    {
+      "id": "3294120536",
+      "difficulty": 1644,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPc6dPd5dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPc2sPf2sPg2sPh2/a5/b6/b7/c6"
+    },
+    {
+      "id": "3405992331",
+      "difficulty": 1563,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa3dPb6dPc7dPd6dPe7sKa6sPd5sPh2/d8/c6/a8/c8"
+    },
+    {
+      "id": "2120709736",
+      "difficulty": 1799,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa6dPa4dPb6dPc6dPd4dPg6sKd1sPb3sPg5/g8/a8/b5/a4"
+    },
+    {
+      "id": "2644611826",
+      "difficulty": 669,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa6dPb7sKb1sPa3sPg3sPh2/h7/h8/g8/g8"
+    },
+    {
+      "id": "4227886130",
+      "difficulty": 1206,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc5dPd4dPf7dPg7dPh7sKd1sPa2sPb2sPc4sPd3sPe4sPg2sPh3/e1/a5/e7/c5"
+    },
+    {
+      "id": "637375495",
+      "difficulty": 1231,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa6dPb7dPd6dPe5dPg7dPh7sKb1sPa2sPb2sPd5sPf3sPg2sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "1733328815",
+      "difficulty": 1254,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKa7dPa6dPb6dPf6dPg7dPh5sKf1sPa2sPc3sPd3sPd4sPg2sPh2/c6/b6/a8/a6"
+    },
+    {
+      "id": "1805181975",
+      "difficulty": 879,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPe4dPf5dPf6sKf4sPe3/h1/h8/g8/g8"
+    },
+    {
+      "id": "338959104",
+      "difficulty": 1120,
+      "revision": 1,
+      "idea": "checkmate:P:P:-:dKb8dPa7dPc6sKa3sPb5sPc2sPc5sPg3sPh2/b5/c6/b4/b4"
+    },
+    {
+      "id": "315372508",
+      "difficulty": 1409,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa7dPb7dPc7dPe7dPf7dPg7dPh7sKd1sPa2sPb3sPd3sPf3sPg2sPh2/e4/d5/c8/d7"
+    },
+    {
+      "id": "1311712155",
+      "difficulty": 1656,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPf7dPg7dPh7sKb1sPa2sPb2sPf2sPg2sPh2/f4/c7/d7/b5"
+    },
+    {
+      "id": "1988531954",
+      "difficulty": 1116,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc6dPa6dPb6dPd7dPf5dPh3sKc3sPa3sPc2sPc4sPd6sPh2/g8/c8/b7/c7"
+    },
+    {
+      "id": "3030949409",
+      "difficulty": 903,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPa7dPb7dPc7dPh5sKd1sPa3sPb2sPc2/g2/g8/f8/f8"
+    },
+    {
+      "id": "3634781225",
+      "difficulty": 1534,
+      "revision": 1,
+      "idea": "checkmate:K:-:-:dKa6dPa7dPc7dPf4dPg5dPh7sKc5sPc3sPd3sPh3/c5/c6/g2/a1"
+    },
+    {
+      "id": "1866371300",
+      "difficulty": 793,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKb8dPa7dPb7dPe7dPf7dPg7dPh7sKd1sPa2sPb2sPf3sPg2sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "2619635296",
+      "difficulty": 1380,
+      "revision": 1,
+      "idea": "checkmate:P:P:-:dKb8dPc7dPe5dPe6dPf7dPg4sKb1sPa3sPb4sPc2sPd6sPh3/d6/c7/c7/a7"
+    },
+    {
+      "id": "3807402276",
+      "difficulty": 1338,
+      "revision": 1,
+      "idea": "checkmate:N:N:-:dKb8dPa6dPb2dPb7dPc7dPf6dPg4dPg7sKb1sPc2sPe4sPh4/d4/c6/c6/a7"
+    },
+    {
+      "id": "2804517347",
+      "difficulty": 1628,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa5dPb5sKa2sPb2sPe4sPh2/c5/a7/b4/a3"
+    },
+    {
+      "id": "1127984207",
+      "difficulty": 1809,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPh7sKc2sPa2sPb2sPd6sPg2sPh2/f6/d8/c8/c7"
+    },
+    {
+      "id": "429237893",
+      "difficulty": 975,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc4dPd5dPe6dPf7dPg7dPh7sKd1sPa3sPb2sPc2sPd4sPe3sPf2sPg2sPh2/e1/a5/e7/c5"
+    },
+    {
+      "id": "2314667402",
+      "difficulty": 1777,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb7dPe4dPf5dPg7dPh6sKg1sPb6sPe3sPf4sPg3sPh4/a1/a8/a8/a5"
+    },
+    {
+      "id": "4154081292",
+      "difficulty": 1090,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7sKa1sPa2sPb2sPg5sPh3/h7/c7/a8/c8"
+    },
+    {
+      "id": "1392569370",
+      "difficulty": 1930,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKb8dPa2dPg6dPh5sKc3sPd5sPg5sPh4/c7/a6/a8/e8"
+    },
+    {
+      "id": "2162003414",
+      "difficulty": 947,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKa7dPa6dPb7dPh7sKc5sPb3sPc3/c7/b6/b8/g8"
+    },
+    {
+      "id": "3828710806",
+      "difficulty": 1713,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPd5dPe6dPf7dPg7dPh7sKf1sPa6sPd4sPg2/b6/b7/b7/b7"
+    },
+    {
+      "id": "934555506",
+      "difficulty": 1023,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPb7dPc5dPd6dPf5dPg7dPh7sKd1sPb3sPb6sPc4sPd3sPe4sPf3sPg2sPh2/e2/a2/b8/a7"
+    },
+    {
+      "id": "3871950498",
+      "difficulty": 967,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKc5dPa7dPb6dPc6dPd5sKc2sPa4sPb3sPc3sPg3/b3/b4/c4/g4"
+    },
+    {
+      "id": "499461157",
+      "difficulty": 1545,
+      "revision": 1,
+      "idea": "checkmate:N:-:-:dKa7dPe5dPf6dPg7dPh7sKa5sPa3/b4/c6/a8/d8"
+    },
+    {
+      "id": "3989745674",
+      "difficulty": 1444,
+      "revision": 1,
+      "idea": "checkmate:Q:R:-:dKa8dPa7dPb7dPh6sKa1sPa2sPb2sPh2/c7/d8/d8/d8"
+    },
+    {
+      "id": "1127679397",
+      "difficulty": 837,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPb7dPe4dPf5dPf7dPh7sKb1sPa3sPb2sPg4sPh3/c7/c8/c8/c8"
+    },
+    {
+      "id": "2530312444",
+      "difficulty": 882,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb6dPe6dPg4dPh5sKb1sPb2sPe3sPg3/c6/c8/b7/c7"
+    },
+    {
+      "id": "778793985",
+      "difficulty": 1467,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa3dPb7dPc4sKa1sPc3/d5/a5/b8/f4"
+    },
+    {
+      "id": "1187366376",
+      "difficulty": 1826,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb7dPc6dPd6dPe5dPf5dPg7dPh7sKd1sPa4sPb2sPc4sPd5sPe3sPf2sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "2064785965",
+      "difficulty": 1589,
+      "revision": 1,
+      "idea": "checkmate:N:B:-:dKa8dPd5dPf6dPg4sKf1sPa7sPc4sPd4sPf2sPg2/b5/c7/c7/b8"
+    },
+    {
+      "id": "4125798489",
+      "difficulty": 1859,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa7dPb7dPc6dPd4dPe3dPh5sKa1sPf3sPf6/b2/b6/a8/b7"
+    },
+    {
+      "id": "490365435",
+      "difficulty": 878,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa6dPb5dPc6sKb1sPa3sPb4/d3/d8/b7/d7"
+    },
+    {
+      "id": "1237210213",
+      "difficulty": 1075,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPd6dPg7sKa1sPa3sPb2sPh3/c3/c7/a8/c8"
+    },
+    {
+      "id": "2433694163",
+      "difficulty": 1292,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPg7dPh7sKd1sPa2sPb2sPf2sPg2sPh2/c3/c7/e8/b5"
+    },
+    {
+      "id": "2648355633",
+      "difficulty": 1466,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPc7dPd5dPe6dPf5dPg5dPh6sKc2sPb2sPb3sPc6sPd4sPe3sPf2sPg2sPh3/c1/a1/a7/a7"
+    },
+    {
+      "id": "1505585182",
+      "difficulty": 400,
+      "revision": 1,
+      "idea": "checkmate:R:Q:-:dKb8dPa7dPb7dPc7dPf6dPh7sKb1sPa3sPb2sPc2sPh4/g1/g8/f8/f8"
+    },
+    {
+      "id": "4017203781",
+      "difficulty": 1325,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPc7dPg4sKa1sPa2sPb2sPe6/h4/h8/g8/g8"
+    },
+    {
+      "id": "2558204661",
+      "difficulty": 691,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKa8dPa7dPb7dPg4sKh4sPh3/g5/g8/f8/f8"
+    },
+    {
+      "id": "3278508208",
+      "difficulty": 2316,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPa7dPb7dPe6dPf7dPg7dPh7sKa1sPa2sPb2sPe2sPf2sPg2sPh2/c1/c8/e7/c7"
+    },
+    {
+      "id": "3115032887",
+      "difficulty": 1154,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPb7dPc7dPd5dPe7dPg4dPh6sKd1sPa3sPb2sPe3sPf2sPg2sPh2/c3/c7/e8/b5"
+    },
+    {
+      "id": "4051669566",
+      "difficulty": 1079,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb7dPe6dPf7dPg4dPg7sKg1sPa2sPb2sPe5sPf2sPg2sPh2/c3/c7/a8/c8"
+    },
+    {
+      "id": "1709225145",
+      "difficulty": 1837,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa7dPb7dPc5dPf6dPg7dPh7sKd2sPb2sPe4sPf2sPg2sPh2/c3/h3/f5/f5"
+    },
+    {
+      "id": "1286327429",
+      "difficulty": 1530,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKa4dPb6dPd4dPf5sKa2sPb2sPf3/b2/b3/b4/c4"
+    },
+    {
+      "id": "714996501",
+      "difficulty": 1231,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPb6dPd6dPf4dPh4sKa2sPa3sPb2sPc6/g1/b6/c8/b7"
+    },
+    {
+      "id": "4248677312",
+      "difficulty": 1463,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7dPd5dPg7dPh7sKb1sPa3sPb2sPc2sPe2sPf2sPg2sPh2/a5/c7/a8/b8"
+    },
+    {
+      "id": "3418138327",
+      "difficulty": 935,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc8dPa7dPb6dPc7dPg5dPh5sKb1sPa3sPb4sPc2/h6/h8/f8/f8"
+    },
+    {
+      "id": "1582036166",
+      "difficulty": 1444,
+      "revision": 1,
+      "idea": "checkmate:Q:N:-:dKa8dPa7dPb6dPd5dPe6dPf6dPg7dPh6sKg1sPa3sPd4sPe3sPf2sPg2sPh3/c1/c6/b7/e8"
+    },
+    {
+      "id": "2948989776",
+      "difficulty": 934,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKa8dPa7dPc7dPg7dPh7sKa5sPa3sPc4/b4/f8/d8/d8"
+    },
+    {
+      "id": "1037421132",
+      "difficulty": 1231,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKd8dPc6dPe2dPg4sKe6sPc5sPg3sPh2/h5/h8/f8/f8"
+    },
+    {
+      "id": "3102047932",
+      "difficulty": 2030,
+      "revision": 1,
+      "idea": "checkmate:Q:N:-:dKd8dPa7dPb7dPe4dPe7dPg7dPh7sKd1sPa2sPb2sPc2sPd3sPh2/g3/c7/e8/d6"
+    },
+    {
+      "id": "3206026313",
+      "difficulty": 1199,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc8dPa6dPb7dPd6dPe5dPg5dPh6sKb1sPb2sPc3sPd5sPg2sPh3/a7/a8/d7/b7"
+    },
+    {
+      "id": "1030363684",
+      "difficulty": 1390,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb6dPc7dPd6dPh7sKa1sPa2sPb2sPc4sPe4/g7/c7/a8/d8"
+    },
+    {
+      "id": "116197517",
+      "difficulty": 1961,
+      "revision": 1,
+      "idea": "checkmate:B:-:-:dKb1dPc5dPh7sKd3sPc4sPh2/a4/c2/a1/a7"
+    },
+    {
+      "id": "4195517587",
+      "difficulty": 982,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKb8dPa7dPb7dPc7sKg1sPa2sPh3/g7/c7/a8/c8"
+    },
+    {
+      "id": "3214872547",
+      "difficulty": 1066,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKb8dPa7dPb3dPb7dPe6dPf7dPg7dPh7sKb1sPa2sPd4sPe2sPf2sPg2sPh2/d2/f4/e5/e5"
+    },
+    {
+      "id": "607744020",
+      "difficulty": 1796,
+      "revision": 1,
+      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPf7dPg7dPh7sKd1sPa2sPc2sPd3sPf3sPg3sPh2/f4/c7/d7/h3"
+    },
+    {
+      "id": "3821129978",
+      "difficulty": 1793,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKc6dPa7dPb7dPc7dPf7dPh7sKe2sPa2sPb3sPc4sPd2sPe3sPf2sPh2/f5/b5/d6/c5"
+    },
+    {
+      "id": "20230565",
+      "difficulty": 1837,
+      "revision": 1,
+      "idea": "checkmate:Q:P:-:dKd8dPa7dPc7dPf5dPh7sKb2sPa2sPc2sPd3sPf3/b7/c7/e8/c8"
+    },
+    {
+      "id": "3444085796",
+      "difficulty": 540,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKb8dPb7dPe4dPh7sKc3sPc4sPh2/g2/g8/f8/f8"
+    },
+    {
+      "id": "300977762",
+      "difficulty": 1389,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd8dPa6dPb5dPd5dPe7dPf6dPg7dPh7sKd1sPb2sPb3sPc2sPd4sPe3sPe5sPg2sPh2/e1/a5/b6/b6"
+    },
+    {
+      "id": "2816454247",
+      "difficulty": 1587,
+      "revision": 1,
+      "idea": "checkmate:P:-:-:dKb5dPa7dPb7dPd7dPf5sKb1sPa2sPb3/a2/a4/a5/c5"
+    },
+    {
+      "id": "2473313809",
+      "difficulty": 1867,
+      "revision": 1,
+      "idea": "checkmate:R:-:-:dKc7dPc6dPh6sKa1/b3/b7/d8/e6"
+    },
+    {
+      "id": "3525094050",
+      "difficulty": 2043,
+      "revision": 1,
+      "idea": "checkmate:Q:-:-:dKd7dPa7dPb7dPc6dPe5dPf6dPg7dPh7sKd1sPa2sPb2sPc2sPe3sPf2sPg2sPh2/a5/c7/e6/f4"
     }
   ],
   "material": [
@@ -3441,254 +8691,304 @@
       {
         "id": "3178025573",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 2
       },
       {
         "id": "3869784597",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 4
       },
       {
         "id": "585558511",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 27
       },
       {
         "id": "1745524098",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 34
       },
       {
         "id": "1944318071",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 35
       },
       {
         "id": "1414528012",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 44
       },
       {
         "id": "1054703176",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 42
       },
       {
         "id": "995604114",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 49
       },
       {
         "id": "222867771",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 7
       },
       {
         "id": "3092352275",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 1
       },
       {
         "id": "2694407744",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 6
       },
       {
         "id": "2331449966",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 11
       },
       {
         "id": "3062635849",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 26
       },
       {
         "id": "1231071715",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 14
       },
       {
         "id": "2406010109",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 25
       },
       {
         "id": "4284777397",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 20
       },
       {
         "id": "199057264",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 31
       },
       {
         "id": "2328030278",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 39
       },
       {
         "id": "2062817710",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 40
       },
       {
         "id": "1766177932",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 41
       },
       {
         "id": "1120885270",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 33
       },
       {
         "id": "600070333",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 48
       },
       {
         "id": "3328074614",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 45
       },
       {
         "id": "3204179429",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 43
       },
       {
         "id": "509321271",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 47
       }
     ],
     "material": [
       {
         "id": "760693676",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 12
       },
       {
         "id": "1503873492",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 3
       },
       {
         "id": "3173535256",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 13
       },
       {
         "id": "4209211762",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 24
       },
       {
         "id": "2636538921",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 5
       },
       {
         "id": "3137609688",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 8
       },
       {
         "id": "2192581990",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 50
       },
       {
         "id": "2046967838",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 10
       },
       {
         "id": "1252373286",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 46
       },
       {
         "id": "1123442978",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 9
       },
       {
         "id": "1646593915",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 18
       },
       {
         "id": "1723966101",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 23
       },
       {
         "id": "569216369",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 16
       },
       {
         "id": "785398834",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 17
       },
       {
         "id": "2976455025",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 19
       },
       {
         "id": "3679293719",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 22
       },
       {
         "id": "1046739262",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 15
       },
       {
         "id": "534180471",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 29
       },
       {
         "id": "451950444",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 21
       },
       {
         "id": "1771211981",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 28
       },
       {
         "id": "863309183",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 30
       },
       {
         "id": "345906531",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 32
       },
       {
         "id": "812375788",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 37
       },
       {
         "id": "494356678",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 36
       },
       {
         "id": "3053786607",
         "difficulty": 3000,
-        "revision": 1
+        "revision": 1,
+        "challengeOrder": 38
       }
     ]
   }

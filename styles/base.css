@@ -2,9 +2,9 @@
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
-  --navy: #071625;
-  --surface: #10253b;
-  --recess: #0b1d30;
+  --navy: #06121f;
+  --surface: #0d2036;
+  --recess: #09192b;
   --stroke: #365571;
   --text: #eef7ff;
   --muted: #b7cee1;
@@ -28,7 +28,7 @@
   --hover-border: #6ea9d3;
   --header: #091a2cec;
   --badge: #234968;
-  --panel-gloss: #152e47;
+  --panel-gloss: #112840;
   --board-frame-gloss: #254865;
   --square-focus: #102a41;
   --square-hover: #153f5f99;
@@ -290,9 +290,9 @@ nav a.drop-after { translate: -7px 0; box-shadow: inset -2px 0 var(--focus); }
 
 @media (any-pointer: fine) {
   :root {
-    --cursor-point: url("../assets/cursor-point.svg") 12 3, pointer;
-    --cursor-open: url("../assets/cursor-open.svg") 16 16, grab;
-    --cursor-fist: url("../assets/cursor-fist.svg") 16 16, grabbing;
+    --cursor-point: url("../assets/cursor-point.svg?v=hand2") 12 2, pointer;
+    --cursor-open: url("../assets/cursor-open.svg?v=hand2") 16 16, grab;
+    --cursor-fist: url("../assets/cursor-fist.svg?v=hand2") 16 16, grabbing;
   }
   body, button:not(:disabled), a[href], summary, select,
   input:is([type="checkbox"], [type="radio"]), [role="button"] { cursor: var(--cursor-point); }
@@ -301,6 +301,6 @@ nav a.drop-after { translate: -7px 0; box-shadow: inset -2px 0 var(--focus); }
 }
 @media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
   .cursor-control-pressed :is(button:not(:disabled), a[href], summary, select, input[type="checkbox"], input[type="radio"], [role="button"]):hover {
-    cursor: url("../assets/cursor-press.svg") 12 3, pointer;
+    cursor: url("../assets/cursor-press.svg?v=hand2") 12 2, pointer;
   }
 }

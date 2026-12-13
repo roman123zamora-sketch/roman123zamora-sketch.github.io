@@ -151,3 +151,10 @@ body:has(.board-layout) .theme-scene { opacity: .26; }
 .retry-match li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .3rem .7rem; }
 .retry-match .captures { display: flex; flex-wrap: wrap; }
 .retry-match .captures svg { width: 1rem; height: 1rem; }
+
+@media (width <= 37rem) {
+  .match[data-seated][data-reviewing] { grid-template-areas: "board" "right" "players" "left"; }
+  .match[data-reviewing] .board-stage { scroll-margin-block-start: 1rem; }
+  .match[data-reviewing] .review-controls .action-row { flex-wrap: wrap; }
+  .result-dialog, .review-loader { max-block-size: calc(100dvh - 1.5rem); overflow-y: auto; }
+}

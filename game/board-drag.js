@@ -23,6 +23,7 @@ export function bindBoardDrag(board, { begin, end: finish, drop, captureIntent }
     if (follow < 1) frame = requestAnimationFrame(float);
   }
   let suppressClick = false;
+  let forwardingTap = false;
   const controller = new AbortController();
   const options = { signal: controller.signal };
 
@@ -79,8 +80,10 @@ export function bindBoardDrag(board, { begin, end: finish, drop, captureIntent }
       gesture.floatX = gesture.x;
       gesture.floatY = gesture.y;
       gesture.lastFrame = performance.now() - 16;
-      if (!begin(gesture.from, gesture.intent)) { clear(); return; }
-      board.querySelector(`[data-square="${gesture.from}"]`)?.setAttribute("data-drag-origin", "");
+      const started = gesture;
+      if (!begin(started.from, started.intent)) { clear(); return; }
+      if (gesture !== started) return;
+      board.querySelector(`[data-square="${started.from}"]`)?.setAttribute("data-drag-origin", "");
     }
     gesture.targetX = event.clientX;
     gesture.targetY = event.clientY;
@@ -90,16 +93,24 @@ export function bindBoardDrag(board, { begin, end: finish, drop, captureIntent }
 
   function end(event) {
     if (gesture?.id !== event.pointerId) return;
-    const { from, ghost, id, x, y, intent } = gesture;
+    const { from, ghost, id, x, y, intent, art } = gesture;
     const destination = event.type === "pointerup"
       ? document.elementFromPoint(event.clientX, event.clientY)?.closest("button[data-square]")
       : null;
     if (!ghost || event.type !== "pointerup") {
       clear(Boolean(ghost));
-      if (!ghost && event.pointerType === "touch" && destination && board.contains(destination) &&
-          destination.dataset.square === from && Math.hypot(event.clientX - x, event.clientY - y) < 7) {
+      if (!ghost && event.pointerType === "touch" && destination && board.contains(destination)) {
+        const target = destination.dataset.square;
+        const distance = Math.hypot(event.clientX - x, event.clientY - y);
         suppressClick = true;
-        destination.click();
+        if (target === from && distance < 7) {
+          forwardingTap = true;
+          try { destination.click(); } finally { forwardingTap = false; }
+        } else if (art && target !== from && distance >= 7 && begin(from, intent)) {
+          // A browser can coalesce the final movement into pointerup.
+          const accepted = drop(from, target, intent);
+          finish(!accepted);
+        }
       }
       return;
     }
@@ -137,7 +148,8 @@ export function bindBoardDrag(board, { begin, end: finish, drop, captureIntent }
     if (event.target === board) end(event);
   }, options);
   board.addEventListener("click", event => {
-    if (!suppressClick || !event.detail) return;
+    if (!suppressClick || forwardingTap ||
+        (!event.detail && !event.pointerType && !event.sourceCapabilities?.firesTouchEvents)) return;
     suppressClick = false;
     event.stopPropagation();
   }, { ...options, capture: true });

@@ -77,6 +77,11 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     let step = puzzle.steps[member.step];
     if (!isLegalPuzzleMove(step, move)) return;
     let accepted = puzzleChoice(step, move);
+    if (!accepted && puzzle.exactSolutions) {
+      if (Object.values(step.rejected ?? {}).some(candidate => candidate.from === from && candidate.to === to &&
+          (candidate.promotion ?? null) === (promotion ?? null))) finishRound(room, member, false);
+      return;
+    }
     if (!accepted) {
       member.checking = true;
       let proof;
@@ -147,7 +152,7 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     if (data?.command === "create") {
       const { seats, fails, seconds, group } = data.settings ?? {};
       if (!Number.isInteger(seats) || seats < 2 || seats > 6 || !Number.isInteger(fails) || fails < 1 || fails > 20 ||
-          !Number.isInteger(seconds) || seconds < 30 || seconds > 600 || typeof group !== "boolean") {
+          !Number.isInteger(seconds) || seconds < 30 || seconds > 600 || seconds % 30 !== 0 || typeof group !== "boolean") {
         return { error: "Choose valid battle settings." };
       }
       if (rooms.size >= 400 || [...rooms.values()].some(candidate => candidate.owner === user.id && candidate.state !== "finished")) {

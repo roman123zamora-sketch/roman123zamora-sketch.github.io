@@ -27,7 +27,8 @@ export async function libraryEntries() {
 }
 
 export function levelEntries(entries, level, category) {
-  if (level === challengeLevel) return entries.filter(entry => entry.challenge && (!category || entry.category === category));
+  if (level === challengeLevel) return entries.filter(entry => entry.challenge && (!category || entry.category === category))
+    .sort((a, b) => (a.challengeOrder ?? 0) - (b.challengeOrder ?? 0));
   const [low, high] = levels[level];
   return entries.filter(entry => !entry.challenge && entry.difficulty >= low &&
     (entry.difficulty < high || level === levels.length - 1 && entry.difficulty === high) &&
@@ -93,7 +94,7 @@ export function isLegalPuzzleMove(step, move) {
 
 export function puzzleChoice(step, move) {
   if (samePuzzleMove(step.move, move)) return step;
-  return step.alternatives?.find(branch => samePuzzleMove(branch.steps[0].move, move));
+  return Object.values(step.alternatives ?? {}).find(branch => samePuzzleMove(branch.steps[0].move, move));
 }
 
 export function puzzleTechnique(puzzle) {

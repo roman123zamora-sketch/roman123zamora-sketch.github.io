@@ -501,6 +501,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   function drawReview(sound = false) {
+    content.firstElementChild.toggleAttribute("data-reviewing", Boolean(review));
     reviewAnalysis.textContent = "";
     reviewControls.hidden = !review;
     bestMove.update(review?.positions[review.ply], variant, review?.grades[review.ply + 1]?.best, review?.grades[review.ply + 1]?.bestEval);
@@ -529,7 +530,8 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const data = match();
     if (!result() || review || reviewTools) return;
     const history = Object.values(data.state.history);
-    const recorded = result().review;
+    const recorded = Object.values(result().review ?? {});
+    const usableRecorded = recorded.length === history.length + 1 && recorded.every(position => position?.board);
     const worker = createPositionTools();
     reviewTools = worker;
     const loader = createReviewLoader(content);
@@ -539,7 +541,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     drawBoard();
     drawHistory();
     try {
-      const positions = Object.values(recorded ?? await worker.run("review", {
+      const positions = Object.values(usableRecorded ? recorded : await worker.run("review", {
         variant, setup: data.setup, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
       }));
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
@@ -550,7 +552,10 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       drawBoard();
       drawControls();
       drawHistory();
-      historyControls.querySelector('button:enabled')?.focus();
+      historyControls.querySelector("button:enabled")?.focus({ preventScroll: true });
+      if (matchMedia("(width <= 37rem)").matches) {
+        slot.closest(".board-stage")?.scrollIntoView({ block: "start", behavior: "instant" });
+      }
       await prepareReviewGrades(worker, positions, history, data, (_done, _total, ply) => {
         if (ply === current.ply) {
           drawReview();

@@ -444,10 +444,15 @@ function Reason.resolve(engine,puzzles,options,bot)
   end
   return score
  end
- if options.history then
-  state=engine.initial()
+ if options.history or options.origin then
+  state=options.origin or engine.initial()
+  if options.origin then
+   state.castling=state.castling or {}
+   state.positions={[engine.positionKey(state)]=1}
+   state.history={}
+  end
   local initial
-  for index,line in ipairs({options.history,options.prefix or {}}) do
+  for index,line in ipairs({options.origin and {} or options.history,options.prefix or {}}) do
    for _,intent in ipairs(line) do
     local chosen
     for _,move in ipairs(engine.legalMoves(state,intent.from)) do if same(move,intent) then chosen=move; break end end

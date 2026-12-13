@@ -25,20 +25,35 @@ export const topicGroups = {
   }
 };
 
-export const adaptiveBands = [
-  [100, 400], [400, 600], [600, 800], [800, 1000], [1000, 1250], [1250, 1500],
-  [1500, 1750], [1750, 2000], [2000, 2200], [2200, 2400], [2400, 2500]
-];
+export const adaptiveBands = Array.from({ length: 25 }, (_, index) =>
+  [100 + 100 * index, index === 24 ? 3001 : 200 + 100 * index]);
+const previousStarts = [100, 400, 600, 800, 1000, 1250, 1500, 1750, 2000, 2200, 2400];
 
 export function adaptiveProgress(practice) {
-  return practice.adaptive ?? { band: 0, streak: 0 };
+  const previous = practice.adaptive;
+  if (!previous) return { band: 0, streak: 0 };
+  if (previous.version === 2) return previous;
+  const previousStart = previousStarts[previous.band] ?? 100;
+  return { band: Math.floor((previousStart - 100) / 100), streak: previous.streak ?? 0 };
+}
+
+export function adaptiveLabel([low, high]) {
+  return low === 2500 ? "2500+" : `${low}–${high - 1}`;
+}
+
+export function advancePastEmptyBands(entries, practice) {
+  const { band, streak } = adaptiveProgress(practice);
+  const available = new Set(entries.filter(entry => !entry.challenge)
+    .map(entry => Math.min(24, Math.max(0, Math.floor((entry.difficulty - 100) / 100)))));
+  const closest = adaptiveBands.findIndex((_, index) => index >= band && available.has(index));
+  practice.adaptive = { version: 2, band: closest < 0 ? band : closest, streak: closest === band ? streak : 0 };
 }
 
 export function countAdaptiveResult(practice, stars) {
   const previous = adaptiveProgress(practice);
   const streak = stars >= 2 ? previous.streak + stars - 1 : 0;
   const up = streak >= 6 && previous.band < adaptiveBands.length - 1;
-  practice.adaptive = { band: previous.band + Number(up), streak: up ? 0 : Math.min(6, streak) };
+  practice.adaptive = { version: 2, band: previous.band + Number(up), streak: up ? 0 : Math.min(6, streak) };
   return up;
 }
 
@@ -48,10 +63,8 @@ export function pickModeEntries(entries, practice, mode, afterId, random = Math.
   const [low, high] = adaptiveBands[progress.band];
   const eligible = entries.filter(entry => {
     if (entry.challenge) return false;
-    if (mode === "adaptive") return entry.difficulty >= low &&
-      (entry.difficulty < high || high === 2500 && entry.difficulty === high);
+    if (mode === "adaptive") return entry.difficulty >= low && entry.difficulty < high;
     return entry.difficulty >= filters.min && entry.difficulty <= filters.max &&
-      (!filters.category || filters.category === entry.category) &&
       (!filters.topics.length || filters.topics.some(topic => puzzleTags[entry.id]?.includes(topic)));
   }).map(entry => ({
     entry, tie: random(),

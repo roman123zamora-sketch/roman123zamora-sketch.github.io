@@ -174,7 +174,7 @@
 [data-mode-panel] progress { inline-size: 100%; accent-color: var(--input-accent); }
 [data-mode-panel] :is(label, select, input[type="number"]) { min-inline-size: 0; }
 .puzzle-rating-inputs input { display: block; inline-size: 100%; }
-.puzzle-topic-filter[open] {
+.puzzle-topic-filter {
   max-block-size: 18rem;
   overflow: auto;
   padding: .4rem;
@@ -218,3 +218,9 @@
 
 .battle-player-name { display: inline-flex; align-items: center; gap: .35rem; }
 .battle-player-name .chess-piece { inline-size: 1.65rem; flex: 0 0 auto; }
+
+.puzzle-filter-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.puzzle-topic-filter { overscroll-behavior: contain; }
+
+[data-challenge-grid] { display: grid; gap: .45rem; min-inline-size: 0; }
+.challenge-heading { margin-block-start: .35rem; }
