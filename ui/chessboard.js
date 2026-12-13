@@ -133,7 +133,7 @@ export function board(theme, sample = false, options = {}) {
       const apple = options.apples?.has(address);
       const isPlanned = options.preview?.destinations?.has(address);
       const isLast = last?.from === address || last?.to === address;
-      const suggestion = options.bestMove?.from === address ? "from" : options.bestMove?.to === address ? "to" : "";
+      const suggestion = (options.bestMove?.from === address || options.hintOrigin === address) ? "from" : options.bestMove?.to === address ? "to" : "";
       const draggable = options.select && options.canDrag?.(address);
       const dragging = options.dragSource === address;
       const wrong = options.wrong === address;

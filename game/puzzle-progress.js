@@ -1,5 +1,5 @@
 import { previousLevels, previousMixedLevels } from "./puzzle-legacy-levels.js";
-import { bestStars, levelOf, levelProgress, levels, puzzleCategories, solvesToUnlock } from "./puzzle-library.js";
+import { bestHearts, levelOf, levelProgress, levels, puzzleCategories, solvesToUnlock } from "./puzzle-library.js";
 import { countAdaptiveResult } from "./puzzle-modes.js";
 import { accountStorageKey, readSetting, writeSetting } from "./session.js";
 
@@ -19,6 +19,14 @@ export function loadPractice() {
     const hasSplitRatings = Number.isFinite(saved?.ratings?.checkmate) && Number.isFinite(saved?.ratings?.material);
     if ((hasSplitRatings || Number.isFinite(saved?.rating)) && Array.isArray(saved.rated) && saved.libraryProgress) {
       if (!validActive(saved.active)) saved.active = null;
+      if (saved.active && !saved.active.heartHints) {
+        const active = saved.active;
+        const hints = active.hintsUsed ?? 0;
+        active.hintsUsed = 0;
+        spendPuzzleHints(active, hints);
+        if (active.mode === "custom") (saved.customSeen ??= {})[active.puzzle.id] = true;
+        savePractice(saved);
+      }
       if (!Number.isInteger(saved.earnedLevel)) {
         let earned = 0;
         while (previousLevels[earned]?.every(id => saved.libraryProgress[id] === "solved")) earned++;
@@ -67,19 +75,19 @@ export function migrateLibraryProgress(entries, practice) {
         (legacy < (practice.earnedLevel ?? 0) || counts(legacy, category) >= 15)) legacy++;
     }
     const played = entries.reduce((highest, entry) => !entry.challenge && entry.category === category &&
-      (bestStars(progress, entry.id) !== undefined || practice.seen?.[entry.id])
+      (bestHearts(progress, entry.id) !== undefined || practice.seen?.[entry.id])
       ? Math.max(highest, levelOf(entry.difficulty)) : highest, 0);
     const last = practice.lastCategory === category && practice.lastLevel < levels.length ? practice.lastLevel : 0;
     practice.previouslyUnlocked[category] = Math.max(shared, legacy, played, last);
   }
   for (const id of Object.keys(progress)) {
-    const best = bestStars(progress, id);
+    const best = bestHearts(progress, id);
     if (best !== undefined) progress[id] = best;
   }
   // The old flow could continue in practice after the attempt had already failed.
   if (practice.active?.finishing || practice.active?.hearts === 0) {
     const id = practice.active.puzzle.id;
-    progress[id] = bestStars(progress, id) ?? 0;
+    progress[id] = bestHearts(progress, id) ?? 0;
     practice.active = null;
   }
   practice.starProgressMigrated = true;
@@ -94,16 +102,25 @@ export function preserveLadderUnlocks(legacy, practice) {
     if (!tiers?.length) return;
     let unlocked = 0;
     while (unlocked < tiers.length - 1 &&
-      tiers[unlocked].filter(id => bestStars(practice.libraryProgress, id) > 0).length >= solvesToUnlock) unlocked++;
+      tiers[unlocked].filter(id => bestHearts(practice.libraryProgress, id) > 0).length >= solvesToUnlock) unlocked++;
     practice.previouslyUnlocked[category] = Math.max(practice.previouslyUnlocked[category] ?? 0, unlocked);
   }
   practice.ladder13Migrated = true;
   savePractice(practice);
 }
 
-export function attemptStars({ hearts, hintsUsed = 0 }, outcome) {
-  if (outcome !== "solved" || hearts <= 0 || hintsUsed >= 4) return 0;
-  return Math.min(hearts, hintsUsed >= 2 ? 1 : hintsUsed === 1 ? 2 : 3);
+export function spendPuzzleHints(active, count = 1) {
+  const cost = hints => Math.min(2, Math.max(0, hints - 1));
+  const previous = active.hintsUsed ?? 0;
+  active.hintsUsed = previous + count;
+  active.heartHints = true;
+  const charge = Math.min(Math.max(0, active.hearts - 1), cost(active.hintsUsed) - cost(previous));
+  active.hearts -= charge;
+  return charge;
+}
+
+export function attemptHearts({ hearts }, outcome) {
+  return outcome === "solved" ? hearts : 0;
 }
 
 function rateFirstResult(practice, active, outcome) {
@@ -123,7 +140,7 @@ function rateFirstResult(practice, active, outcome) {
 export function resolvePuzzle(practice, active, outcome) {
   if (!active || active !== practice.active) return;
   const { id } = active.puzzle;
-  const stars = attemptStars(active, outcome);
+  const hearts = attemptHearts(active, outcome);
   rateFirstResult(practice, active, outcome);
   if (outcome === "solved" || outcome === "failed") {
     practice.attemptMetrics ??= {};
@@ -132,9 +149,9 @@ export function resolvePuzzle(practice, active, outcome) {
     counters.assisted += Number(Boolean(active.hintsUsed));
     counters.repeats += Number(active.unfamiliar === false);
   }
-  if (active.mode === "adaptive") countAdaptiveResult(practice, stars);
-  practice.libraryProgress[id] = Math.max(bestStars(practice.libraryProgress, id) ?? 0, stars);
+  if (active.mode === "adaptive") countAdaptiveResult(practice, hearts);
+  practice.libraryProgress[id] = Math.max(bestHearts(practice.libraryProgress, id) ?? 0, hearts);
   practice.active = null;
   savePractice(practice);
-  return stars;
+  return hearts;
 }

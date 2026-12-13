@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import { bestStars, highestUnlocked, levelEntries, levelLock, levelProgress, levelOf, levels, practiceQueue,
+import { bestHearts, highestUnlocked, levelEntries, levelLock, levelProgress, levelOf, levels, practiceQueue,
   puzzleCategories, puzzleElo } from "../game/puzzle-library.js";
-import { attemptStars, loadPractice, migrateLibraryProgress, preserveLadderUnlocks, puzzleProgressKey, resolvePuzzle } from "../game/puzzle-progress.js";
+import { attemptHearts, loadPractice, migrateLibraryProgress, preserveLadderUnlocks, puzzleProgressKey, resolvePuzzle, spendPuzzleHints } from "../game/puzzle-progress.js";
 
 const storage = new Map();
 globalThis.localStorage = { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, value) };
@@ -9,12 +9,18 @@ const deck = levels.flatMap(([minimum], level) => puzzleCategories.flatMap(categ
   Array.from({ length: 25 }, (_, index) => ({ id: `${level}-${category}-${index}`, category, difficulty: minimum + index }))));
 const band = (level, category = "checkmate") => levelEntries(deck, level, category);
 
-for (const [hearts, expected] of [[3, [3, 2, 1, 1, 0]], [2, [2, 2, 1, 1, 0]], [1, [1, 1, 1, 1, 0]], [0, [0, 0, 0, 0, 0]]]) {
-  for (const [hintsUsed, stars] of expected.entries()) {
-    assert.equal(attemptStars({ hearts, hintsUsed }, "solved"), stars);
-    assert.equal(attemptStars({ hearts, hintsUsed }, "abandoned"), 0);
+for (const [hearts, expected] of [[3, [3, 2, 1, 1]], [2, [2, 1, 1, 1]], [1, [1, 1, 1, 1]], [0, [0, 0, 0, 0]]]) {
+  const active = { hearts };
+  for (const remaining of expected) {
+    spendPuzzleHints(active);
+    assert.equal(active.hearts, remaining);
+    assert.equal(attemptHearts(active, "solved"), remaining);
+    assert.equal(attemptHearts(active, "abandoned"), 0);
   }
 }
+const revealed = { hearts: 3 };
+spendPuzzleHints(revealed, 2);
+assert.equal(revealed.hearts, 2);
 const practice = loadPractice();
 function play(puzzle, hearts = 3, hintsUsed = 0, outcome = "solved") {
   const active = { puzzle, hearts, hintsUsed };
@@ -25,8 +31,8 @@ function play(puzzle, hearts = 3, hintsUsed = 0, outcome = "solved") {
 assert.equal(puzzleElo(deck, practice), "Unrated");
 for (const item of band(0).slice(0, 9)) play(item);
 const next = band(0)[9];
-assert.equal(play(next, 3, 4), 0);
-assert.equal(bestStars(practice.libraryProgress, next.id), 0);
+assert.equal(play(next, 0, 4, "failed"), 0);
+assert.equal(bestHearts(practice.libraryProgress, next.id), 0);
 assert.equal(levelLock(deck, practice, 1, "checkmate"), true);
 assert.equal(play(next, 2), 2);
 assert.equal(highestUnlocked(deck, practice, "checkmate"), 1);
@@ -34,10 +40,10 @@ assert.equal(highestUnlocked(deck, practice, "material"), 0);
 assert.equal(puzzleElo(deck, practice), "200–400");
 assert.equal(play(next, 1), 1);
 play(next, 3, 0, "abandoned");
-assert.equal(bestStars(loadPractice().libraryProgress, next.id), 2);
+assert.equal(bestHearts(loadPractice().libraryProgress, next.id), 2);
 assert.equal(levelProgress(deck, practice.libraryProgress, 0, "checkmate").count, 10);
 play(next);
-assert.equal(bestStars(loadPractice().libraryProgress, next.id), 3);
+assert.equal(bestHearts(loadPractice().libraryProgress, next.id), 3);
 play(band(1)[0], 1);
 assert.equal(puzzleElo(deck, practice), "400–600");
 
@@ -62,10 +68,10 @@ const upgraded = loadPractice();
 migrateLibraryProgress(deck, upgraded);
 assert.equal(highestUnlocked(deck, upgraded, "checkmate"), 1);
 assert.equal(highestUnlocked(deck, upgraded, "material"), 4);
-assert.equal(bestStars(loadPractice().libraryProgress, band(0)[0].id), 1);
-assert.equal(bestStars(loadPractice().libraryProgress, band(0)[10].id), 0);
-assert.equal(bestStars(loadPractice().libraryProgress, band(0)[11].id), 2);
-console.log("Distinct unlocks, all star combinations, replay bests, unfinished selection, migration and Puzzle Elo passed.");
+assert.equal(bestHearts(loadPractice().libraryProgress, band(0)[0].id), 1);
+assert.equal(bestHearts(loadPractice().libraryProgress, band(0)[10].id), 0);
+assert.equal(bestHearts(loadPractice().libraryProgress, band(0)[11].id), 2);
+console.log("Distinct unlocks, hint costs, replay bests, unfinished selection, migration and Puzzle Elo passed.");
 
 
 assert.equal(levels.length, 13);

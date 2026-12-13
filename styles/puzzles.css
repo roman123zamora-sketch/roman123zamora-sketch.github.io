@@ -21,6 +21,18 @@
   stroke-linejoin: round;
 }
 .puzzle-stars svg[data-filled="true"] { fill: #edce83; stroke: none; }
+.puzzle-heart-icons { display: inline-flex; gap: .14em; align-items: center; white-space: nowrap; }
+.puzzle-heart-icons[hidden] { display: none; }
+.puzzle-heart-icons svg {
+  inline-size: 1em;
+  block-size: 1em;
+  flex: none;
+  fill: none;
+  stroke: #ffb2bc;
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.puzzle-heart-icons svg[data-filled="true"] { fill: #ffb2bc; stroke: #ffb2bc; }
 .puzzle-picker { display: grid; gap: .65rem; min-inline-size: 0; }
 .puzzle-picker > button { justify-self: start; }
 .picker-notice:empty { display: none; }
@@ -33,7 +45,7 @@
   gap: .45rem .85rem;
   margin-block-start: .65rem;
 }
-.puzzle-hearts { color: #ffb2bc; font-size: 1.25rem; letter-spacing: .16em; min-inline-size: 4.5rem; text-align: center; }
+.puzzle-hearts { position: absolute; inset-inline-end: .15rem; font-size: 1rem; }
 .puzzle-message { min-block-size: 2.6rem; margin-block: .35rem 0; color: var(--muted); text-align: center; }
 .puzzle-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; font-size: .82rem; margin-block: 1rem; }
 .puzzle-stats dd { margin: .15rem 0 0; color: var(--ice); font-size: 1.4rem; font-variant-numeric: tabular-nums; }
@@ -106,7 +118,7 @@
   display: grid;
   place-content: center;
 }
-.puzzle-number-grid .puzzle-stars { font-size: .62rem; }
+.puzzle-number-grid :is(.puzzle-stars, .puzzle-heart-icons) { font-size: .62rem; }
 
 .puzzle-number-grid [aria-current] { border-color: var(--active-border); }
 .puzzle-heart-break {

@@ -1,13 +1,12 @@
 import { glidePiece } from "../ui/piece-glide.js";
-import { starDisplay } from "../ui/training-stars.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
-import { bestStars, challengeLevel, levelEntries,
+import { bestHearts, challengeLevel, levelEntries,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzleTechnique } from "../game/puzzle-library.js";
 import { adaptiveBands, adaptiveLabel, adaptiveProgress, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
-import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice } from "../game/puzzle-progress.js";
+import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice, spendPuzzleHints } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -18,18 +17,23 @@ const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
 
 
+function heartDisplay(hearts) {
+  const shape = '<path d="M8 14.1 2 8.2C-1 5.1 3.5.9 6.4 3.7L8 5.2l1.6-1.5C12.5.9 17 5.1 14 8.2Z"/>';
+  return Array.from({ length: 3 }, (_, index) =>
+    `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${index < hearts}">${shape}</svg>`).join("");
+}
+
 export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
     <div class="match board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
       <section class="board-area board-stage puzzle-play" aria-label="Puzzle board">
-        <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-best puzzle-stars" role="img" hidden></span></div>
+        <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-hearts puzzle-heart-icons" role="img" hidden></span></div>
         <p class="puzzle-objective" hidden></p>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
           <span class="puzzle-heart-break" aria-hidden="true" hidden>💔</span>
         </div>
         <div class="puzzle-game-controls">
-          <p class="puzzle-hearts"></p>
           <div class="action-row">
             <button type="button" class="icon-label-button" data-hint><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.7" cy="6.7" r="4.2"/><path d="m10 10 4 4"/></svg><span>Hint</span></button>
             <button type="button" data-solution>See solution</button>
@@ -52,7 +56,7 @@ export default function puzzles(content, { embedded = false } = {}) {
           <section data-mode-panel="adaptive">
             <p class="help" data-adaptive-range></p>
             <progress data-adaptive-streak max="6" value="0" aria-label="Progress toward the next rating range"></progress>
-            <p class="help">Three stars add two points. Two stars add one. Reach six in a row.</p>
+            <p class="help">A 3-heart solve adds two points. A 2-heart solve adds one. Reach six without a 0- or 1-heart result.</p>
             <button type="button" class="primary" data-start-adaptive>Play Adaptive</button>
           </section>
           <form data-mode-panel="custom" hidden>
@@ -115,7 +119,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   const customForm = picker.querySelector("form");
   const challengeGrid = picker.querySelector("[data-challenge-grid]");
   const turn = content.querySelector(".puzzle-turn");
-  const best = content.querySelector(".puzzle-best");
+  const heartLabel = content.querySelector(".puzzle-hearts");
   let mode = practice.active?.puzzle.challenge ? "challenge" : practice.active?.mode ?? practice.lastMode ?? "adaptive";
   if (practice.custom) {
     const { min, max, topics } = practice.custom;
@@ -221,7 +225,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       select: draggable ? select : undefined,
       canDrag: draggable ? square => draggable.has(square) : undefined,
       wrong,
-      marks: hintMove && active.hint === 1 ? new Set([hintMove.from]) : undefined,
+      hintOrigin: hintMove && active.hint === 1 ? hintMove.from : undefined,
       bestMove: hintMove && active.hint === 2 ? { ...hintMove, dialogue: hintDialogue.get(hintStep) } : undefined
     });
     if (nextFrame !== slot.firstElementChild) slot.replaceChildren(nextFrame);
@@ -248,18 +252,13 @@ export default function puzzles(content, { embedded = false } = {}) {
     }
     lesson.textContent = previousLesson;
     lesson.hidden = !previousLesson;
-    const heartLabel = content.querySelector(".puzzle-hearts");
-    heartLabel.style.visibility = puzzle ? "visible" : "hidden";
-    heartLabel.setAttribute("aria-label", `${hearts} of 3 hearts remaining`);
-    heartLabel.innerHTML = `<span aria-hidden="true">${"♥".repeat(hearts)}${"♡".repeat(3 - hearts)}</span>`;
+    heartLabel.hidden = !puzzle;
+    heartLabel.setAttribute("aria-label", `${hearts} of 3 hearts ${outcome === "solved" ? "earned" : "remaining"}`);
+    heartLabel.innerHTML = heartDisplay(hearts);
     const side = transition ? position.turn : puzzle?.side;
     const turnText = side ? `${colors[side]} to move` : "";
     if (turn.textContent !== turnText) turn.textContent = turnText;
     turn.dataset.side = side ?? "";
-    const stars = puzzle && bestStars(practice.libraryProgress, puzzle.id);
-    best.hidden = !puzzle;
-    best.innerHTML = starDisplay(stars);
-    best.setAttribute("aria-label", stars === undefined ? "No saved score" : `Personal best: ${stars} of 3 stars`);
     resultActions.hidden = !nextChoice || generating;
     practiceButton.hidden = !nextChoice?.canPractice;
     practiceButton.textContent = "Next puzzle";
@@ -268,7 +267,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     status.classList.toggle("is-loading", generating);
     slot.setAttribute("aria-busy", String(generating || checkingMove));
     hint.disabled = !canMove() || active?.hint === 2;
-    hintLabel.textContent = active?.hint === 1 ? "Show destination" : "Hint";
+    hintLabel.textContent = active?.hint === 1 ? "Show Move" : "Hint";
     solution.disabled = !puzzle || Boolean(transition || generating || checkingMove || promotion || checkingSavedPuzzle);
     solution.textContent = showSolution ? "Playing solution…" : "See solution";
     skip.disabled = !active || Boolean(transition || generating || checkingMove || promotion || checkingSavedPuzzle);
@@ -364,7 +363,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (mode !== "challenge") return;
     const focused = document.activeElement?.dataset.puzzle;
     const challenges = levelEntries(entries, challengeLevel);
-    const completed = challenges.filter(entry => bestStars(practice.libraryProgress, entry.id) > 0).length;
+    const completed = challenges.filter(entry => bestHearts(practice.libraryProgress, entry.id) > 0).length;
     picker.querySelector("[data-challenge-progress]").textContent = `${completed}/${challenges.length} completed`;
     challengeGrid.replaceChildren();
     let group;
@@ -379,17 +378,17 @@ export default function puzzles(content, { embedded = false } = {}) {
         group.setAttribute("aria-label", label);
         challengeGrid.append(heading, group);
       }
-      const stars = bestStars(practice.libraryProgress, puzzle.id);
+      const earned = bestHearts(practice.libraryProgress, puzzle.id);
       const button = document.createElement("button");
       button.type = "button";
       button.dataset.puzzle = puzzle.id;
       button.disabled = generating || checkingSavedPuzzle;
       if (puzzle.id === (practice.active ?? finished)?.puzzle.id) button.setAttribute("aria-current", "true");
-      button.setAttribute("aria-label", `Puzzle ${index + 1}, ${categories[puzzle.category]}, ${stars === undefined ? "unplayed" : `${stars} stars`}`);
+      button.setAttribute("aria-label", `Puzzle ${index + 1}, ${categories[puzzle.category]}, ${earned === undefined ? "unplayed" : `${earned} of 3 hearts`}`);
       const mark = document.createElement("span");
       mark.setAttribute("aria-hidden", "true");
-      mark.className = "puzzle-stars";
-      mark.innerHTML = starDisplay(stars);
+      mark.className = "puzzle-heart-icons";
+      mark.innerHTML = heartDisplay(earned ?? 0);
       button.append(document.createTextNode(String(index + 1)), mark);
       group.append(button);
       if (focused === puzzle.id && !button.disabled) button.focus({ preventScroll: true });
@@ -429,22 +428,23 @@ export default function puzzles(content, { embedded = false } = {}) {
         if (!puzzle) continue;
         resolvePuzzle(practice, practice.active, "abandoned");
         practice.seen ??= {};
-        const unfamiliar = !practice.seen[puzzle.id] && bestStars(practice.libraryProgress, puzzle.id) === undefined;
-        practice.active = { id: crypto.randomUUID(), puzzle, mode: playMode, unfamiliar, step: 0, hearts: 3, hintsUsed: 0 };
+        const unfamiliar = !practice.seen[puzzle.id] && bestHearts(practice.libraryProgress, puzzle.id) === undefined;
+        practice.active = { id: crypto.randomUUID(), puzzle, mode: playMode, unfamiliar, step: 0, hearts: 3, hintsUsed: 0, heartHints: true };
         if (playMode === "adaptive") practice.active.band = adaptiveBands[adaptiveProgress(practice).band];
+        if (playMode === "custom") (practice.customSeen ??= {})[puzzle.id] = true;
         practice.seen[puzzle.id] = Date.now();
         practice.lastMode = playMode;
         practice.lastPuzzleId = puzzle.id;
         savePractice(practice);
         finished = null;
         opened = true;
-        const personalBest = bestStars(practice.libraryProgress, puzzle.id);
-        message = !puzzleId && personalBest > 0 ? `Improve your ${personalBest}-star best.` : "";
+        const personalBest = bestHearts(practice.libraryProgress, puzzle.id);
+        message = !puzzleId && personalBest > 0 ? `Personal best: ${personalBest} ${personalBest === 1 ? "heart" : "hearts"}.` : "";
         break;
       }
       if (!opened) message = libraryFailed ? "Couldn’t load the puzzle library. Try again."
-        : !playableEntries.length && playMode === "custom" ? "No verified puzzles match these filters."
-        : !playableEntries.length && playMode === "challenge" ? "Three stars on every Challenge puzzle."
+        : !playableEntries.length && playMode === "custom" ? "No fresh puzzles match these filters."
+        : !playableEntries.length && playMode === "challenge" ? "Three hearts on every Challenge puzzle."
         : "Couldn’t load a puzzle. Try again.";
     } catch (error) {
       if (!disposed) {
@@ -490,7 +490,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
     pauseAttemptClock(false);
     const previousBand = adaptiveProgress(practice).band;
-    const stars = resolvePuzzle(practice, active, "solved");
+    const earned = resolvePuzzle(practice, active, "solved");
     const advanced = playMode === "adaptive" && adaptiveProgress(practice).band > previousBand;
     if (advanced) {
       advancePastEmptyBands(entries, practice);
@@ -498,20 +498,21 @@ export default function puzzles(content, { embedded = false } = {}) {
     }
     finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: active.hearts, position: step.position };
     outcome = "solved";
-    message = `Solved. ${stars} ${stars === 1 ? "star" : "stars"} this attempt.`;
+    message = `Solved. ${earned} ${earned === 1 ? "heart" : "hearts"} this attempt.`;
     const technique = puzzleTechnique(active.puzzle);
     if (active.puzzle.challenge && active.puzzle.explanation) {
       previousLesson = active.puzzle.explanation;
     } else if (technique) message += ` ${technique}`;
     if (advanced) message += ` Next up: ${adaptiveLabel(adaptiveBands[adaptiveProgress(practice).band])} Elo.`;
     const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
-    if (!canPractice && playMode === "challenge") message += " Three stars on every Challenge puzzle.";
+    if (!canPractice && playMode === "challenge") message += " Three hearts on every Challenge puzzle.";
+    if (!canPractice && playMode === "custom") message += " No fresh puzzles match these filters.";
     nextChoice = canPractice ? { playMode, canPractice } : undefined;
     if (canPractice) {
       advanceTimer = setTimeout(() => {
         advanceTimer = undefined;
         startPuzzle(playMode, { automatic: true, afterId: active.puzzle.id });
-      }, playMode === "challenge" ? 0 : 1150);
+      }, playMode === "adaptive" ? 1150 : 0);
     }
     renderLibrary();
     render();
@@ -533,7 +534,13 @@ export default function puzzles(content, { embedded = false } = {}) {
       const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
       nextChoice = canPractice ? { playMode, canPractice } : undefined;
       outcome = "failed";
-      message = `${reason} Out of hearts. 0 stars this attempt.`;
+      message = `${reason} Out of hearts.`;
+      if (playMode === "custom" && canPractice) {
+        advanceTimer = setTimeout(() => {
+          advanceTimer = undefined;
+          startPuzzle(playMode, { automatic: true, afterId: active.puzzle.id });
+        }, 0);
+      } else if (playMode === "custom") message += " No fresh puzzles match these filters.";
       renderLibrary();
     } else savePractice(practice);
     wrongTimer = setTimeout(() => { wrong = null; render(); }, 350);
@@ -686,10 +693,11 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (!canMove()) return;
     const active = playable();
     active.hint = Math.min(2, (active.hint ?? 0) + 1);
-    active.hintsUsed = (active.hintsUsed ?? 0) + 1;
+    selected = null;
+    const charge = spendPuzzleHints(active);
     const { from, to } = active.puzzle.steps[active.step].move;
     message = `${active.hint === 1 ? `Move the piece on ${from}.` : `Move from ${from} to ${to}.`}`;
-    if (active.hintsUsed === 4) message += " This attempt can no longer earn stars.";
+    if (charge) animateHeartBreak();
     savePractice(practice);
     render();
   }, listeners);
@@ -700,7 +708,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (!puzzle) return;
     if (active && !active.solutionCharged) {
       active.solutionCharged = true;
-      active.hintsUsed = (active.hintsUsed ?? 0) + 2;
+      spendPuzzleHints(active, 2);
       savePractice(practice);
     }
     clearTimeout(advanceTimer);

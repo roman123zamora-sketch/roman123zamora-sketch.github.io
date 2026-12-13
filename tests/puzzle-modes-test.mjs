@@ -17,6 +17,9 @@ const pin = Object.keys(puzzleTags).find(id => puzzleTags[id].includes("pin"));
 const ratedEntries = [{ id: pin, category: "material", difficulty: 1000 }, { id: "other", category: "checkmate", difficulty: 1000 }];
 practice.custom = { min: 999, max: 1000, topics: ["pin"], category: "material" };
 assert.deepEqual(pickModeEntries(ratedEntries, practice, "custom").map(entry => entry.id), [pin]);
+practice.customSeen = { [pin]: true };
+assert.deepEqual(pickModeEntries(ratedEntries, practice, "custom"), []);
+practice.customSeen = {};
 practice.custom.min = 1001;
 assert.deepEqual(pickModeEntries(ratedEntries, practice, "custom"), []);
 

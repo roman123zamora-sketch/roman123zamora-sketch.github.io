@@ -38,7 +38,7 @@ export function levelEntries(entries, level, category) {
 
 export const solvesToUnlock = 10;
 
-export function bestStars(progress, id) {
+export function bestHearts(progress, id) {
   const value = progress?.[id];
   if (value === "solved") return 1;
   if (value === "failed" || value === "skipped") return 0;
@@ -47,7 +47,7 @@ export function bestStars(progress, id) {
 
 export function levelProgress(entries, progress, level, category) {
   const puzzles = levelEntries(entries, level, category);
-  const count = puzzles.filter(entry => bestStars(progress, entry.id) > 0).length;
+  const count = puzzles.filter(entry => bestHearts(progress, entry.id) > 0).length;
   return { count, available: puzzles.length, complete: puzzles.length > 0 && count === puzzles.length };
 }
 
@@ -66,7 +66,7 @@ export function puzzleElo(entries, practice, category) {
   const measured = Object.entries(practice.measuredRatings ?? {}).filter(([type]) => !category || type === category);
   if (measured.length) return String(Math.round(measured.reduce((sum, [, rating]) => sum + rating, 0) / measured.length));
   const highest = entries.reduce((level, entry) => !entry.challenge && (!category || entry.category === category) &&
-    bestStars(practice.libraryProgress, entry.id) > 0 ? Math.max(level, levelOf(entry.difficulty)) : level, -1);
+    bestHearts(practice.libraryProgress, entry.id) > 0 ? Math.max(level, levelOf(entry.difficulty)) : level, -1);
   return highest < 0 ? "Unrated" : levelLabel(levels[highest]);
 }
 
@@ -74,9 +74,9 @@ export function practiceQueue(entries, practice, category, level, afterId) {
   const puzzles = levelEntries(entries, level, category);
   const current = puzzles.findIndex(entry => entry.id === afterId);
   const ordered = [...puzzles.slice(current + 1), ...puzzles.slice(0, current + 1)];
-  const stars = entry => bestStars(practice.libraryProgress, entry.id) ?? 0;
-  const unsolved = ordered.filter(entry => stars(entry) === 0);
-  return unsolved.length ? unsolved : ordered.filter(entry => stars(entry) < 3);
+  const hearts = entry => bestHearts(practice.libraryProgress, entry.id) ?? 0;
+  const unsolved = ordered.filter(entry => hearts(entry) === 0);
+  return unsolved.length ? unsolved : ordered.filter(entry => hearts(entry) < 3);
 }
 
 export async function openLibraryPuzzle(entry) {

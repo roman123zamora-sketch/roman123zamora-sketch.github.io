@@ -1,4 +1,4 @@
-import { bestStars } from "./puzzle-library.js";
+import { bestHearts } from "./puzzle-library.js";
 import { puzzleTags } from "./puzzle-tags.js";
 
 export const topicGroups = {
@@ -49,9 +49,9 @@ export function advancePastEmptyBands(entries, practice) {
   practice.adaptive = { version: 2, band: closest < 0 ? band : closest, streak: closest === band ? streak : 0 };
 }
 
-export function countAdaptiveResult(practice, stars) {
+export function countAdaptiveResult(practice, hearts) {
   const previous = adaptiveProgress(practice);
-  const streak = stars >= 2 ? previous.streak + stars - 1 : 0;
+  const streak = hearts >= 2 ? previous.streak + hearts - 1 : 0;
   const up = streak >= 6 && previous.band < adaptiveBands.length - 1;
   practice.adaptive = { version: 2, band: previous.band + Number(up), streak: up ? 0 : Math.min(6, streak) };
   return up;
@@ -64,11 +64,11 @@ export function pickModeEntries(entries, practice, mode, afterId, random = Math.
   const eligible = entries.filter(entry => {
     if (entry.challenge) return false;
     if (mode === "adaptive") return entry.difficulty >= low && entry.difficulty < high;
-    return entry.difficulty >= filters.min && entry.difficulty <= filters.max &&
+    return !practice.customSeen?.[entry.id] && entry.difficulty >= filters.min && entry.difficulty <= filters.max &&
       (!filters.topics.length || filters.topics.some(topic => puzzleTags[entry.id]?.includes(topic)));
   }).map(entry => ({
     entry, tie: random(), lastSeen: practice.seen?.[entry.id] ?? 0,
-    familiar: Number(Boolean(practice.seen?.[entry.id] || bestStars(practice.libraryProgress, entry.id) !== undefined))
+    familiar: Number(Boolean(practice.seen?.[entry.id] || bestHearts(practice.libraryProgress, entry.id) !== undefined))
   }));
   return eligible.sort((a, b) =>
     Number(a.entry.id === afterId) - Number(b.entry.id === afterId) ||
