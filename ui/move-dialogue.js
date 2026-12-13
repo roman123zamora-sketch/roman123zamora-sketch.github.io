@@ -40,7 +40,19 @@ const dialogue = {
   "piece.defend": "Adds protection to {square}.",
   "pawn.opensBishop": "Opens a diagonal for your bishop.",
   "pawn.passed": "Advances the passed {file}-pawn.",
-  "pawn.center": "Takes space in the center."
+  "pawn.center": "Takes space in the center.",
+  "rook.connects": "Connects your rooks.",
+  "piece.opensAttack": "Uncovers an attack on the {piece} on {square}.",
+  "capture.enPassant": "Removes the pawn that just advanced.",
+  "check.reply": "Makes the opponent answer check.",
+  "king.leavesCheck": "Moves your king out of check.",
+  "promotion.check": "Promotes with check.",
+  "promotion.material": "Turns the pawn into a stronger piece.",
+  "capture.offersTrade": "Offers an even trade for the {piece}.",
+  "piece.guardThreatened": "Guards your threatened {piece} on {square}.",
+  "piece.pressuresValuable": "Pressures the {piece} on {square}.",
+  "develop.entersPlay": "Brings your {piece} off the back rank.",
+  "piece.moreRoom": "Gives your {piece} more room to move."
 };
 
 const validators = {

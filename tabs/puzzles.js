@@ -31,7 +31,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         <div class="puzzle-game-controls">
           <p class="puzzle-hearts"></p>
           <div class="action-row">
-            <button type="button" data-hint>Hint</button>
+            <button type="button" class="icon-label-button" data-hint><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.7" cy="6.7" r="4.2"/><path d="m10 10 4 4"/></svg><span>Hint</span></button>
             <button type="button" data-solution>See solution</button>
             <button type="button" data-skip>Skip</button>
           </div>
@@ -103,6 +103,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   const status = content.querySelector(".puzzle-message");
   const skip = content.querySelector("[data-skip]");
   const hint = content.querySelector("[data-hint]");
+  const hintLabel = hint.querySelector("span");
   const solution = content.querySelector("[data-solution]");
   const layout = content.querySelector(".puzzle-library-layout");
   const picker = content.querySelector(".puzzle-picker");
@@ -174,10 +175,12 @@ export default function puzzles(content, { embedded = false } = {}) {
     const position = animationPosition ?? (active ? currentPosition(active) : finished?.position);
     const hintStep = !showSolution && active?.hint && active.puzzle.steps[active.step];
     const hintMove = hintStep?.move;
-    if (hintStep && !hintDialogue.has(hintStep)) {
+    if (hintStep && active.hint === 2 && !hintDialogue.has(hintStep)) {
       hintDialogue.set(hintStep, null);
       const resolver = puzzleTools ??= createPositionTools({ puzzleOnly: true });
+      const hintPosition = currentPosition(active);
       const payload = {
+        state: hintPosition,
         history: active.puzzle.origin.history,
         origin: active.puzzle.exactSolutions ? active.puzzle.origin : undefined,
         prefix: active.puzzle.line.slice(0, active.step * 2),
@@ -192,11 +195,15 @@ export default function puzzles(content, { embedded = false } = {}) {
         hintDialogue.set(hintStep, dialogue);
         if (isCurrent() && active.hint === 2) render();
       };
-      resolver.run("moveReason", { ...payload, instructionOnly: true }).then(instruction => {
-        present(instruction);
-        if (instruction && isCurrent()) return resolver.run("moveReason", payload).then(present);
-        if (instruction) hintDialogue.delete(hintStep);
-      }).catch(() => { hintDialogue.delete(hintStep); });
+      resolver.run("moveReason", { state: hintPosition, move: hintMove }).then(dialogue => {
+        present(dialogue);
+        if (isCurrent()) return resolver.run("moveReason", payload).then(advice => {
+          if (advice?.reason || !dialogue) present(advice);
+        });
+        hintDialogue.delete(hintStep);
+      }).catch(() => {
+        if (!hintDialogue.get(hintStep)) hintDialogue.delete(hintStep);
+      });
     }
     const focused = slot.contains(document.activeElement) ? document.activeElement.dataset.square : null;
     const theme = getTheme();
@@ -250,7 +257,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     status.classList.toggle("is-loading", generating);
     slot.setAttribute("aria-busy", String(generating));
     hint.disabled = !canMove() || active?.hint === 2;
-    hint.textContent = active?.hint === 1 ? "Show destination" : "Hint";
+    hintLabel.textContent = active?.hint === 1 ? "Show destination" : "Hint";
     solution.disabled = !puzzle || Boolean(transition || generating);
     solution.textContent = showSolution ? "Playing solution…" : "See solution";
     skip.disabled = !active || Boolean(transition || generating);
@@ -553,7 +560,8 @@ export default function puzzles(content, { embedded = false } = {}) {
         puzzleTools ??= createPositionTools({ puzzleOnly: true });
         proof = await puzzleTools.run("puzzleAlternative", {
           category: active.puzzle.category, gain: active.puzzle.gain,
-          history: active.puzzle.origin.history,
+          state: position,
+        history: active.puzzle.origin.history,
           prefix: active.puzzle.line.slice(0, stepIndex * 2),
           remaining: active.puzzle.steps.length - stepIndex,
           move

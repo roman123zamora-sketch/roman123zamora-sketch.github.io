@@ -16,6 +16,19 @@ const lines = dialogue => [moveDialogue(dialogue.instruction), moveDialogue(dial
 // The partially covered white piece on f7 is reconstructed as the rook that guards g7.
 const screenshot = { b8:"bR", d8:"bR", h8:"bK", a7:"bP", b7:"bP", c7:"bP", f7:"wR", h7:"bP",
   d6:"bB", b4:"bQ", e4:"bP", g4:"wQ", e3:"wP", g3:"wP", h2:"wP", e1:"wR", g1:"wK" };
+const savedFrameFallback = await run("moveReason", {
+  history: [{ from:"e2", to:"e4" }],
+  state: { board: screenshot, turn:"w" },
+  move: { from:"g4", to:"g7" },
+  deep: true
+});
+assert.deepEqual(lines(savedFrameFallback), ["Move the queen to g7","Delivers checkmate."]);
+const invalidHistoryFallback = await run("moveReason", {
+  history: [{ from:"a2", to:"h7" }],
+  state: { board: screenshot, turn:"w" },
+  move: { from:"g4", to:"g7" }
+});
+assert.deepEqual(lines(invalidHistoryFallback), lines(savedFrameFallback));
 const reconstructed = await run("courseLesson", { board: screenshot, line: [{from:"g4",to:"g7"}], opening: true, guidance: [[]] });
 assert.equal(reconstructed.frames[1].san, "Qg7#");
 assert.equal(reconstructed.frames[1].state.status, "checkmate");
@@ -28,7 +41,7 @@ assert.equal(lines(await reason({a1:"wK",h8:"bK",e5:"wP",d5:"bP"},"e5","d6",{sta
 assert.equal(lines(await reason({a1:"wK",h8:"bK",e7:"wP"},"e7","e8",{promotion:"N"}))[0],"Move the pawn to e8 and promote to a knight");
 assert.equal(lines(await reason({a2:"wK",c1:"bK",b3:"bQ"},"a2","b3"))[1],"Only move that holds the draw.");
 assert.equal(lines(await reason({a1:"wK",h8:"bK",e8:"bR"},"e8","e1",{state:{turn:"b"}}))[0],"Move the rook to e1");
-assert.equal(lines(await reason({a1:"wK",h8:"bK",e8:"bR"},"e8","e1",{state:{turn:"b"}}))[1],"");
+assert.equal(lines(await reason({a1:"wK",h8:"bK",e8:"bR"},"e8","e1",{state:{turn:"b"}}))[1],"Makes the opponent answer check.");
 const threat = { a1:"wK",d1:"wQ",d3:"wB",g8:"bK",f8:"bR",h7:"bP",g7:"bP",f7:"bP" };
 assert.equal(lines(await reason(threat,"d1","h5"))[1],"Threatens mate on h7.");
 const refutedFork = { a1:"wK",f5:"wN",g8:"bK",c8:"bQ",f8:"bB" };
@@ -66,7 +79,8 @@ assert.equal(lines(forceKing)[1],"Forces the king to b2.");
 assert.equal(forceKing.reason.key,"check.drivesKing");
 const recaptured = await reason({a1:"wK",h8:"bK",c4:"wB",g8:"bN",h7:"bR"},"c4","g8");
 assert.equal(recaptured.instruction.key,"move.capture");
-assert.equal(recaptured.reason,undefined);
+assert.equal(recaptured.reason.key,"capture.offersTrade");
+assert.equal(lines(recaptured)[1],"Offers an even trade for the knight.");
 const development = await run("courseLesson",{line:["e4","e5","Nc3"],opening:true,guidance:[[],[],["e4"]]});
 assert.equal(development.frames[3].dialogue.reason.key,"develop.defend");
 

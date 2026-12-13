@@ -14,7 +14,7 @@ import { createMoveClassification, describeGrade } from "../ui/move-classificati
 import { drawMoveList } from "../ui/move-history.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
 import { renderMatch } from "../ui/match-view.js";
-import { createBestMoveControl } from "../ui/review-best-move.js";
+import { bestMoveButton, createBestMoveControl } from "../ui/review-best-move.js";
 
 const modes = [["analysis", "Analysis"], ["editor", "Board Editor"],
   ["import", "Import Game"], ["custom", "Custom Game"]];
@@ -80,7 +80,7 @@ export default function tools(content, { self = false } = {}) {
             </fieldset>
             <button type="submit" class="primary">Create challenge link</button>
           </form>
-          <button data-best hidden>Show best move</button>
+          ${bestMoveButton}
           <p class="help" data-best-status role="status"></p>
           <p class="help" data-status role="status"></p>
           <p class="help" data-grade role="status"></p>
@@ -102,7 +102,7 @@ export default function tools(content, { self = false } = {}) {
   const boardSide = addBoardFlip(slot, draw);
   const annotations = bindBoardAnnotations(slot);
   const evaluation = createEvaluationBar($(".bot-eval"));
-  const bestMove = createBestMoveControl($("[data-best]"), $("[data-best-status]"), draw);
+  const bestMove = createBestMoveControl($("[data-best-move]"), $("[data-best-status]"), draw);
 
   let initial, editor, selected, promotion, grade, dragPiece, paletteSelection;
   let importedResult = saved.importedResult;

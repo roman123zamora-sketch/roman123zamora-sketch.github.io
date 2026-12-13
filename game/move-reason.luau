@@ -430,6 +430,62 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
   end
   if passed then offer(49,"pawn.passed",{file=string.sub(move.to,1,1)}) end
  end
+ -- Use immediate board consequences when no stronger purpose was verified.
+ if checked then offer(16,"check.reply") end
+ if wasInCheck and mover=="K" then offer(23,"king.leavesCheck") end
+ if move.promotion then offer(25,checked and "promotion.check" or "promotion.material") end
+ if target and value[target]==value[mover] then
+  for _,reply in ipairs(engine.tacticalMoves(after)) do
+   if reply.to==move.to then offer(22,"capture.offersTrade",{piece=names[target]}); break end
+  end
+ end
+ if move.special=="enpassant" then offer(30,"capture.enPassant") end
+ if (mover=="P" or mover=="N" or mover=="B" or mover=="Q") and not checked then
+  local sliders={}
+  for square,occupant in pairs(after.board) do
+   if occupant==side.."R" or occupant==side.."B" then table.insert(sliders,square) end
+  end
+  table.sort(sliders)
+  for _,square in ipairs(sliders) do
+   if square~=move.to and has(engine.attacksFrom(state,square),move.from) then
+    local original=engine.attacksFrom(state,square)
+    for _,opened in ipairs(engine.attacksFrom(after,square)) do
+     local piece=after.board[opened]
+     if not has(original,opened) then
+      if piece==side.."R" and after.board[square]==side.."R" then
+       offer(37,"rook.connects")
+      elseif piece and string.sub(piece,1,1)~=side and kind(piece)~="K" then
+       offer(39,"piece.opensAttack",{piece=names[kind(piece)],square=opened},{attacker=square})
+      end
+     end
+    end
+   end
+  end
+ end
+ for _,square in ipairs(defenses) do
+  captures=captures or engine.tacticalMoves(after)
+  for _,capture in ipairs(captures) do
+   if capture.to==square and value[kind(after.board[capture.from])]<=value[kind(after.board[square])] then
+    offer(29,"piece.guardThreatened",{piece=names[kind(after.board[square])],square=square})
+    break
+   end
+  end
+ end
+ if primary and not has(previous,primary) and value[kind(after.board[primary])]>value[mover] then
+  local safe=true
+  for _,reply in ipairs(engine.tacticalMoves(after)) do
+   if reply.to==move.to then safe=false; break end
+  end
+  if safe then offer(28,"piece.pressuresValuable",{piece=names[kind(after.board[primary])],square=primary}) end
+ end
+ if develops then offer(15,"develop.entersPlay",{piece=names[mover]}) end
+ if #candidates==0 and (mover=="B" or mover=="N" or mover=="R" or mover=="Q") then
+  local beforeMoves=#engine.legalMoves(state,move.from)
+  local ownTurn=hypothetical(after,side)
+  if not checked and #engine.legalMoves(ownTurn,move.to)>=beforeMoves+2 then
+   offer(10,"piece.moreRoom",{piece=names[mover]})
+  end
+ end
  return choose()
 end
 
@@ -444,6 +500,15 @@ function Reason.resolve(engine,puzzles,options,bot)
   end
   return score
  end
+ local function fromDisplayedPosition()
+  if not options.state then return nil end
+  local fallback=table.clone(options)
+  fallback.history=nil
+  fallback.origin=nil
+  -- The original material target cannot be reconstructed from this frame.
+  fallback.material=nil
+  return Reason.resolve(engine,puzzles,fallback,bot)
+ end
  if options.history or options.origin then
   state=options.origin or engine.initial()
   if options.origin then
@@ -456,10 +521,20 @@ function Reason.resolve(engine,puzzles,options,bot)
    for _,intent in ipairs(line) do
     local chosen
     for _,move in ipairs(engine.legalMoves(state,intent.from)) do if same(move,intent) then chosen=move; break end end
-    if not chosen then return nil end
+    if not chosen then return fromDisplayedPosition() end
     state=engine.apply(state,chosen,false)
    end
    if index==1 then initial=balance(state,state.turn) end
+  end
+  local displayed=options.state
+  if displayed then
+   if state.turn~=displayed.turn then return fromDisplayedPosition() end
+   for square,piece in pairs(state.board) do
+    if displayed.board[square]~=piece then return fromDisplayedPosition() end
+   end
+   for square,piece in pairs(displayed.board) do
+    if state.board[square]~=piece then return fromDisplayedPosition() end
+   end
   end
   if options.material then options.material-=balance(state,state.turn)-initial end
  else
@@ -470,7 +545,7 @@ function Reason.resolve(engine,puzzles,options,bot)
   if analysis then state.ep=analysis.ep end
   state.halfmove=state.halfmove or 0
   state.fullmove=state.fullmove or 1
-  state.positions=analysis and analysis.positions or {}
+  state.positions=analysis and analysis.positions or state.positions or {}
  end
  local legal=engine.allLegal(state)
  for _,move in ipairs(legal) do

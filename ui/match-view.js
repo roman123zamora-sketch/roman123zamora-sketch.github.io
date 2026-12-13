@@ -11,7 +11,7 @@ import { bindBoardAnnotations } from "./board-annotations.js";
 import { hasLiveCoaching } from "../game/winning-odds.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "./move-classification.js";
 import { drawMoveList } from "./move-history.js";
-import { createBestMoveControl } from "./review-best-move.js";
+import { bestMoveButton, createBestMoveControl } from "./review-best-move.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { createEvaluationBar } from "./evaluation-bar.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -128,7 +128,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
           <ol class="inset move-list" aria-label="Move history"></ol>
           <div class="review-controls" hidden>
             <div class="action-row">
-              <button type="button" data-best-move>Show best move</button>
+              ${bestMoveButton}
               <button type="button" data-action="reviewExit">Exit review</button>
             </div>
             <p class="help best-move-status" role="status"></p>

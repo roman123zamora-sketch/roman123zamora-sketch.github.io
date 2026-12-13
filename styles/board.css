@@ -341,3 +341,25 @@ button.square.premove-trail:focus-visible {
   .board:not(.sample), .board:not(.sample) .square,
   .board:not(.sample) .square.drag-enabled .chess-piece { cursor: var(--cursor-open); }
 }
+
+button.icon-label-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+}
+button.icon-label-button[hidden] { display: none; }
+.icon-label-button svg { width: 1em; height: 1em; flex: none; }
+button[data-hint] svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+button.best-move-button { background: #286044; border-color: #488163; color: #fff; }
+button.best-move-button:hover:enabled { background: #347453; }
+.best-move-charm { position: relative; display: inline-flex; }
+.best-move-charm small {
+  position: absolute;
+  right: -.1em;
+  bottom: -.12em;
+  background: #286044;
+  padding: 0 .08em;
+  font-size: .58em;
+  line-height: 1;
+}

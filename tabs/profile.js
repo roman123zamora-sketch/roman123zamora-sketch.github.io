@@ -12,7 +12,7 @@ import { addAccountControls } from "../ui/account-view.js";
 import { drawMoveList } from "../ui/move-history.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { createEvaluationBar } from "../ui/evaluation-bar.js";
-import { createBestMoveControl } from "../ui/review-best-move.js";
+import { bestMoveButton, createBestMoveControl } from "../ui/review-best-move.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
 import { accountStorageKey, action, readSetting, playHistoryStepSound, playManualStepSound, session, subscribe } from "../game/session.js";
@@ -225,7 +225,7 @@ export default function profile(content, resetTabOrder, shared) {
             <button type="button" data-step="-1" aria-label="Previous move">←</button>
             <output aria-live="polite"></output>
             <button type="button" data-step="1" aria-label="Next move">→</button>
-            <button type="button" data-best-move>Show best move</button>
+            ${bestMoveButton}
           </div>
         </section>
         <section class="panel replay-details">

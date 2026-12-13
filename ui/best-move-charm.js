@@ -1,0 +1,1 @@
+export const bestMoveCharm = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 1h8v2h3v2c0 2-1.5 3.5-4 4.1a5 5 0 0 1-2 1.4V13h3v2H4v-2h3v-2.5a5 5 0 0 1-2-1.4C2.5 8.5 1 7 1 5V3h3zm0 4H3c0 1 .5 1.7 1.3 2.1zM12 5l-.3 2.1C12.5 6.7 13 6 13 5z" fill="currentColor"/></svg><small>1</small>';

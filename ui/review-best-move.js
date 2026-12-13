@@ -1,4 +1,8 @@
+import { bestMoveCharm } from "./best-move-charm.js";
 import { createPositionTools } from "../game/position-tools.js";
+
+export const bestMoveButton =
+  `<button type="button" data-best-move class="icon-label-button best-move-button" hidden><span class="best-move-charm" aria-hidden="true">${bestMoveCharm}</span><span>Best Move</span></button>`;
 
 const colors = { w: "White", b: "Black" };
 const pieces = { Q: "queen", R: "rook", B: "bishop", N: "knight" };
@@ -30,7 +34,7 @@ export function createBestMoveControl(button, status, redraw, { staged = false }
     recommendation = reviewedBest;
     move = undefined;
     revealed = false;
-    button.textContent = initialLabel;
+    if (staged) button.textContent = initialLabel;
     button.hidden = !position;
     button.disabled = false;
     button.removeAttribute("aria-busy");
@@ -60,17 +64,15 @@ export function createBestMoveControl(button, status, redraw, { staged = false }
           state, move: response.move, deep: true, recommended: true,
           mate: bestEval?.kind === "mate" && bestEval.side === state.turn ? bestEval.moves : undefined
         };
-        const instruction = await resolver.run("moveReason", { ...payload, instructionOnly: true });
+        const dialogue = await resolver.run("moveReason", { state, move: response.move });
         if (current !== request) return;
-        if (instruction) {
-          move = { ...response.move, dialogue: instruction };
-          if (staged) button.textContent = "Show Destination";
-          status.textContent = staged ? "Move the highlighted piece." : "";
-          redraw();
-          const advice = await resolver.run("moveReason", payload);
-          if (current !== request) return;
-          if (advice) move = { ...response.move, dialogue: advice };
-        }
+        move = { ...response.move, dialogue };
+        if (staged) button.textContent = "Show Destination";
+        status.textContent = staged ? "Move the highlighted piece." : "";
+        redraw();
+        const advice = await resolver.run("moveReason", payload).catch(() => undefined);
+        if (current !== request) return;
+        if (advice?.reason || (!dialogue && advice)) move = { ...response.move, dialogue: advice };
       }
       const side = colors[state.turn];
       status.textContent = move
