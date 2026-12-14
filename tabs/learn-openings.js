@@ -16,11 +16,11 @@ import { buildOpeningTree, moveKey } from "./opening-tree.js";
 
 let cachedTree;
 const colors = { w: "White", b: "Black" };
-const cuePalette = ["#176455", "#54408c", "#8c451a", "#234e88", "#8c3359"];
+const cuePalette = ["#176455", "#54408c", "#8c451a", "#52612d", "#8c3359"];
 const lineColors = new Map(openingFamilies.flatMap(family => family.lines.map((line, index) => {
-  // Keep the orange Evans Gambit cue and the blue Two Knights cue distinct.
+  // Keep the orange Evans Gambit cue and the olive Two Knights cue distinct.
   const paletteIndex = family.id === "italian" && (index === 3 || index === 4) ? 7 - index : index;
-  return [line.id, paletteIndex === 0 ? "#576986" : cuePalette[paletteIndex - 1]];
+  return [line.id, paletteIndex === 0 ? "#4d5358" : cuePalette[paletteIndex - 1]];
 })));
 
 

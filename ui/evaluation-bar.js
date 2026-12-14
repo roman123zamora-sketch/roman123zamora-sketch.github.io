@@ -20,7 +20,7 @@ export function createEvaluationBar(element) {
   function display(score, pendingLabel = "Analyzing position") {
     const mate = score?.kind === "mate";
     if (score || pendingLabel === "Evaluation unavailable" || pendingLabel === "Waiting for position") {
-      white.style.blockSize = whiteFill(score) + "%";
+      white.style.setProperty("--eval-white-share", whiteFill(score) + "%");
     }
     element.setAttribute("aria-busy", String(!score && pendingLabel === "Analyzing position"));
     const format = value => Math.abs(value) < .5 ? "0.00" :
@@ -76,7 +76,7 @@ export function createEvaluationBar(element) {
       meter.classList.toggle("white-on-top", orientation === "b");
       const nextContext = match.matchId ?? match;
       if (nextContext !== context) {
-        white.style.blockSize = "50%";
+        white.style.setProperty("--eval-white-share", "50%");
       }
       const end = terminalScore(state, outcome, match.side);
       const endKey = end ? end.kind + (end.side ?? "") : undefined;

@@ -33,7 +33,7 @@ globalThis.Worker = class {
   terminate() { this.terminated = true; }
 };
 const fake = () => ({
-  style: {}, attributes: {},
+  style: { setProperty(name, value) { this[name] = value; } }, attributes: {},
   setAttribute(name, value) { this.attributes[name] = value; },
   toggleAttribute(name, value) { this.attributes[name] = Boolean(value); }
 });
@@ -80,20 +80,20 @@ await tick();
 assert.equal(w.textContent, "+1.20");
 bar.update({ ...next, state: { ...next.state, board: { ...next.state.board } } });
 assert.equal(w.textContent, "+1.20", "Equivalent positions should reuse their refined evaluation immediately");
-assert(Math.abs(parseFloat(fill.style.blockSize) - 56) < 1e-8);
+assert(Math.abs(parseFloat(fill.style["--eval-white-share"]) - 56) < 1e-8);
 assert.equal(workers.length, 2);
 bar.update({ ...next, side: "b" });
 assert(meter.flipped);
 assert.equal(w.textContent, "+1.20");
-const lastFill = fill.style.blockSize;
+const lastFill = fill.style["--eval-white-share"];
 bar.update(next, null, undefined, null, { projected: true });
-assert.equal(fill.style.blockSize, lastFill);
+assert.equal(fill.style["--eval-white-share"], lastFill);
 assert.equal(w.title, "Waiting for confirmed move");
 bar.update(next, null, undefined, null, { outcome: "draw" });
 assert.equal(w.textContent, "Draw");
-assert.equal(fill.style.blockSize, "50%");
+assert.equal(fill.style["--eval-white-share"], "50%");
 bar.update({ ...next, side: "b" }, null, undefined, null, { outcome: "win", projected: true });
-assert.equal(fill.style.blockSize, "0%");
+assert.equal(fill.style["--eval-white-share"], "0%");
 assert.equal(b.textContent, "Win");
 assert.equal(w.textContent, "Lost");
 bar.update({ ...next, state: { ...state, halfmove: 1 } });
@@ -102,7 +102,7 @@ const failing = obsolete;
 failing.onerror();
 await tick();
 assert.equal(w.title, "Evaluation unavailable");
-assert.equal(fill.style.blockSize, "50%");
+assert.equal(fill.style["--eval-white-share"], "50%");
 bar.update({ ...next, state: { ...state, halfmove: 2 } });
 await tick();
 assert.notEqual(workers.at(-1), failing);

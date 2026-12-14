@@ -7,7 +7,6 @@
   align-items: center;
   gap: .65rem;
 }
-@media (width > 62rem) { .puzzle-caption { inset-block-start: -1.5rem; } }
 .board-stage .puzzle-caption .puzzle-turn { position: static; }
 .puzzle-stars { display: inline-flex; gap: .14em; align-items: center; white-space: nowrap; }
 .puzzle-stars[hidden] { display: none; }
@@ -45,8 +44,6 @@
   gap: .45rem .85rem;
   margin-block-start: .65rem;
 }
-.puzzle-play { padding-block-start: 0; }
-.puzzle-play > .puzzle-caption { position: static; margin-block-end: .2rem; }
 .puzzle-hearts { font-size: 1rem; }
 .puzzle-message { min-block-size: 2.6rem; margin-block: .35rem 0; color: var(--muted); text-align: center; }
 .puzzle-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; font-size: .82rem; margin-block: 1rem; }

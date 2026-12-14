@@ -203,7 +203,7 @@ button.square.drag-enabled { touch-action: none; }
   position: absolute;
   inset-inline: 0;
   inset-block-end: 0;
-  block-size: 50%;
+  block-size: var(--eval-white-share, 50%);
   background: #eef7ff;
 }
 .bot-eval output { display: contents; }

@@ -53,11 +53,11 @@ export default function tools(content, { self = false } = {}) {
         ${toolIcon(key)}</button>`).join("")}</div>`}
       </aside>
       <section class="board-stage" aria-label="Chessboard workspace">
-        <div class="editor-toolbar" data-palette="b" hidden></div>
         <div class="board-and-eval"><div class="bot-eval" hidden aria-label="Engine estimate, in pawns">
           <div class="eval-meter" aria-hidden="true"><div class="eval-white"></div></div><output></output>
         </div><div class="board-slot"></div></div>
         <div class="editor-toolbar" data-palette="w" hidden></div>
+        <div class="editor-toolbar" data-palette="b" hidden></div>
       </section>
       <aside class="panel match-info">
         <ul class="players" aria-label="Players"></ul>

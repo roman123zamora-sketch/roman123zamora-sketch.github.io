@@ -127,20 +127,11 @@
 .learn-practice-topic > summary .movement-count { margin-inline-start: auto; }
 .practice-exercise-picker { padding: .3rem .55rem .55rem; }
 .practice-exercise-picker .learn-row { grid-template-columns: 1fr auto; }
-.learn:not(.learn-in-lesson) { max-inline-size: 96rem; background: none; border: 0; box-shadow: none; }
 .learn {
   --learn-panel-limit: min(40rem, max(15rem, calc(100svh - 8rem)));
 }
-.learn-overview {
-  display: grid;
-  grid-template-columns: minmax(13rem, 1fr) minmax(0, 2fr) minmax(16rem, 1.2fr);
-  align-items: start;
-  gap: clamp(.85rem, 2vw, 1.5rem);
-}
-.learn-switcher { grid-area: auto; }
 .learn-switcher .time-card { transition: transform 140ms ease, background-color 140ms ease; }
 .learn-switcher .time-art { color: var(--ice); }
-.learn-preview { width: 100%; max-inline-size: 42rem; justify-self: center; padding: .35rem; background: var(--recess); border: 1px solid var(--stroke); }
 .learn-catalog {
   min-inline-size: 0;
   padding: .85rem;
@@ -200,12 +191,7 @@
 .learn-catalog .puzzle-menu[open] { background: var(--recess); }
 .learn-catalog .opening-family > summary { border-block-end: 0; }
 .learn-catalog .practice-exercise-picker { padding-inline: .45rem; }
-@media (max-width: 58rem) {
-  .learn-overview { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .learn-switcher { grid-column: 1 / -1; inline-size: min(100%, 17rem); justify-self: center; }
-}
 @media (max-width: 42rem) {
-  .learn-overview { grid-template-columns: minmax(0, 1fr); }
   .learn { --learn-panel-limit: max(16rem, 60svh); }
 }
 @media (prefers-reduced-motion: reduce) {

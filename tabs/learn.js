@@ -81,7 +81,7 @@ export default function learn(content) {
     closeExercise = undefined;
     panel.classList.remove("learn-in-lesson");
     panel.innerHTML = `
-      <div class="learn-overview">
+      <div class="learn-overview board-layout">
         <nav class="learn-switcher time-category-grid" aria-label="Learn sections">
           ${Object.entries(categoryArt).map(([name, art]) => `<button type="button" class="time-card" data-category="${name}" aria-pressed="${name === category}" aria-controls="learn-catalog">
             <strong>${name}</strong><svg class="time-art" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art}</svg>
