@@ -232,16 +232,17 @@
 .opening-sidebar { display: grid; gap: .4rem; }
 .opening-sidebar .learn-row {
   display: block;
-  border-inline-start: .3rem solid var(--line-color);
-  background: color-mix(in srgb, var(--line-color) 22%, var(--recess));
+  background: var(--line-color);
+  color: white;
 }
-.opening-sidebar .learn-row:hover,
+.opening-sidebar .learn-row:hover {
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 65%);
+}
 .opening-sidebar .learn-row[aria-current] {
-  background: color-mix(in srgb, var(--line-color) 45%, var(--recess));
+  background: var(--line-color);
+  box-shadow: inset 0 0 0 2px white;
 }
-.opening-sidebar .learn-row[aria-current] {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line-color), var(--ice) 35%);
-}
+.opening-workspace .opening-teacher > svg { opacity: 1; }
 .opening-board-wrap { position: relative; }
 .opening-teacher { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #201e1b; }
 .opening-teacher > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; opacity: .86; }
