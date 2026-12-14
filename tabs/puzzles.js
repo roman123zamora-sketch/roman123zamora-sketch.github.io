@@ -32,7 +32,12 @@ export default function puzzles(content, { embedded = false } = {}) {
         <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-hearts puzzle-heart-icons" role="img" hidden></span></div>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
-          <span class="puzzle-heart-break puzzle-heart-icons" aria-hidden="true" hidden><svg viewBox="0 0 16 16" data-filled="true">${heartShape}<path class="puzzle-heart-crack" d="m8 5.2-1.7 3.2 3 .2-1.5 5.3"/></svg></span>
+          <span class="puzzle-heart-break puzzle-heart-icons" aria-hidden="true" hidden>
+            <svg viewBox="-3 -2 22 21" data-filled="true">
+              <path d="M8 14.1 2 8.2C-1 5.1 3.5.9 6.4 3.7L8 5.2 6.85 7.85 9.2 8.2 7.45 10.8Z"/>
+              <path d="M8 5.2 9.6 3.7C12.5.9 17 5.1 14 8.2L8 14.1 7.45 10.8 9.2 8.2 6.85 7.85Z"/>
+            </svg>
+          </span>
         </div>
         <div class="puzzle-game-controls">
           <div class="action-row">
@@ -156,6 +161,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   let advanceTimer;
   let heartTimer;
   const heartBreak = content.querySelector(".puzzle-heart-break");
+  const heartHalves = [...heartBreak.querySelectorAll("path")];
   let checkingSavedPuzzle = Boolean(practice.active);
   const playable = () => practice.active;
   let message = "";
@@ -475,16 +481,25 @@ export default function puzzles(content, { embedded = false } = {}) {
   function animateHeartBreak() {
     clearTimeout(heartTimer);
     heartBreak.hidden = false;
-    heartBreak.getAnimations().forEach(animation => animation.cancel());
+    const duration = 500;
+    heartBreak.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       heartBreak.animate([
         { opacity: 1, scale: ".88", offset: 0 },
-        { opacity: 1, scale: "1", offset: .16 },
-        { opacity: 1, scale: "1", offset: .58 },
-        { opacity: 0, scale: "1.08", offset: 1 }
-      ], { duration: 440, easing: "ease-out" });
+        { opacity: 1, scale: "1", offset: .18 },
+        { opacity: 1, scale: "1", offset: .6 },
+        { opacity: 0, scale: "1", offset: 1 }
+      ], { duration, easing: "ease-out" });
+      heartHalves.forEach((half, index) => {
+        const direction = index === 0 ? -1 : 1;
+        half.animate([
+          { transform: "none", offset: 0 },
+          { transform: `translateX(${direction * 13}%) rotate(${direction * 8}deg)`, offset: .36 },
+          { transform: `translate(${direction * 24}%, 16%) rotate(${direction * 12}deg)`, offset: 1 }
+        ], { duration, easing: "ease-out" });
+      });
     }
-    heartTimer = setTimeout(() => { heartBreak.hidden = true; }, 440);
+    heartTimer = setTimeout(() => { heartBreak.hidden = true; }, duration);
   }
 
   function finishPuzzle(active, step) {
