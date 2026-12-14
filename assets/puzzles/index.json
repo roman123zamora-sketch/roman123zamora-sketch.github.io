@@ -1249,13 +1249,6 @@
       "primaryTheme": "back-rank"
     },
     {
-      "id": "130644377",
-      "difficulty": 1759,
-      "idea": "checkmate:R:-:-:dKd8dPb7dPc4dPd5dPh5sKf2sPa2sPa4sPf3sPh4/h7/h8/f8/f8",
-      "stage": "late-middlegame",
-      "primaryTheme": "deflection"
-    },
-    {
       "id": "1386724751",
       "difficulty": 1775,
       "idea": "checkmate:Q:-:-:dKd8dPa5dPb6dPc6dPg5sKb1sPa4sPb2sPc2sPd7/c4/g8/f8/f8",
@@ -5515,14 +5508,6 @@
       "idea": "checkmate:P:-:-:dKd8dPa3dPb6dPh7sKc6sPd6sPe6sPg3/e6/e7/e8/c7",
       "stage": "complex-endgame",
       "primaryTheme": "passer"
-    },
-    {
-      "id": "2327347930",
-      "difficulty": 1289,
-      "revision": 1,
-      "idea": "checkmate:B:P:-:dKd8dPa7dPb7dPc7dPe6dPf7dPg7dPh6sKb1sPa2sPb2sPc2sPd4sPe2sPf2sPg2sPh4/f4/c7/d7/e5",
-      "stage": "early-opening",
-      "primaryTheme": "mate-2"
     },
     {
       "id": "261939705",
@@ -22365,6 +22350,20 @@
       "revision": 1,
       "stage": "complex-endgame",
       "primaryTheme": "mixed-endgame"
+    },
+    {
+      "id": "3019729915",
+      "difficulty": 576,
+      "revision": 1,
+      "stage": "middlegame",
+      "primaryTheme": "mixed"
+    },
+    {
+      "id": "2503906929",
+      "difficulty": 1334,
+      "revision": 1,
+      "stage": "middlegame",
+      "primaryTheme": "back-rank"
     }
   ],
   "material": [
@@ -23766,13 +23765,6 @@
       "primaryTheme": "remove-defender"
     },
     {
-      "id": "547194156",
-      "difficulty": 1849,
-      "idea": "material:Q:B:-:dKc8dPa7dPd7dPh7sKg1sPa2sPb2sPc2sPd4sPd6sPg2sPh2/g5/g7/f7/h8",
-      "stage": "opening-transition",
-      "primaryTheme": "mixed"
-    },
-    {
       "id": "809767418",
       "difficulty": 1859,
       "idea": "material:Q:Q:-:dKc7dPd5dPe4dPf6dPg7dPh7sKa1sPa2sPb2sPf5sPg4sPh3/a4/a7/d6/f7",
@@ -23947,14 +23939,6 @@
       "primaryTheme": "material-gain"
     },
     {
-      "id": "542304940",
-      "difficulty": 2079,
-      "idea": "material:B:-:-:dKb8dPa7dPc6dPg6dPh7sKb1sPa2sPb3sPc2sPg2sPh2/f6/e5/c8/c7",
-      "revision": 1,
-      "stage": "late-middlegame",
-      "primaryTheme": "pin"
-    },
-    {
       "id": "647615722",
       "difficulty": 2080,
       "idea": "material:Q:-:-:dKd8dPa7dPb6dPd6dPe5dPf6dPf7dPh7sKd1sPa2sPb2sPc2sPd5sPf2sPg2sPh2/c3/c7/e8/c6",
@@ -24034,13 +24018,6 @@
       "revision": 1,
       "stage": "late-middlegame",
       "primaryTheme": "mixed"
-    },
-    {
-      "id": "1694257853",
-      "difficulty": 2175,
-      "idea": "material:P:N:-:dKc8dPc6dPd5dPe6dPf4dPg5dPh6sKb1sPa3sPb2sPc2sPc5sPe5sPf3sPh2/c5/b6/h7/h7",
-      "stage": "middlegame",
-      "primaryTheme": "material-gain"
     },
     {
       "id": "23754660",
@@ -24273,13 +24250,6 @@
       "idea": "material:R:Q:-:dKa7dPa6dPf5dPg7dPh5sKa1sPa3sPb2sPc4sPg2sPh3/d6/d8/b5/b5",
       "stage": "complex-endgame",
       "primaryTheme": "pawn-break"
-    },
-    {
-      "id": "1884312706",
-      "difficulty": 2447,
-      "idea": "material:Q:Q:-:dKb8dPc7dPd5dPe6dPf7dPg7dPh7sKd1sPa3sPb3sPe3sPf3sPg2sPh2/a6/c6/h5/b6",
-      "stage": "middlegame",
-      "primaryTheme": "material-gain"
     },
     {
       "id": "559395132",
@@ -24760,14 +24730,6 @@
       "revision": 1,
       "stage": "complex-endgame",
       "primaryTheme": "trap"
-    },
-    {
-      "id": "1247361783",
-      "difficulty": 2991,
-      "idea": "material:P:-:-:dKb8dPa5dPb4dPg3dPg7dPh6sKf3sPe5sPh5/e5/e6/a7/e7",
-      "revision": 1,
-      "stage": "complex-endgame",
-      "primaryTheme": "mixed"
     },
     {
       "id": "1822494988",
@@ -33142,13 +33104,6 @@
       "primaryTheme": "remove-defender"
     },
     {
-      "id": "815414438",
-      "difficulty": 2077,
-      "revision": 1,
-      "stage": "late-middlegame",
-      "primaryTheme": "deflection"
-    },
-    {
       "id": "1041762558",
       "difficulty": 1548,
       "revision": 1,
@@ -33237,13 +33192,6 @@
       "difficulty": 946,
       "revision": 1,
       "stage": "complex-endgame",
-      "primaryTheme": "mixed"
-    },
-    {
-      "id": "2066576601",
-      "difficulty": 1583,
-      "revision": 1,
-      "stage": "late-middlegame",
       "primaryTheme": "mixed"
     },
     {
@@ -37480,13 +37428,6 @@
       "revision": 1,
       "stage": "opening-transition",
       "primaryTheme": "material-gain"
-    },
-    {
-      "id": "1333408345",
-      "difficulty": 1396,
-      "revision": 1,
-      "stage": "complex-endgame",
-      "primaryTheme": "remove-defender"
     },
     {
       "id": "1659025059",
@@ -43059,6 +43000,62 @@
       "revision": 1,
       "stage": "middlegame",
       "primaryTheme": "mixed"
+    },
+    {
+      "id": "1605939856",
+      "difficulty": 845,
+      "revision": 1,
+      "stage": "late-middlegame",
+      "primaryTheme": "mixed"
+    },
+    {
+      "id": "1275285609",
+      "difficulty": 700,
+      "revision": 1,
+      "stage": "complex-endgame",
+      "primaryTheme": "skewer"
+    },
+    {
+      "id": "1660028443",
+      "difficulty": 1767,
+      "revision": 1,
+      "stage": "late-middlegame",
+      "primaryTheme": "deflection"
+    },
+    {
+      "id": "2553591679",
+      "difficulty": 1318,
+      "revision": 1,
+      "stage": "early-opening",
+      "primaryTheme": "mixed"
+    },
+    {
+      "id": "308282463",
+      "difficulty": 2072,
+      "revision": 1,
+      "stage": "early-opening",
+      "primaryTheme": "deflection"
+    },
+    {
+      "id": "3317916619",
+      "difficulty": 1666,
+      "revision": 1,
+      "stage": "late-middlegame",
+      "primaryTheme": "mixed"
+    },
+    {
+      "id": "2116917171",
+      "difficulty": 1140,
+      "revision": 1,
+      "stage": "late-middlegame",
+      "primaryTheme": "deflection"
+    },
+    {
+      "id": "3375011047",
+      "difficulty": 985,
+      "revision": 1,
+      "stage": "late-middlegame",
+      "primaryTheme": "deflection"
     }
   ],
   "challenge": {
@@ -43094,7 +43091,7 @@
         "challengeOrder": 5
       },
       {
-        "id": "359816065",
+        "id": "1674607526",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 6
@@ -43124,10 +43121,16 @@
         "challengeOrder": 10
       },
       {
-        "id": "2639231467",
+        "id": "2943251115",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 11
+      },
+      {
+        "id": "3247060233",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 13
       },
       {
         "id": "216254168",
@@ -43298,7 +43301,7 @@
         "challengeOrder": 44
       },
       {
-        "id": "319430886",
+        "id": "3667365307",
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 45
@@ -43320,6 +43323,12 @@
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 49
+      },
+      {
+        "id": "394582710",
+        "difficulty": 3000,
+        "revision": 1,
+        "challengeOrder": 50
       }
     ],
     "material": [
@@ -43328,12 +43337,6 @@
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 12
-      },
-      {
-        "id": "3173535256",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 13
       },
       {
         "id": "4209211762",
@@ -43358,12 +43361,6 @@
         "difficulty": 3000,
         "revision": 1,
         "challengeOrder": 46
-      },
-      {
-        "id": "2192581990",
-        "difficulty": 3000,
-        "revision": 1,
-        "challengeOrder": 50
       }
     ]
   }

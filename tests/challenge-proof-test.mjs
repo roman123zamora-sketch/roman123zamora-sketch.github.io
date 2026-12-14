@@ -68,6 +68,7 @@ try {
   const fresh = { libraryProgress: {} };
   const combined = levelEntries(entries, challengeLevel);
   assert.equal(combined.length, 50);
+  const verifiedLengths = new Set();
   assert.equal(combined[32].id, "4021292442", "Challenge 33 keeps its position");
   assert.notEqual(combined[27].id, "1771211981", "Challenge 28 was replaced");
   for (const category of ["checkmate", "material"]) {
@@ -80,8 +81,8 @@ try {
       assert.notEqual(material, "KKQR", "Challenge excludes bare queen-versus-rook endings");
       assert.ok(puzzle.steps.length >= minimumChallengeMoves);
       if (!puzzle.exactSolutions || category !== "checkmate") continue;
-      assert.equal(puzzle.objective.moves, 5);
-      assert.equal(puzzle.steps.length, 5);
+      assert.equal(puzzle.objective.moves, puzzle.steps.length);
+      verifiedLengths.add(puzzle.steps.length);
       assert.ok(puzzle.tags.includes("mixed"));
       assert.ok(puzzle.tactics.ideas.length >= 2);
       assert.ok(puzzle.explanation);
@@ -108,6 +109,7 @@ try {
       verifyPlayback(puzzle.steps, tree);
     }
   }
+  assert.ok([5, 6, 7].every(length => verifiedLengths.has(length)));
 } finally {
   globalThis.fetch = originalFetch;
 }

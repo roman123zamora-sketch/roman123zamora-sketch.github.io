@@ -64,6 +64,21 @@ const review = move => runtime("puzzleAlternative", 0, 0, { origin, prefix: [], 
 assert.equal((await review({ from: "a1", to: "a7" })).status, "verified");
 assert.equal((await review({ from: "a1", to: "a2" })).status, "wrong");
 console.log("The Material alternate verifier uses the archived starting position and distinguishes a verified gain from a refuted move.");
+const mateOrigin = { board: { f6: "wK", f7: "wQ", h8: "bK" }, turn: "w", castling: {}, halfmove: 0, fullmove: 50 };
+const terminalMate = await runtime("puzzleAlternative", 0, 0, {
+  origin: mateOrigin, prefix: [], category: "material", gain: 175, mateOnly: true,
+  move: { from: "f7", to: "g7" }
+});
+assert.equal(terminalMate.status, "verified");
+assert.equal(terminalMate.branch.steps[0].position.status, "checkmate");
+const slowMate = remaining => runtime("puzzleAlternative", 0, 0, {
+  origin: mateOrigin, prefix: [], category: "checkmate", remaining, move: { from: "f7", to: "e7" }
+});
+assert.equal((await slowMate(1)).status, "wrong");
+const longerLine = await slowMate(2);
+assert.equal(longerLine.status, "verified");
+assert.equal(longerLine.branch.steps.length, 2);
+
 
 const { createPuzzleBattles } = await import("../server/puzzle-battles.mjs");
 const battleEntries = manifest.material.slice(-30).sort((a, b) => a.difficulty - b.difficulty);

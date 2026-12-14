@@ -38,7 +38,7 @@ def screen(row):
     position.push_uci(first)
     # The last move must reset the reversible segment so a complete PGN
     # is unnecessary for repetition and fifty-move claims.
-    if position.halfmove_clock or len(continuation) != 9:
+    if position.halfmove_clock or len(continuation) not in range(9, 24, 2):
         return None
     count = len(position.piece_map())
     if count < 6:
@@ -64,6 +64,7 @@ def screen(row):
     if not replay.is_checkmate() or solver_choices < 3:
         return None
     return {
+        "distance": (len(continuation) + 1) // 2,
         "id": row["PuzzleId"], "game": row["GameUrl"], "stage": stage,
         "rating": int(row["Rating"]), "setup": position_data(position),
         "pv": [move[:4] + move[4:].upper() for move in continuation],

@@ -1,4 +1,4 @@
-// Certify exact mate-in-five archive leads for editorial review.
+// Certify archive leads at their proposed mate distance for editorial review.
 // Usage: node scripts/verify-challenge-revision.mjs leads.jsonl output.json quota
 import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
@@ -54,12 +54,14 @@ try {
   const lines = (await readFile(leads, "utf8")).split("\n").filter(Boolean).map(JSON.parse);
   const candidates = [];
   for (const lead of lines) {
-    if (lead.setup.halfmove !== 0) continue;
+    const distance = lead.distance ?? minimumChallengeMoves;
+    if (lead.setup.halfmove !== 0 || !Number.isInteger(distance) ||
+        distance < minimumChallengeMoves || distance > 12) continue;
     const hash = createHash("sha256").update("challenge-v2:" + lead.id).digest("hex");
     const id = String(parseInt(hash.slice(0, 8), 16));
     const pv = lead.pv.map(encode).join(",");
     const [status, raw] = await vm.loadstring(
-      `return certify(${encode(lead.setup)},${minimumChallengeMoves},{${pv}},${encode(id)})`, "Verify challenge", true)();
+      `return certify(${encode(lead.setup)},${distance},{${pv}},${encode(id)})`, "Verify challenge", true)();
     if (status !== "passes") {
       console.log(lead.id, status);
       continue;

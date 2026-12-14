@@ -561,17 +561,19 @@ export default function puzzles(content, { embedded = false } = {}) {
     previousLesson = "";
     selected = null;
     let accepted = puzzleChoice(step, move);
-    if (!accepted && (active.puzzle.challenge || active.puzzle.exactSolutions)) {
-      if (Object.values(step.rejected ?? {}).some(rejected => rejected.from === move.from &&
-          rejected.to === move.to && (rejected.promotion ?? null) === (move.promotion ?? null))) {
-        incorrectMove(active, move.from, "Incorrect move.");
-        return;
-      }
-      if (active.puzzle.challenge && active.puzzle.category === "material" && !active.puzzle.exactSolutions) {
-        message = "Couldn’t verify that line. No heart lost.";
-        render();
-        return;
-      }
+    const puzzle = active.puzzle;
+    const flexibleMate = puzzle.challenge && puzzle.exactSolutions && puzzle.category === "checkmate";
+    const rejected = (puzzle.challenge || puzzle.exactSolutions) &&
+      Object.values(step.rejected ?? {}).some(candidate => candidate.from === move.from &&
+        candidate.to === move.to && (candidate.promotion ?? null) === (move.promotion ?? null));
+    if (!accepted && rejected && !flexibleMate && puzzle.category !== "material") {
+      incorrectMove(active, move.from, "Incorrect move.");
+      return;
+    }
+    if (!accepted && !rejected && puzzle.challenge && puzzle.category === "material" && !puzzle.exactSolutions) {
+      message = "Couldn’t verify that line. No heart lost.";
+      render();
+      return;
     }
     if (!accepted) {
       const key = move.from + move.to + (move.promotion ?? "");
@@ -592,7 +594,10 @@ export default function puzzles(content, { embedded = false } = {}) {
           history: active.puzzle.origin.history,
           origin: active.puzzle.exactSolutions ? active.puzzle.origin : undefined,
           prefix: active.puzzle.line.slice(0, stepIndex * 2),
-          remaining: active.puzzle.steps.length - stepIndex,
+          remaining: (flexibleMate
+            ? Math.max(puzzle.steps.length, (puzzle.objective?.moves ?? puzzle.steps.length) + 1)
+            : puzzle.steps.length) - stepIndex,
+          mateOnly: rejected && puzzle.category === "material",
           move
         });
       } catch {

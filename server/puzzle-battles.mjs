@@ -92,12 +92,11 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     let step = puzzle.steps[member.step];
     if (!isLegalPuzzleMove(step, move)) return;
     let accepted = puzzleChoice(step, move);
-    if (!accepted && puzzle.exactSolutions) {
-      if (Object.values(step.rejected ?? {}).some(candidate => candidate.from === from && candidate.to === to &&
-          (candidate.promotion ?? null) === (promotion ?? null))) {
-        finishRound(room, member, false);
-        return;
-      }
+    const rejected = puzzle.exactSolutions && Object.values(step.rejected ?? {}).some(candidate =>
+      candidate.from === from && candidate.to === to && (candidate.promotion ?? null) === (promotion ?? null));
+    if (!accepted && rejected && puzzle.category !== "material") {
+      finishRound(room, member, false);
+      return;
     }
     if (!accepted) {
       member.checking = true;
@@ -106,7 +105,8 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
         proof = await verifyAlternative({
           origin: puzzle.exactSolutions ? puzzle.origin : undefined,
           history: puzzle.origin.history, prefix: puzzle.line.slice(0, member.step * 2),
-          remaining: puzzle.steps.length - member.step, category: puzzle.category, gain: puzzle.gain, move
+          remaining: puzzle.steps.length - member.step, category: puzzle.category, gain: puzzle.gain,
+          mateOnly: rejected && puzzle.category === "material", move
         });
       } finally { member.checking = false; }
       expire(room);
