@@ -17,10 +17,11 @@ const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
 
 
+const heartShape = '<path d="M8 14.1 2 8.2C-1 5.1 3.5.9 6.4 3.7L8 5.2l1.6-1.5C12.5.9 17 5.1 14 8.2Z"/>';
+
 function heartDisplay(hearts) {
-  const shape = '<path d="M8 14.1 2 8.2C-1 5.1 3.5.9 6.4 3.7L8 5.2l1.6-1.5C12.5.9 17 5.1 14 8.2Z"/>';
   return Array.from({ length: 3 }, (_, index) =>
-    `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${index < hearts}">${shape}</svg>`).join("");
+    `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${index < hearts}">${heartShape}</svg>`).join("");
 }
 
 export default function puzzles(content, { embedded = false } = {}) {
@@ -31,7 +32,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-hearts puzzle-heart-icons" role="img" hidden></span></div>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
-          <span class="puzzle-heart-break" aria-hidden="true" hidden>💔</span>
+          <span class="puzzle-heart-break puzzle-heart-icons" aria-hidden="true" hidden><svg viewBox="0 0 16 16" data-filled="true">${heartShape}<path class="puzzle-heart-crack" d="m8 5.2-1.7 3.2 3 .2-1.5 5.3"/></svg></span>
         </div>
         <div class="puzzle-game-controls">
           <div class="action-row">

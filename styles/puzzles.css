@@ -28,11 +28,11 @@
   block-size: 1em;
   flex: none;
   fill: none;
-  stroke: #ffb2bc;
+  stroke: #a0a5ad;
   stroke-width: 1;
   stroke-linejoin: round;
 }
-.puzzle-heart-icons svg[data-filled="true"] { fill: #ffb2bc; stroke: #ffb2bc; }
+.puzzle-heart-icons svg[data-filled="true"] { fill: #ef3038; }
 .puzzle-picker { display: grid; gap: .65rem; min-inline-size: 0; }
 .puzzle-picker > button { justify-self: start; }
 .picker-notice:empty { display: none; }
@@ -134,6 +134,7 @@
   pointer-events: none;
   z-index: 3;
 }
+.puzzle-heart-crack { fill: none; stroke: var(--recess); stroke-width: 1.35; }
 .puzzle-message[data-outcome="wrong"], .puzzle-message[data-outcome="failed"] { color: var(--warning-text); }
 .puzzle-message[data-outcome="correct"], .puzzle-message[data-outcome="solved"] { color: var(--good-text); }
 .square.puzzle-wrong { box-shadow: inset 0 0 0 3px var(--warning-line); }
