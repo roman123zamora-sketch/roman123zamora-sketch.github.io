@@ -4,24 +4,24 @@ const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "
 const shapes = {
   k: {
     halfBase: 9, collar: 22,
-    head: `Q17 21 19 20L20.6 18Q16.6 15.5 15.5 11.5Q18.3 8.5 23.5 7.8V6H21.4
+    head: `Q17 21 19 20L20.6 18Q16.6 15.5 15.5 11.5C17.5 9.3 20.5 8.3 23.5 7.8V6H21.4
       Q20 6 20 4.8Q20 3.6 21.4 3.6H23.5V2.4Q23.5 1.3 25 1.3Q26.5 1.3 26.5 2.4
-      V3.6H28.6Q30 3.6 30 4.8Q30 6 28.6 6H26.5V7.8Q31.7 8.5 34.5 11.5
-      Q33.4 15.5 29.4 18L31 20Q33 21 30 22`,
+      V3.6H28.6Q30 3.6 30 4.8Q30 6 28.6 6H26.5V7.8C29.5 8.3 32.5 9.3 34.5 11.5
+      C33.9 14.1 31.9 16.8 29.4 18L31 20Q33 21 30 22`,
     lines: "M16.5 11.8Q25 13.7 33.5 11.8M20.6 18Q25 19.1 29.4 18",
   },
   q: {
     halfBase: 9, collar: 23,
-    head: `Q17 22 19.6 21Q19.1 17.5 16.1 13.4Q18.3 12.7 20.6 14.7
-      Q21.4 11.3 24 10.4A1.9 1.9 0 1 1 26 10.4Q28.6 11.3 29.4 14.7
-      Q31.7 12.7 33.9 13.4Q30.9 17.5 30.4 21Q33 22 30 23`,
+    head: `Q17 22 19.6 21C19.1 18 17.7 15.4 15.4 13.6Q17.7 12.2 20.6 14.8
+      C21 12.7 22.2 11.2 24 10.5A2 2 0 1 1 26 10.5C27.8 11.2 29 12.7 29.4 14.8
+      Q32.3 12.2 34.6 13.6C32.3 15.4 30.9 18 30.4 21Q33 22 30 23`,
     lines: "M20.6 14.7Q22.4 11.6 25 14.7Q27.6 11.6 29.4 14.7M19.5 20.3Q25 19.1 30.5 20.3",
   },
   b: {
     halfBase: 8.6, collar: 26,
-    head: `Q17 25 19.7 24Q15.4 21.5 18.6 17.2L23.6 12.1
-      A2 2 0 1 1 26.4 12.1Q30 15.8 29 19.2L26.5 21.6Q30.2 21 31.4 17.4
-      Q33.4 22.1 30.3 24Q33 25 30 26`,
+    head: `Q17 25 19.7 24C16.3 22.7 16.1 19.3 18.6 16.8L23.6 12.1
+      A2 2 0 1 1 26.4 12.1C28 13.9 29.7 15.6 29.4 17.5L25.5 21.2
+      C28.3 21.1 30.3 19.4 31.5 17.2C33 19.7 32.9 22.4 30.3 24Q33 25 30 26`,
     lines: "M19.7 24Q25 24.8 30.3 24",
   },
   n: {
@@ -34,9 +34,9 @@ const shapes = {
   },
   r: {
     halfBase: 8.6, collar: 27,
-    head: `Q17 26 18.5 24.6L18.2 18.5H21V22.4H23V17.8H27V22.4H29V18.5H31.8
-      L31.5 24.6Q33 26 30 27`,
-    lines: "M18.5 24.6H31.5",
+    head: `Q17 26 18.1 24.3L17.5 18H21V21.5H23.2V17.3H26.8V21.5H29V18H32.5
+      L31.9 24.3Q33 26 30 27`,
+    lines: "M18.1 24.3H31.9",
   },
   p: {
     halfBase: 7.2, halfStem: 4.2, collar: 31,
@@ -53,12 +53,14 @@ function piecePaths(piece) {
   const right = 25 + halfBase;
   const shoulder = piece === "n" ? 38.5 : 38;
   const outline = `M${stemLeft} ${collar}${head}
-    Q${stemRight + .6} ${shoulder - 2.5} ${right - 1.6} ${shoulder}
-    Q${right + .8} ${shoulder + 1} ${right - .3} 40.4
-    Q${right + .8} 42.5 ${right + 2.2} 43.1Q${right + 4.1} 44.2 ${right + 2.3} 45.4
-    Q25 48 ${left - 2.3} 45.4Q${left - 4.1} 44.2 ${left - 2.2} 43.1
-    Q${left - .8} 42.5 ${left + .3} 40.4Q${left - .8} ${shoulder + 1} ${left + 1.6} ${shoulder}
-    Q${stemLeft - .6} ${shoulder - 2.5} ${stemLeft} ${collar}Z`;
+    C${stemRight + .4} ${collar + 2} ${right - 3.5} ${shoulder - 2.4} ${right - 1.6} ${shoulder}
+    Q${right + .6} ${shoulder + 1.8} ${right - .3} 40.4
+    C${right + .3} 42 ${right + 1.2} 42.6 ${right + 2.2} 43.1
+    C${right + 4.4} 44.3 ${right + 3} 46.5 25 46.5
+    C${left - 3} 46.5 ${left - 4.4} 44.3 ${left - 2.2} 43.1
+    C${left - 1.2} 42.6 ${left - .3} 42 ${left + .3} 40.4
+    Q${left - .6} ${shoulder + 1.8} ${left + 1.6} ${shoulder}
+    C${left + 3.5} ${shoulder - 2.4} ${stemLeft - .4} ${collar + 2} ${stemLeft} ${collar}Z`;
   const detail = `${lines}M${stemLeft} ${collar}Q25 ${collar + .9} ${stemRight} ${collar}
     M${left + .3} 40.4Q25 42.2 ${right - .3} 40.4
     M${left - 1.7} 43.5Q25 45.7 ${right + 1.7} 43.5`;
