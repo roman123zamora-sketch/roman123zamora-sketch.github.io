@@ -268,8 +268,6 @@ return function(op, time, id, first, second)
   return {move=move}
  end
  if op=="botPreview" then
-  local bot=modules.BotRoster[first.botId]
-  if not bot then return nil end
   local engine=modules.ChessEngine
   local state=first.state
   if state.analysis then
@@ -283,10 +281,8 @@ return function(op, time, id, first, second)
    seed=(1664525*seed+1013904223)%4294967296
    return seed/4294967296
   end
-  local move,details=modules.BotPersonality.choose(engine,modules.BotEngine,state,bot,{
-   book=modules.OpeningBook,families=modules.OpeningFamilies,random=random,trace=true,
-   nodes=first.nodes,snapshots=first.snapshots
-  })
+  local move,details=modules.BotEngine.teacherMove(engine,state,first.rating,
+   first.useBook==false and {} or modules.OpeningBook,{random=random,nodes=first.nodes})
   return {move=move,details=details}
  end
  if op=="lessonMateProof" or op=="lessonEndgameProof" then

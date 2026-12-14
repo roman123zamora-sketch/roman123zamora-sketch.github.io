@@ -343,7 +343,6 @@ function Bot.choose(engine,state,rating,options)
  local completed,completedScore=0,nil
  local candidates, tiedMoves
  local varyTies=profile and not profile.sight and rating~="Max"
- local styleWindow=options.styleLines
  -- A narrow, exact score window permits small stylistic differences only in
  -- balanced positions with quiet alternatives and enough completed search.
  local tolerance=profile and profile.quietTolerance or 0
@@ -373,16 +372,13 @@ function Bot.choose(engine,state,rating,options)
   orderMoves(state,moves,best.searchId,search,0)
   local iterationBest, iterationTies
   local alpha=-MATE
-  local collect=(options.lines or styleWindow or (profile and profile.sight and #moves>1)) and {} or nil
+  local collect=(options.lines or (profile and profile.sight and #moves>1)) and {} or nil
   for _,move in ipairs(moves) do
    local score
    -- Search one point below alpha so an equal score is exact, rather than an upper bound.
    local margin=varyTies and 1 or 0
    if depth>=3 and iterationBest and quiet(iterationBest) and quiet(move) and math.abs(alpha)<100 then margin+=tolerance end
-   -- Strong personas only need exact scores for moves close enough to
-   -- consider. A root fail-low outside that window cannot affect their choice.
-   local lower=styleWindow and math.max(-MATE,alpha-styleWindow-1) or
-    (collect and -MATE or math.max(-MATE,alpha-margin))
+   local lower=collect and -MATE or math.max(-MATE,alpha-margin)
    local child=engine.searchApply(state,move)
    local key=engine.positionKey(child)
    search.path[key]=1
@@ -394,7 +390,7 @@ function Bot.choose(engine,state,rating,options)
     iterationBest=nil
     break
    end
-   if collect and (not styleWindow or score>lower or not iterationBest) then
+   if collect then
     table.insert(collect,rootLine(move,score,depth))
    end
    if not iterationBest or score>alpha then
@@ -413,10 +409,10 @@ function Bot.choose(engine,state,rating,options)
   if math.abs(alpha)>MATE-1000 then break end
  end
  if search.cancelled then return nil end
- if candidates and not options.lines and not styleWindow then
+ if candidates and not options.lines then
   local picked=chooseGameplayCandidate(engine,state,candidates,completedScore,profile,options.random or math.random)
   if picked then best,completedScore=picked.move,picked.score end
- elseif not options.lines and not styleWindow and tiedMoves and #tiedMoves>1 then
+ elseif not options.lines and tiedMoves and #tiedMoves>1 then
   local roll=(options.random or math.random)()
   local picked=tiedMoves[math.min(#tiedMoves,math.floor(roll*#tiedMoves)+1)]
   best,completedScore=picked.move,picked.score
@@ -425,8 +421,30 @@ function Bot.choose(engine,state,rating,options)
  return {from=best.from,to=best.to,promotion=best.promotion,special=best.special,rookFrom=best.rookFrom,rookTo=best.rookTo},
   {depth=completed,nodes=search.nodes,score=completedScore,perspective=state.turn,
    confidence=completed>0 and "completed-iteration" or "provisional",
-   maxDepth=maxDepth,maxNodes=search.maxNodes,lines=(options.lines or styleWindow) and candidates or nil}
+   maxDepth=maxDepth,maxNodes=search.maxNodes,lines=options.lines and candidates or nil}
 end
+-- Every Learn continuation is available to either color. At lower strengths,
+-- Teacher is more likely to leave familiar positions to its own limited search.
+function Bot.teacherMove(engine,state,rating,book,options)
+ options=options or {}
+ rating=Bot.clampRating(rating)
+ options.gameplay=true
+ local random=options.random or math.random
+ local position=engine.positionKey(state)
+ local moves=book[position]
+ local familiarity=rating=="Max" and 1 or math.clamp((rating-200)/1800,0,1)
+ if moves and state.halfmove<100 and ((state.positions or {})[position] or 0)<3 and random()<.23+.77*familiarity then
+  local matching={}
+  for _,move in ipairs(engine.allLegal(state)) do
+   if table.find(moves,move.from..move.to..(move.promotion or "")) then table.insert(matching,move) end
+  end
+  if #matching>0 then
+   return matching[math.min(#matching,1+math.floor(random()*#matching))],{depth=0,book=true}
+  end
+ end
+ return Bot.choose(engine,state,rating,options)
+end
+
 -- Position analysis is read-only and uses the same scoring as bot play.
 Bot.evaluatePosition=evaluate
 

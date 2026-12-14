@@ -1,7 +1,7 @@
 import { glidePiece } from "./piece-glide.js";
 import { timeIcon } from "./time-control-art.js";
 import { addBoardFlip, bindHistoryWheel } from "./board-controls.js";
-import { bots, botById } from "../game/bot-roster.js";
+import { teacherRatings } from "../game/teacher.js";
 import { currentAvatar, playerAvatar } from "./player-avatar.js";
 import { startingElo } from "../game/match-season.js";
 import puzzles from "../tabs/puzzles.js";
@@ -29,7 +29,7 @@ const sides = { w: "White", b: "Black" };
 const captureValue = { K: 20, Q: 9, R: 5, B: 3, N: 3, P: 1 };
 const captureOrder = "KQRBNP";
 
-const preferences = { control: "3 | 0", botId: "amara", side: "w" };
+const preferences = { control: "3 | 0", teacherRating: 1000, side: "w" };
 
 function boardFrame({ board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey, san }) {
   return { board, turn, lastMove, status, halfmove, fullmove, analysis, openingKey, san };
@@ -101,7 +101,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       ${idlePuzzles ? '<div class="idle-puzzle-host" hidden></div>' : ""}
       <section class="board-area board-stage" aria-label="${title} board">
         <p class="match-review-turn board-turn-label" role="status" hidden></p>
-        <button class="quick-play primary" type="button" data-action="setup">Set up bots</button>
+        <button class="quick-play primary" type="button" data-action="setup">Play Teacher</button>
         <div class="board-and-eval">
           <div class="bot-eval" hidden aria-label="Engine estimate, in pawns" title="Engine estimate, in pawns">
             <div class="eval-meter" aria-hidden="true"><div class="eval-white"></div></div>
@@ -619,7 +619,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         session.movePending ? "Sending move…" :
         claiming ? "Choose a move to support your draw claim." :
         [data.state.status === "check" ? "Check" : "",
-          /bot/i.test(data.mode) && data.state.turn !== data.side ? "Bot thinking" : ""].filter(Boolean).join(" · ");
+          /bot/i.test(data.mode) && data.state.turn !== data.side ? "Teacher thinking" : ""].filter(Boolean).join(" · ");
     } else if (lobby()) {
       status.textContent = `Waiting for players · ${lobby().count} of ${lobby().needed} joined`;
     } else status.textContent = "";
@@ -858,23 +858,18 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     quickPlay.disabled = starting;
     quickPlay.setAttribute("aria-busy", String(starting));
 
-    const selectedBot = botById.get(preferences.botId);
     const selector = `<div class="bot-selection">
       <span class="bot-emblem" aria-hidden="true"></span>
-      <label class="rating-choice">Opponent
-        <select data-bot>
-          ${bots.map(bot => `<option value="${bot.id}"${bot === selectedBot ? " selected" : ""}>${bot.name}${typeof bot.rating === "number" ? ` · ${bot.rating} Elo` : ""}</option>`).join("")}
+      <label class="rating-choice">Teacher strength
+        <select data-teacher-rating>
+          ${teacherRatings.map(rating => `<option value="${rating}"${rating === preferences.teacherRating ? " selected" : ""}>${rating} Elo</option>`).join("")}
         </select>
       </label>
     </div>
     <label class="rating-choice">Play as <select data-bot-side>
       <option value="w"${preferences.side === "w" ? " selected" : ""}>White</option>
       <option value="b"${preferences.side === "b" ? " selected" : ""}>Black</option>
-    </select></label>
-    <details class="bot-description"><summary>About ${selectedBot.name}</summary>
-      <p>${selectedBot.description}</p><p><strong>Best at</strong> ${selectedBot.best}</p>
-      <p><strong>${["luna","toxic-bot"].includes(selectedBot.id) ? "Your best chance" : "Weak spot"}</strong> ${selectedBot.weakness}</p>
-    </details>`;
+    </select></label>`;
     const botMode = setup || starting || (active() && /bot/i.test(data?.mode ?? ""));
     const timeLocked = !!(otherMatch || active() || creatingInvite || queued || session.queue);
     const displayedControl = active() && data?.baseSeconds
@@ -919,7 +914,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       : active()
         ? '<div class="action-stack"><button type="button" data-action="leave">Leave match</button></div>'
         : `
-          ${botMode ? '<p class="help">Bot games are untimed.</p>' : `
+          ${botMode ? '<p class="help">Games against Teacher are untimed.</p>' : `
             <div class="online-actions">
               <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : "Play online"}</button>
               <button type="button" data-action="createInvite"${creatingInvite ? ' disabled aria-busy="true"' : ""}>Challenge</button>
@@ -927,7 +922,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
             </div>
             <p class="online-status help" role="status">${onlineInfo && !session.network ? offlineNotice : ""}</p>`}
           ${setup ? selector : ""}
-          <button type="button" class="primary" data-action="${setup ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup ? "Start match" : "Play bots"}</button>
+          <button type="button" class="primary" data-action="${setup ? "start" : "setup"}"${starting ? ' disabled aria-busy="true"' : ""}>${starting ? "Starting match…" : setup ? "Start match" : "Play Teacher"}</button>
           ${setup && !starting ? '<button type="button" class="lobby-return" data-action="cancelSetup">Back to time controls</button>' : ""}`);
 
     controls.querySelector(".bot-emblem")?.append(playerAvatar("guest"));
@@ -1091,7 +1086,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         unlockSound();
         starting = true;
         drawControls();
-        action("bot", { botId: preferences.botId, side: preferences.side, botMode: "play" });
+        action("bot", { rating: preferences.teacherRating, side: preferences.side, botMode: "play" });
         break;
       case "queue":
         queued = true;
@@ -1166,11 +1161,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   function change(event) {
-    if (event.target.matches("select[data-bot]") && botById.has(event.target.value)) {
-      preferences.botId = event.target.value;
-      drawControls();
-      controls.querySelector("select[data-bot]")?.focus({ preventScroll: true });
-    }
+    if (event.target.matches("[data-teacher-rating]")) preferences.teacherRating = Number(event.target.value);
     if (event.target.matches("select[data-bot-side]")) preferences.side = event.target.value === "b" ? "b" : "w";
   }
 

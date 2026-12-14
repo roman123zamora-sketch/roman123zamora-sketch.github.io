@@ -98,7 +98,7 @@ local function pair(m,recipient,terminal)
   end
  end
  for _,p in ipairs(recipient and {recipient} or m.players) do
-  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,setup=m.setup,botMode=m.botMode,guidedChallenge=(m.mode=="guidedOnline" or m.features) and { features=m.features,gradesHidden=m.gradesHidden,remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,variant="chess",level=m.botRating,botId=m.botId,avatars=avatars,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and m.botName or "Opponent"}) end
+  if not (m.resultsSent and m.resultsSent[p.UserId]) then send(p,"state",{matchId=m.id,startedAt=m.startedAt,revision=m.revision,mode=m.mode,setup=m.setup,botMode=m.botMode,guidedChallenge=(m.mode=="guidedOnline" or m.features) and { features=m.features,gradesHidden=m.gradesHidden,remaining=3-(m.guidedRequests[p.UserId] or 0),request=m.guidedRequest,hidden=m.evalHidden,notice=m.guidedNotice } or nil,variant="chess",level=m.botRating,avatars=avatars,ratings=ratings,clocks=m.clocks,baseSeconds=m.rematchControl and m.rematchControl.baseSeconds,increment=m.increment,turnStarted=m.turnStarted,serverTime=workspace:GetServerTimeNow(),side=m.sides[p.UserId],legalBySource=m.sides[p.UserId]==m.state.turn and legalBySource or nil,players=players,state=state,opponent=m.mode=="bot" and m.botName or "Opponent"}) end
  end
  return state
 end
@@ -145,7 +145,7 @@ local function recordHistory(m,p,side,result,reason)
  if m.mode=="bot" then opp={m.botName}
  else for _,o in ipairs(m.players) do if o~=p then table.insert(opp,o.DisplayName or o.Name) end end end
  prof.history=prof.history or {}
- table.insert(prof.history,1,{id=historyId(prof.history),v="chess",mode=m.mode,setup=m.setup,startedAt=m.startedAt,category=rankedCategory(m),botMode=m.botMode,botRating=m.botRating,botId=m.botId,result=result,reason=reason,ts=os.time(),side=side,opp=table.concat(opp,", "),moves=moves})
+ table.insert(prof.history,1,{id=historyId(prof.history),v="chess",mode=m.mode,setup=m.setup,startedAt=m.startedAt,category=rankedCategory(m),botMode=m.botMode,botRating=m.botRating,result=result,reason=reason,ts=os.time(),side=side,opp=table.concat(opp,", "),moves=moves})
  while #prof.history>20 do table.remove(prof.history,#prof.history) end
  saveProfile(p); send(p,"profile",profileView(p))
 end
@@ -197,15 +197,13 @@ local function newMatch(players,mode,setting,botMode,restored)
   clearQueue(p,queue); queueControls[p.UserId]=nil
  end
  local id=HttpService:GenerateGUID(false); local sides={}
- local bot,botSide,botRating,botId
+ local botSide,botRating
  local custom=type(setting)=="table" and setting.setup
  if mode=="bot" then
   local config=type(setting)=="table" and setting or {rating=setting}
-  botId=config.botId
-  bot=modules.BotRoster[botId]
   sides[players[1].UserId]=config.side=="b" and "b" or "w"
   botSide=sides[players[1].UserId]=="b" and "w" or "b"
-  botRating=bot and bot.rating or Bot.clampRating(config.rating)
+  botRating=Bot.clampRating(config.rating)
  elseif custom then
   for _,p in ipairs(players) do sides[p.UserId]=p.UserId==setting.host and setting.hostSide or (setting.hostSide=="w" and "b" or "w") end
  else
@@ -213,7 +211,7 @@ local function newMatch(players,mode,setting,botMode,restored)
   for i=#colors,2,-1 do local j=math.random(i); colors[i],colors[j]=colors[j],colors[i] end
   for i,p in ipairs(players) do sides[p.UserId]=colors[i] end
  end
- local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,sides=sides,resultsSent={},state=Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=botRating,bot=bot,botSide=botSide,botId=botId,botName=bot and bot.name or "Exalted Bot",botConfig=botSide and {botId=botId,rating=botRating,side=botSide=="w" and "b" or "w"} or nil}
+ local m={id=id,startedAt=workspace:GetServerTimeNow(),players=players,mode=mode,botMode=botMode,sides=sides,resultsSent={},state=Chess.initial(),snapshots={},humanTurns={},over=false,botGeneration=0,botRating=botRating,botSide=botSide,botName="Teacher",botConfig=botSide and {rating=botRating,side=botSide=="w" and "b" or "w"} or nil}
  if mode=="guidedOnline" or custom then m.guidedRequests={} end
  if custom then
   m.state=Chess.customPosition(custom)
@@ -315,26 +313,7 @@ local function searchBot(m,engine,generation,rating)
    return botTurnIsCurrent(m,generation,position)
   end
  end
- local move,details
- if m.bot then
-  options.book=modules.OpeningBook
-  options.families=modules.OpeningFamilies
-  options.snapshots=m.snapshots
-  if m.bot.id=="toxic-bot" and #position.history>=6 then
-   local total,count=0,0
-   for i=math.max(2,#position.history-7),#position.history do
-    if position.history[i].color~=m.botSide and m.snapshots[i] then
-     local played=m.snapshots[i+1] or position
-     if played then
-      total+=math.max(0,(Bot.evaluatePosition(played)+Bot.evaluatePosition(m.snapshots[i])))
-      count+=1
-     end
-    end
-   end
-   options.playerEstimate=count>0 and total/count or nil
-  end
-  move,details=modules.BotPersonality.choose(engine,Bot,position,m.bot,options)
- else move,details=Bot.choose(engine,position,rating,options) end
+ local move,details=Bot.teacherMove(engine,position,rating,modules.OpeningBook,options)
  if not botTurnIsCurrent(m,generation,position) then return nil,nil,false end
  return move,details,true
 end

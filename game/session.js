@@ -171,7 +171,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     session.match = data;
     if (fromWorker && data.mode === "bot") {
       persistBot(data.state.terminal ? null : {
-        matchSeason, startedAt: data.startedAt, rating: data.level, botId: data.botId, side: data.side, botMode: data.botMode,
+        matchSeason, startedAt: data.startedAt, rating: data.level, side: data.side, botMode: data.botMode,
         moves: moves.map(({ from, to, promotion }) => ({ from, to, promotion }))
       });
     }

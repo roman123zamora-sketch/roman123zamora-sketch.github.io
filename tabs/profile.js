@@ -83,7 +83,7 @@ export default function profile(content, resetTabOrder, shared) {
       <div class="profile-insights" data-profile-insights></div>
       <div class="replay-heading">
         <h2 tabindex="-1">Game history</h2>
-        ${hasBotHistory ? '<button type="button" data-clear-bot-history>Delete bot match history</button>' : ""}
+        ${hasBotHistory ? '<button type="button" data-clear-bot-history>Delete Teacher match history</button>' : ""}
       </div>
       <p class="help history-notice" role="status"></p>
       <div class="game-history"></div>
@@ -101,7 +101,7 @@ export default function profile(content, resetTabOrder, shared) {
     const list = panel.querySelector(".game-history");
     const clear = panel.querySelector("[data-clear-bot-history]");
     clear?.addEventListener("click", () => {
-      if (!confirm("Permanently delete your saved bot matches?")) return;
+      if (!confirm("Permanently delete your saved Teacher matches?")) return;
       clear.disabled = true;
       action("clearBotHistory");
     });
@@ -114,7 +114,7 @@ export default function profile(content, resetTabOrder, shared) {
       const title = document.createElement("strong");
       title.textContent = record.result;
       const detail = document.createElement("p");
-      detail.textContent = ["Chess", record.opp, record.reason].filter(Boolean).join(" · ");
+      detail.textContent = ["Chess", record.mode === "bot" ? "Teacher" : record.opp, record.reason].filter(Boolean).join(" · ");
       summary.append(title, detail);
       const controls = document.createElement("div");
       controls.className = "action-row";

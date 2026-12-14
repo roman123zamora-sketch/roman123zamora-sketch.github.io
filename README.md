@@ -164,57 +164,16 @@ minutes. Public matchmaking pairs players who chose the same time control.
 
 ## Engine limits and comparison
 
-The bot picker uses the named roster in `game/bot-roster.js`. Every profile
-shares the standard chess engine. The roster uses positions from Learn for
-its opening preferences, and chooses among legal, scored candidates using
-match-specific style and loss limits. Timmy’s queen hunt and favorite knight
-are reconstructed from the current move history, including after an undo.
-Toxic Bot uses maximum-strength search and requires a separate forced-win
-search result before taking a stunt. The rolling player estimate is a rough
-move-quality signal. The displayed ratings are difficulty targets.
+Teacher uses one engine with 15 difficulty targets from 200 to 3000 Elo.
+Higher settings search deeper and consistently favor the highest-scoring moves.
+The opening book uses every continuation from Learn. Lower settings follow the
+book less often. These ratings are difficulty targets, with no external
+human Elo calibration.
 
-Run `node tests/bot-roster-test.mjs` for match lifecycle and tactic fixtures.
-Run `node tests/bot-ladder-benchmark.mjs` for seeded adjacent-profile games
-with colors swapped. Use `--production` for normal search budgets or
-`--short --games-only` for a quick sample. The benchmark starts from shared
-opening positions to compare play after the opening.
-
-### Roster checks
-
-The named match test covers entry, one bot reply, resignation, history, and
-rematch for all 15 profiles. These are examples from seeded position probes.
-A positive style bonus can agree with the engine’s first choice.
-
-| Bot | Observed example |
-| --- | --- |
-| Timmy | Entered a queen hunt after a capture, used the 600 search target for the seeded burst, and stopped hunting when the queen was removed. |
-| Joshua | Played the French ...e6 and developed the c1 bishop to d2 in a separate position. |
-| Samantha | Played Nb5–c7 to fork a queen and rook. |
-| Samir | Chose Bc1–g5 with the kingside coordination bonus. |
-| Amara | Chose Qd1×d8 in the queen-trade position. |
-| Diego | Played Bc4–b5+ against an uncastled king. |
-| Sadie | Chose e4×d5 in the closed-center probe. |
-| Mateo | Put the a1 rook on a7 in the rook-activity position. |
-| Leila | Blocked the attack on her king with ...Bh4. |
-| Jaquan | Played the forcing Bc4–b5+ in the middlegame probe. |
-| Zofia Kowalska | Developed the inactive b1 knight to c3 with the largest mobility bonus in the fixture. |
-| Thiago | Played a2–a4 toward the opposite-wing king. |
-| Anahit | Played Bc4–b5 in the minor-piece probe. This checks the minor-piece preference, rather than proving a long endgame conversion. |
-| Luna | Used the Italian book after ...Bc5 and changed continuations after ...Nf6. |
-| Toxic Bot | The controlled proof test accepts a forced-win result and rejects a refuted stunt. It does not measure how often a real match yields a stunt. |
-
-To compare standard-chess search against the previous implementation, use a
-checkout with commit `e4b8329` available:
-
-```sh
-node tests/engine-benchmark.mjs e4b8329 1000
-node tests/engine-benchmark.mjs e4b8329 2400
-```
-
-Each run uses four starting positions, swaps colors, gives both engines a 60 ms
-search ceiling and reports games unfinished at 120 plies separately. Timings
-include small deadline-check overshoots and vary by machine. Results describe
-this sample only.
+Run `node tests/teacher-test.mjs` for rating selection, rematches, and opening
+coverage. Run `node tests/bot-ladder-benchmark.mjs --positions-only` for a
+tactical comparison, or use `--production --short --games-only` for seeded
+games at normal search budgets.
 
 ## Game review
 

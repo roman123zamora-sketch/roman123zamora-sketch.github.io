@@ -261,7 +261,7 @@ export function reviewSavedGame(record, playerName) {
   const other = record.side === "w" ? "b" : "w";
   return reviewGame({
     matchId: record.id, startedAt: record.startedAt ?? record.ts, mode: record.mode, setup: record.setup, variant: "chess",
-    side: record.side, level: record.botRating, players: { [record.side]: playerName, [other]: record.opp },
+    side: record.side, level: record.botRating, players: { [record.side]: playerName, [other]: record.mode === "bot" ? "Teacher" : record.opp },
     state: { history: moves.map(move => ({ from: move.f, to: move.t, promotion: move.p, color: move.c })) }
   }, { result: record.result }, false, "saved:" + record.id);
 }

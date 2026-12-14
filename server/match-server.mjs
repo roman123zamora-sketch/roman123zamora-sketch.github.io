@@ -1,4 +1,3 @@
-import { botById } from "../game/bot-roster.js";
 import { supportedAttemptCategory } from "../game/practice-categories.js";
 import { resetPreviousSeason } from "../game/match-season.js";
 import { timeChoices } from "../game/time-controls.js";
@@ -196,7 +195,7 @@ function selectData(kind, data) {
         premove: kind === "move" && input.premove === true };
     case "legal": return { ...context, from: address(input.from), requestId: number(input.requestId) };
     case "avatar": return typeof input.avatar === "string" && /^(?:guest|[wb][PNBRQK])$/.test(input.avatar) ? input.avatar : undefined;
-    case "bot": return { botId: botById.has(input.botId) ? input.botId : undefined, side: input.side === "b" ? "b" : "w", rating: rating(input.rating), botMode: input.botMode === "guided" ? "guided" : "play" };
+    case "bot": return { side: input.side === "b" ? "b" : "w", rating: rating(input.rating), botMode: input.botMode === "guided" ? "guided" : "play" };
     case "deleteHistoryMatch": case "equipBoard": return { id: typeof input.id === "string" ? input.id.slice(0, 48) : undefined };
     case "queue": return { ...timer, newOpponent: input.newOpponent === true };
     case "createInvite": return { ...timer, guided: input.guided === true, code: randomUUID() };
