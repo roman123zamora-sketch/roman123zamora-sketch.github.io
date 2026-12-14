@@ -1,90 +1,47 @@
 const names = { p: "pawn", n: "knight", b: "bishop", r: "rook", q: "queen", k: "king" };
 
-const fills = { white: "#ffffff", black: "#051322" };
-
-// Drawn on a square grid with the same baseline for both playing sides.
-const markerShapes = {
+// Each silhouette joins the crown, stem and plinth into one shape.
+const shapes = {
   p: {
-    outline: `M14 45.5Q12.2 45.5 12.8 43.9L14.2 40.5Q14.7 39.4 16 39.4H17.3
-      L20.8 33.7Q21.6 32.4 21.7 30.2
-      A7.1 7.1 0 1 1 28.3 30.2Q28.4 32.4 29.2 33.7
-      L32.7 39.4H34Q35.3 39.4 35.8 40.5L37.2 43.9Q37.8 45.5 36 45.5Z`
-  },
-  r: {
-    outline: `M9.5 45.5Q8 45.5 8.6 44L10.1 40.4Q10.5 39.4 11.8 39.4H13.7
-      L15 23L11.8 21Q11 20.5 11 19.5V12.2Q11 11.5 11.7 11.5H16.4
-      Q17.1 11.5 17.1 12.2V14.9Q17.1 15.8 18 15.8H21Q21.9 15.8 21.9 14.9
-      V12.2Q21.9 11.5 22.6 11.5H27.4Q28.1 11.5 28.1 12.2V14.9
-      Q28.1 15.8 29 15.8H32Q32.9 15.8 32.9 14.9V12.2Q32.9 11.5 33.6 11.5H38.3
-      Q39 11.5 39 12.2V19.5Q39 20.5 38.2 21L35 23L36.3 39.4H38.2
-      Q39.5 39.4 39.9 40.4L41.4 44Q42 45.5 40.5 45.5Z`,
-    detail: "M14.6 20.5H35.4"
+    outline: "M13 45V39H16V36C20 33 22 28 22 24H19V20H22A6.5 6.5 0 1 1 28 20H31V24H28C28 28 30 33 34 36V39H37V45Z",
+    lines: "M22 20H28M22 24H28M16 39H34",
   },
   n: {
-    outline: `M10.5 45.5Q9 45.5 9.5 44L10.4 40.9
-      C13.1 37 21.2 32.3 23.1 25.3C20.9 26.9 18.8 27.2 16.7 27.4
-      L14.4 29.6Q13.5 30.3 12.4 29.5L8.9 26.1Q8 25.2 9 24.1
-      L17 16C18.6 14.3 20.6 13 23.5 12.3L24.6 7.8Q24.9 6.7 25.7 7.7
-      L29.7 12.3C37.8 16.2 41.5 23 41.1 30.8C40.9 34.4 39.8 37.2 38.2 39.3
-      Q39.4 39.9 39.8 41.1L40.6 44Q41 45.5 39.4 45.5Z`,
-    detail: "M18.3 39.7C23.2 36.8 26.6 33.7 28 29.5",
-    darkDetail: ""
+    outline: "M8 45V39H12V36C15 31 23 29 26 24L19 26L15 30L8 26V22L17 14L20 9L23 12L28 7L31 14C38 18 40 25 38 36V39H42V45Z",
+    lines: "M12 39H38M31 18C35 23 36 29 34 34M18 19H20",
   },
   b: {
-    outline: `M11.8 45.5Q10.3 45.5 10.9 44L12.4 40.4Q12.8 39.4 14.1 39.4H16.5
-      Q17.2 39.4 17.6 38.8L21 32.8H17.9Q16.5 32.8 16.5 31.4V30.3
-      Q16.5 29.1 17.7 29.1H18.3L15.3 24.2Q14.2 22.4 15.5 20.7
-      L23.7 10Q25 8.3 26.3 10L29.4 14.1Q30 14.9 29.4 15.7
-      L24.8 21.8Q24 23 25 23.7Q25.7 24.2 26.6 23.5L32.1 19
-      Q32.7 18.5 33.2 19.2L34.5 20.7Q35.8 22.4 34.7 24.2L31.7 29.1H32.3
-      Q33.5 29.1 33.5 30.3V31.4Q33.5 32.8 32.1 32.8H29L32.4 38.8
-      Q32.8 39.4 33.5 39.4H35.9Q37.2 39.4 37.6 40.4L39.1 44Q39.7 45.5 38.2 45.5Z`,
-    detail: "M19.7 29.7H30.3"
+    outline: "M10 45V39H14V36C18 34 20 30 21 26H18L15 22C13 19 15 16 18 13L25 6L30 11L24 18L26 20L32 14C36 18 37 20 35 23L32 26H29C30 30 32 34 36 36V39H40V45Z",
+    lines: "M18 26H32M21 30H29M14 39H36",
+  },
+  r: {
+    outline: "M8 45V39H12V35L16 31V22L11 18V9H17V14H22V9H28V14H33V9H39V18L34 22V31L38 35V39H42V45Z",
+    lines: "M12 18H38M16 22H34M15 33H35M12 39H38",
   },
   q: {
-    outline: `M10.5 45.5Q9 45.5 9.6 44L11.2 40.4Q11.6 39.4 12.9 39.4H14.5
-      Q15.3 39.4 15.6 38.7L18.7 30.3H17.4Q16.5 30.3 16.1 29.4L11.7 19.4
-      A2.55 2.55 0 1 1 14.7 18.35L18.4 21.1Q19.3 21.8 20 20.8L23.45 15.65
-      A2.7 2.7 0 1 1 26.55 15.65L30 20.8Q30.7 21.8 31.6 21.1L35.3 18.35
-      A2.55 2.55 0 1 1 38.3 19.4L33.9 29.4Q33.5 30.3 32.6 30.3H31.3L34.4 38.7
-      Q34.7 39.4 35.5 39.4H37.1Q38.4 39.4 38.8 40.4L40.4 44Q41 45.5 39.5 45.5Z`,
-    detail: "M17.6 26.2H32.4"
+    outline: "M8 45V39H12V36C16 33 17 29 17 26L10 14L19 18L25 8L31 18L40 14L33 26C33 29 34 33 38 36V39H42V45Z",
+    lines: "M17 26H33M18 30H32M12 39H38",
   },
   k: {
-    outline: `M9.8 45.5Q8.3 45.5 8.9 44L10.4 40.4Q10.8 39.4 12.1 39.4H14.2
-      Q15 39.4 15.1 38.6L16.8 25.2L13.1 22.5Q12.4 22 12.4 21.2V19.5
-      Q12.4 18.7 13.1 18.3L17.6 15.6Q18 15.4 18.6 15.4H22.9V11H18.5V7.5H22.9
-      V4H27.1V7.5H31.5V11H27.1V15.4H31.4Q32 15.4 32.4 15.6L36.9 18.3
-      Q37.6 18.7 37.6 19.5V21.2Q37.6 22 36.9 22.5L33.2 25.2L34.9 38.6
-      Q35 39.4 35.8 39.4H37.9Q39.2 39.4 39.6 40.4L41.1 44Q41.7 45.5 40.2 45.5Z`,
-    detail: "M18.6 24.3H31.4"
-  }
+    outline: "M8 45V39H12V36L17 31L18 24L13 21V17L18 14H23V10H18V6H23V2H27V6H32V10H27V14H32L37 17V21L32 24L33 31L38 36V39H42V45Z",
+    lines: "M18 24H32M17 30H33M12 39H38",
+  },
 };
 
-// These seams mark the shoulders of the existing bases.
-const baseSeams = {
-  p: "M16.1 39.45H33.9",
-  r: "M11.9 39.45H38.1",
-  n: "M12.1 39.45H37.9",
-  b: "M14.2 39.45H35.8",
-  q: "M13 39.45H37",
-  k: "M12.2 39.45H37.8"
-};
+function piecePaths(piece) {
+  const { outline, lines } = shapes[piece];
+  return `<path d="${outline}"/><path d="${lines}" fill="none"/>`;
+}
+
+export const basicsPawnArt = piecePaths("p");
 
 function markerArtwork(piece, side) {
-  const { outline, detail, darkDetail = detail } = markerShapes[piece];
   const dark = side === "black";
-  const ink = dark ? "#3c6a84" : "#15344e";
-  const marks = dark ? darkDetail : detail;
-  return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" width="49" height="49" viewBox="2 2 46 46"
-      aria-hidden="true" focusable="false" shape-rendering="geometricPrecision" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round">
-    <path d="${outline}" fill="${fills[side]}" stroke-width="${dark ? .55 : 1.3}"/>
-    ${marks ? `<path d="${marks}" fill="none" stroke-width="${dark ? .85 : 1.05}"/>` : ""}
-    <g class="marker-plinth">
-      <path d="${baseSeams[piece]}" fill="none" stroke="${dark ? "#2c536e" : "#94afc4"}" stroke-width=".82"/>
-    </g>
-    ${piece === "n" ? `<ellipse cx="20.1" cy="19.05" rx="1.13" ry=".9" fill="${ink}" stroke="none"/>` : ""}
-  </svg>`;
+  const ink = dark ? "#a1c5dc" : "#193d59";
+  const fill = dark ? "#102437" : "#f1faff";
+  return `<svg class="marker-piece" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 50 50"
+      aria-hidden="true" focusable="false" fill="${fill}" stroke="${ink}" stroke-width="1.9"
+      stroke-linecap="round" stroke-linejoin="round">${piecePaths(piece)}</svg>`;
 }
 
 export function createChessPiece(type, side, theme = "classic") {

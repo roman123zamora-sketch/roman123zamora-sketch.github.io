@@ -88,39 +88,9 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 }
 .chess-piece { display: block; inline-size: 88%; aspect-ratio: 1; user-select: none; }
 .chess-piece svg { display: block; inline-size: 100%; block-size: 100%; pointer-events: none; }
-:not(.square) > .chess-piece[data-piece-side="black"] .marker-piece > path:first-child {
-  stroke: var(--control-border);
-  stroke-width: 1.2;
-}
-@media (hover: hover) and (pointer: fine) {
-  /* Keep the fine SVG lines readable when desktop zoom puts them between pixels. */
-  .chess-piece:not([data-art^="n-"]) { container-type: inline-size; }
-  .chess-piece:not([data-art^="n-"]) .marker-piece > path {
-    vector-effect: non-scaling-stroke;
-    stroke-width: max(.95px, 2.3cqi);
-  }
-  .chess-piece:not([data-art^="n-"]) .marker-piece > path:first-of-type {
-    stroke-width: max(1.1px, 2.83cqi);
-  }
-  .chess-piece[data-piece-side="black"]:not([data-art^="n-"]) .marker-piece > path {
-    stroke-width: max(.95px, 1.85cqi);
-  }
-  .chess-piece[data-piece-side="black"]:not([data-art^="n-"]) .marker-piece > path:first-of-type {
-    stroke-width: max(.8px, 1.2cqi);
-  }
-}
-
 @media (hover: hover) and (pointer: fine) and (max-resolution: 1.25dppx) {
-  /* Round the SVG viewport at low density so adjacent pieces use the same scale. */
-  .square > .chess-piece:not([data-art^="n-"]) {
-    inline-size: round(nearest, 88%, 1px);
-  }
-  .chess-piece[data-piece-side="black"]:not([data-art^="n-"]) .marker-piece > path {
-    stroke-width: max(1px, 1.85cqi);
-  }
-  .chess-piece[data-piece-side="black"]:not([data-art^="n-"]) .marker-piece > path:first-of-type {
-    stroke-width: max(1px, 1.2cqi);
-  }
+  /* Keep adjacent board pieces the same scale at fractional zoom levels. */
+  .square > .chess-piece { inline-size: round(nearest, 88%, 1px); }
 }
 
 .square.drag-enabled .chess-piece { cursor: grab; }

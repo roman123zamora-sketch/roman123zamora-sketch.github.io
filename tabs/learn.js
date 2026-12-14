@@ -1,3 +1,4 @@
+import { basicsPawnArt } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
 import { starDisplay } from "../ui/training-stars.js";
@@ -13,9 +14,9 @@ import { movementExerciseId, openMovement } from "./learn-movement.js";
 const progressKey = "exalted-chess-learn-v2";
 
 const categoryArt = {
-  Basics: '<path d="M14 6a4 4 0 1 1 8 0 4 4 0 0 1-8 0Z"/><path d="M13 12h10m-8 0c0 6-2 8-5 10v3h16v-3c-3-2-5-4-5-10M8 29h20v4H8z"/>',
-  Practice: '<circle cx="17" cy="19" r="13"/><circle cx="17" cy="19" r="8"/><path d="m17 19 13-13m-4 0 4-4v4h4l-4 4"/>',
-  Openings: '<path d="M18 10C14 5 9 5 4 7v21c5-2 10-1 14 3 4-4 9-5 14-3V7c-5-2-10-2-14 3Zm0 0v21M8 12c2-.4 4 0 6 1m-6 4c2-.4 4 0 6 1m8-5c2-1 4-1.4 6-1m-6 6c2-1 4-1.4 6-1"/>',
+  Basics: basicsPawnArt,
+  Practice: '<path d="M41 25a16 16 0 1 1-16-16m10 16a10 10 0 1 1-10-10"/><path d="m25 25 11-11m-1-1 1-7 4 4 4 4-7 1"/><circle cx="25" cy="25" r="2"/>',
+  Openings: '<path d="M25 15C19 10 12 9 5 11v26c8-2 14-1 20 4 6-5 12-6 20-4V11c-7-2-14-1-20 4Zm0 0v26M11 18c3 0 6 1 8 2m-8 5c3 0 6 1 8 2m12-7c2-1 5-2 8-2m-8 9c2-1 5-2 8-2"/>',
 };
 
 export default function learn(content) {
@@ -84,7 +85,7 @@ export default function learn(content) {
       <div class="learn-overview board-layout">
         <nav class="learn-switcher time-category-grid" aria-label="Learn sections">
           ${Object.entries(categoryArt).map(([name, art]) => `<button type="button" class="time-card" data-category="${name}" aria-pressed="${name === category}" aria-controls="learn-catalog">
-            <strong>${name}</strong><svg class="time-art" viewBox="0 0 36 36" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${art}</svg>
+            <strong>${name}</strong><svg class="time-art" viewBox="0 0 50 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${art}</svg>
           </button>`).join("")}
         </nav>
         <div class="learn-preview board-stage" aria-label="Empty lesson board"><div class="board-slot"></div></div>

@@ -131,7 +131,7 @@
   --learn-panel-limit: min(40rem, max(15rem, calc(100svh - 8rem)));
 }
 .learn-switcher .time-card { transition: transform 140ms ease, background-color 140ms ease; }
-.learn-switcher .time-art { color: var(--ice); }
+.learn-switcher .time-art { color: var(--ice); inline-size: 59%; max-inline-size: 2.7rem; }
 .learn-catalog {
   min-inline-size: 0;
   padding: .85rem;
