@@ -33,7 +33,7 @@ export function openMovement(panel, progress, save, home, firstPiece, firstStep)
           <p class="learn-feedback" role="status"></p><button type="button" data-retry hidden>Try again</button>
 
         </div>
-        <div class="movement-list"></div>
+        <div class="movement-list" role="group" tabindex="0" aria-label="Piece exercise list"></div>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece">

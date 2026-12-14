@@ -32,7 +32,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
             <button type="button" class="primary" data-replay hidden>Replay lesson</button>
           </div>
         </div>
-        <div class="movement-list" aria-label="${level.title} lessons"></div>
+        <div class="movement-list" role="group" tabindex="0" aria-label="${level.title} lessons"></div>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece">

@@ -25,7 +25,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
       <header class="learn-context panel">
         <button type="button" data-course>← Course</button>
         <h1 tabindex="-1"></h1>
-        <div class="opening-sidebar"></div>
+        <div class="opening-sidebar" role="group" tabindex="0" aria-label="Opening lesson list"></div>
       </header>
       <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn" aria-live="polite"></p>
@@ -57,7 +57,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
           <li data-player="w"><span class="player-name"></span><span class="help">White</span></li>
         </ul>
         <h2>Move history</h2>
-        <ol class="inset move-list opening-moves" aria-label="Opening move history"></ol>
+        <ol class="inset move-list opening-moves" tabindex="0" aria-label="Opening move history"></ol>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece"><form method="dialog"><div class="action-row">
