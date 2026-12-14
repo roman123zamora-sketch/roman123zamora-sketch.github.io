@@ -4,7 +4,6 @@ main:has(.board-layout) {
   padding: var(--layout-gap);
 }
 
-body:has(.board-layout) .theme-scene { opacity: .26; }
 
 .board-layout {
   --board-width: min(46rem, max(25rem, calc(100svh - 7rem)), calc(100% - 27rem));

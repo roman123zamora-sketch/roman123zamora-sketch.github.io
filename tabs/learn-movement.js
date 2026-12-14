@@ -12,7 +12,7 @@ export function movementExerciseId(piece, index) {
   return piece.type + "-" + (piece.type === "P" ? [1, 4, 6, 7][index] : index + 1);
 }
 
-export function openMovement(panel, progress, save, home, firstPiece) {
+export function openMovement(panel, progress, save, home, firstPiece, firstStep) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
@@ -238,7 +238,8 @@ export function openMovement(panel, progress, save, home, firstPiece) {
   const restoredExercise = movementLessons[restoredPiece].exercises[progress.exercise] ? progress.exercise : 0;
   const resume = restoredPiece === progress.piece && restoredExercise === progress.exercise;
   const next = resume && progress.board?.apples?.length === 0 && following(restoredPiece, restoredExercise);
-  if (movementLessons[firstPiece] && (firstPiece !== restoredPiece || !resume || !progress.board?.apples?.length)) start(firstPiece, Math.max(0, nextUnfinished(firstPiece)));
+  if (movementLessons[firstPiece]?.exercises[firstStep]) start(firstPiece, firstStep);
+  else if (movementLessons[firstPiece] && (firstPiece !== restoredPiece || !resume || !progress.board?.apples?.length)) start(firstPiece, Math.max(0, nextUnfinished(firstPiece)));
   else if (next) start(...next);
   else start(restoredPiece, restoredExercise, resume);
   $("h1").focus();
