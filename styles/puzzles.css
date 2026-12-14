@@ -45,7 +45,9 @@
   gap: .45rem .85rem;
   margin-block-start: .65rem;
 }
-.puzzle-hearts { position: absolute; inset-inline-end: .15rem; font-size: 1rem; }
+.puzzle-play { padding-block-start: 0; }
+.puzzle-play > .puzzle-caption { position: static; margin-block-end: .2rem; }
+.puzzle-hearts { font-size: 1rem; }
 .puzzle-message { min-block-size: 2.6rem; margin-block: .35rem 0; color: var(--muted); text-align: center; }
 .puzzle-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; font-size: .82rem; margin-block: 1rem; }
 .puzzle-stats dd { margin: .15rem 0 0; color: var(--ice); font-size: 1.4rem; font-variant-numeric: tabular-nums; }

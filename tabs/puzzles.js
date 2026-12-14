@@ -27,8 +27,8 @@ export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
     <div class="match board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
       <section class="board-area board-stage puzzle-play" aria-label="Puzzle board">
-        <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-hearts puzzle-heart-icons" role="img" hidden></span></div>
         <p class="puzzle-objective" hidden></p>
+        <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-hearts puzzle-heart-icons" role="img" hidden></span></div>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
           <span class="puzzle-heart-break" aria-hidden="true" hidden>💔</span>
