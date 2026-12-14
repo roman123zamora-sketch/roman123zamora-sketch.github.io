@@ -210,7 +210,13 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
 
  end
  if move.special=="castleK" or move.special=="castleQ" then
-  offer(35,"castle.shelter")
+  local file=string.byte(move.to,1)
+  local pawnRank=side=="w" and "2" or "7"
+  local cover=0
+  for offset=-1,1 do
+   if after.board[string.char(file+offset)..pawnRank]==side.."P" then cover+=1 end
+  end
+  offer(35,cover>=2 and "castle.shelter" or "castle.rook")
  end
 
  if options.deep then
@@ -232,7 +238,7 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
      if defenseStatus=="draw" or defenseStatus=="stalemate" or defenseStatus=="checkmate" or #mates(engine,defended,1)==0 then answerable=true; break end
     end
     if not answerable then return result("mate.forced",{moves=2}) end
-    if #threats>1 then offer(80,"mate.twoThreats")
+    if #threats>1 and threats[1].to~=threats[2].to then offer(80,"mate.twoThreats")
     else offer(79,"mate.threat",{square=threats[1].to}) end
    end
   end
@@ -351,7 +357,7 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
  -- purpose. Merely attacking a previously unattacked empty square is no cue.
  for _,square in ipairs(options.focus or {}) do
   if has(defenses,square) then
-   offer(51,develops and "develop.defend" or "piece.defend",{square=square})
+   offer(51,develops and "develop.defend" or "piece.defend",{square=square,piece=names[kind(after.board[square])]})
   end
  end
  -- Pressure matters when a second piece joins the attack on a pawn
@@ -402,6 +408,10 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
    local reply=replies[1]
    if kind(after.board[reply.from])=="K" and reply.to~=move.to then
     offer(52,"check.drivesKing",{square=reply.to},{reply=reply})
+   elseif reply.to==move.to and target==nil and mover~="K" then
+    offer(32,"check.forcesCapture",{piece=names[kind(after.board[reply.from])],square=reply.to},{reply=reply})
+   elseif not after.board[reply.to] then
+    offer(32,"check.forcesBlock",{square=reply.to},{reply=reply})
    end
   end
  end
@@ -430,16 +440,22 @@ function Reason.describe(engine,puzzles,state,move,legal,after,status,options)
   end
   if passed then offer(49,"pawn.passed",{file=string.sub(move.to,1,1)}) end
  end
- -- Use immediate board consequences when no stronger purpose was verified.
- if checked then offer(16,"check.reply") end
- if wasInCheck and mover=="K" then offer(23,"king.leavesCheck") end
- if move.promotion then offer(25,checked and "promotion.check" or "promotion.material") end
+ -- A plain check, king escape or promotion is already apparent on the board.
+ -- Keep only consequences that add something to the move instruction.
+ if move.promotion and checked then offer(25,"promotion.check") end
  if target and value[target]==value[mover] then
   for _,reply in ipairs(engine.tacticalMoves(after)) do
-   if reply.to==move.to then offer(22,"capture.offersTrade",{piece=names[target]}); break end
+   if reply.to==move.to then offer(22,"capture.offersTrade",{piece=names[target],ownPiece=names[mover]}); break end
   end
  end
- if move.special=="enpassant" then offer(30,"capture.enPassant") end
+ if move.special=="enpassant" then
+  local file=string.sub(move.from,1,1)
+  local open=true
+  for square,piece in pairs(after.board) do
+   if string.sub(square,1,1)==file and kind(piece)=="P" then open=false; break end
+  end
+  if open then offer(30,"capture.opensFile",{file=file}) end
+ end
  if (mover=="P" or mover=="N" or mover=="B" or mover=="Q") and not checked then
   local sliders={}
   for square,occupant in pairs(after.board) do

@@ -41,7 +41,7 @@ assert.equal(lines(await reason({a1:"wK",h8:"bK",e5:"wP",d5:"bP"},"e5","d6",{sta
 assert.equal(lines(await reason({a1:"wK",h8:"bK",e7:"wP"},"e7","e8",{promotion:"N"}))[0],"Move the pawn to e8 and promote to a knight");
 assert.equal(lines(await reason({a2:"wK",c1:"bK",b3:"bQ"},"a2","b3"))[1],"Only move that holds the draw.");
 assert.equal(lines(await reason({a1:"wK",h8:"bK",e8:"bR"},"e8","e1",{state:{turn:"b"}}))[0],"Move the rook to e1");
-assert.equal(lines(await reason({a1:"wK",h8:"bK",e8:"bR"},"e8","e1",{state:{turn:"b"}}))[1],"Makes the opponent answer check.");
+assert.equal(lines(await reason({a1:"wK",h8:"bK",e8:"bR"},"e8","e1",{state:{turn:"b"}}))[1],"");
 const threat = { a1:"wK",d1:"wQ",d3:"wB",g8:"bK",f8:"bR",h7:"bP",g7:"bP",f7:"bP" };
 assert.equal(lines(await reason(threat,"d1","h5"))[1],"Threatens mate on h7.");
 const refutedFork = { a1:"wK",f5:"wN",g8:"bK",c8:"bQ",f8:"bB" };
@@ -57,7 +57,7 @@ assert.equal(moveDialogue({ key:"constructor",values:{} }),"");
 const rookEntry = { a8:"bR",g8:"bK",a7:"bP",b7:"bP",f7:"bP",g7:"bP",h7:"bP",
   e6:"bP",f6:"wP",c4:"wP",d4:"bP",e4:"wQ",f4:"wP",h3:"bQ",g2:"wR",f1:"wR",g1:"wK" };
 const g6 = await reason(rookEntry,"g7","g6",{state:{turn:"b"}});
-assert.deepEqual(lines(g6),["Move the pawn to g6","Stops the rook entering on g7."]);
+assert.deepEqual(lines(g6),["Move the pawn to g6","Keeps the rook out of g7."]);
 assert.equal(g6.explanation.selected,"king.deniesRookEntry");
 const [{ evidence }] = g6.explanation.candidates;
 assert.deepEqual(evidence.alternative,{from:"a7",to:"a6"});
@@ -74,13 +74,17 @@ const stopMate = await reason({a1:"wK",h5:"wQ",d3:"wB",g8:"bK",f8:"bR",h7:"bP",g
 assert.equal(stopMate.reason.key,"mate.stops");
 assert.equal(lines(stopMate)[1],"Stops mate on h7.");
 assert.ok(stopMate.explanation.candidates.some(candidate=>candidate.reason.key==="pawn.passed"));
+const blockPuzzle = JSON.parse(await readFile(new URL("../assets/puzzles/checkmate/1507624953.json", import.meta.url), "utf8"));
+const forcedBlock = await reason(blockPuzzle.origin.board, "c1", "g5", { state: blockPuzzle.origin });
+assert.equal(lines(forcedBlock)[1], "Forces a block on g7.");
+
 const forceKing = await reason({a1:"wK",h8:"bK",e8:"bR",b2:"bR"},"e8","e1",{state:{turn:"b"}});
 assert.equal(lines(forceKing)[1],"Forces the king to b2.");
 assert.equal(forceKing.reason.key,"check.drivesKing");
 const recaptured = await reason({a1:"wK",h8:"bK",c4:"wB",g8:"bN",h7:"bR"},"c4","g8");
 assert.equal(recaptured.instruction.key,"move.capture");
 assert.equal(recaptured.reason.key,"capture.offersTrade");
-assert.equal(lines(recaptured)[1],"Offers an even trade for the knight.");
+assert.equal(lines(recaptured)[1],"Trades your bishop for their knight if they recapture.");
 const development = await run("courseLesson",{line:["e4","e5","Nc3"],opening:true,guidance:[[],[],["e4"]]});
 assert.equal(development.frames[3].dialogue.reason.key,"develop.defend");
 
@@ -93,7 +97,7 @@ const knightFrame=knightEscape.frames[7];
 const knightReason=await reason(knightFrame.state.board,"f6","e4",{state:knightFrame.state});
 for (const dialogue of [knightEscape.frames[8].dialogue,knightReason]) {
   assert.equal(dialogue.reason.key,"piece.evadesPawnWithSupport");
-  assert.deepEqual(lines(dialogue),["Move the knight to e4","Escapes the pawn attack, with pawn support."]);
+  assert.deepEqual(lines(dialogue),["Move the knight to e4","Dodges the pawn attack and lands under pawn protection."]);
 }
 
 const tree = await buildOpeningTree({ run });
