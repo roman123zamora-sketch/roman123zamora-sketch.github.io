@@ -762,15 +762,16 @@ function Puzzle.alternative(engine,bot,options)
  local move=recordedMove(engine,state,options.move)
  if not move then return {status="illegal"} end
  local child=engine.apply(state,move,false)
+ local status=engine.status(child)
  if options.category=="material" then
-  if engine.status(child)=="checkmate" then
+  if status=="checkmate" then
    return {status="verified",branch=serialize(engine,state,{move},{category=options.category},"alternative")}
   end
-  if options.mateOnly then return {status="wrong"} end
+  if options.mateOnly or status=="stalemate" or status=="draw" then return {status="wrong"} end
  end
  if options.origin and options.category=="material" then
   local verified,verdict=Puzzle.bankMaterial(engine,bot,state,{
-   firstMove=moveID(move), target=math.max(100,initial+options.gain), moves=4, seconds=.3, nodes=14000
+   firstMove=moveID(move), target=math.max(100,initial+options.gain), moves=math.max(4,options.remaining or 0), seconds=.3, nodes=14000
   })
   return verified and {status="verified",branch=verified} or {status=verdict or "unavailable"}
  end

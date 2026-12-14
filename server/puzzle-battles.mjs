@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { isLegalPuzzleMove, puzzleChoice } from "../game/puzzle-library.js";
+import { isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleChoice } from "../game/puzzle-library.js";
 
 const roomLifetime = 2 * 60 * 60 * 1000;
 const square = /^[a-h][1-8]$/;
@@ -92,8 +92,7 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     let step = puzzle.steps[member.step];
     if (!isLegalPuzzleMove(step, move)) return;
     let accepted = puzzleChoice(step, move);
-    const rejected = puzzle.exactSolutions && Object.values(step.rejected ?? {}).some(candidate =>
-      candidate.from === from && candidate.to === to && (candidate.promotion ?? null) === (promotion ?? null));
+    const rejected = isRejectedPuzzleMove(step, move);
     if (!accepted && rejected && puzzle.category !== "material") {
       finishRound(room, member, false);
       return;
@@ -102,12 +101,11 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
       member.checking = true;
       let proof;
       try {
-        proof = await verifyAlternative({
-          origin: puzzle.exactSolutions ? puzzle.origin : undefined,
-          history: puzzle.origin.history, prefix: puzzle.line.slice(0, member.step * 2),
-          remaining: puzzle.steps.length - member.step, category: puzzle.category, gain: puzzle.gain,
-          mateOnly: rejected && puzzle.category === "material", move
-        });
+        proof = await verifyAlternative(puzzleAlternativeRequest(puzzle, member.step, move, {
+          mateOnly: rejected && puzzle.category === "material"
+        }));
+      } catch {
+        // A worker failure leaves the move ungraded and the player can retry.
       } finally { member.checking = false; }
       expire(room);
       if (room.state !== "playing" || member.puzzle !== puzzle || data.round !== member.round || data.step !== member.step) return;

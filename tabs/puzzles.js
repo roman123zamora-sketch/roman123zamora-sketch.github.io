@@ -4,7 +4,7 @@ import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bestHearts, challengeLevel, levelEntries,
-  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, puzzleTechnique } from "../game/puzzle-library.js";
+  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleTechnique } from "../game/puzzle-library.js";
 import { adaptiveBands, adaptiveLabel, adaptiveProgress, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
 import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice, spendPuzzleHints } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
@@ -467,10 +467,11 @@ export default function puzzles(content, { embedded = false } = {}) {
     }
   }
 
+  const heartBreakDuration = 500;
   function animateHeartBreak() {
     clearTimeout(heartTimer);
     heartBreak.hidden = false;
-    const duration = 500;
+    const duration = heartBreakDuration;
     heartBreak.getAnimations({ subtree: true }).forEach(animation => animation.cancel());
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
       heartBreak.animate([
@@ -544,7 +545,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         advanceTimer = setTimeout(() => {
           advanceTimer = undefined;
           startPuzzle(playMode, { automatic: true, afterId: active.puzzle.id });
-        }, 0);
+        }, heartBreakDuration);
       } else if (playMode === "custom") message += " No fresh puzzles match these filters.";
       renderLibrary();
     } else savePractice(practice);
@@ -562,17 +563,9 @@ export default function puzzles(content, { embedded = false } = {}) {
     selected = null;
     let accepted = puzzleChoice(step, move);
     const puzzle = active.puzzle;
-    const flexibleMate = puzzle.challenge && puzzle.exactSolutions && puzzle.category === "checkmate";
-    const rejected = (puzzle.challenge || puzzle.exactSolutions) &&
-      Object.values(step.rejected ?? {}).some(candidate => candidate.from === move.from &&
-        candidate.to === move.to && (candidate.promotion ?? null) === (move.promotion ?? null));
-    if (!accepted && rejected && !flexibleMate && puzzle.category !== "material") {
+    const rejected = isRejectedPuzzleMove(step, move);
+    if (!accepted && rejected && puzzle.category !== "material") {
       incorrectMove(active, move.from, "Incorrect move.");
-      return;
-    }
-    if (!accepted && !rejected && puzzle.challenge && puzzle.category === "material" && !puzzle.exactSolutions) {
-      message = "Couldn’t verify that line. No heart lost.";
-      render();
       return;
     }
     if (!accepted) {
@@ -589,17 +582,10 @@ export default function puzzles(content, { embedded = false } = {}) {
       let proof;
       try {
         puzzleTools ??= createPositionTools({ puzzleOnly: true });
-        proof = await puzzleTools.run("puzzleAlternative", {
-          category: active.puzzle.category, gain: active.puzzle.gain,
-          history: active.puzzle.origin.history,
-          origin: active.puzzle.exactSolutions ? active.puzzle.origin : undefined,
-          prefix: active.puzzle.line.slice(0, stepIndex * 2),
-          remaining: (flexibleMate
-            ? Math.max(puzzle.steps.length, (puzzle.objective?.moves ?? puzzle.steps.length) + 1)
-            : puzzle.steps.length) - stepIndex,
-          mateOnly: rejected && puzzle.category === "material",
-          move
-        });
+        proof = await puzzleTools.run("puzzleAlternative", puzzleAlternativeRequest(puzzle, stepIndex, move, {
+          // A material refutation can still deliver mate on the move itself.
+          mateOnly: rejected && puzzle.category === "material"
+        }));
       } catch {
         puzzleTools?.close();
         puzzleTools = undefined;
@@ -607,7 +593,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       if (disposed || generation !== request || playable() !== active || active.step !== stepIndex) return;
       checkingMove = false;
       if (proof?.status !== "wrong" && proof?.status !== "verified") {
-        message = "Couldn’t verify that line. No heart lost.";
+        message = "This line is unverified. Try another move.";
         render();
         return;
       }

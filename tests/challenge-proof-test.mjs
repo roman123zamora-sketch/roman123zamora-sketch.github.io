@@ -54,7 +54,7 @@ end
 }
 console.log("Challenge proof distinguishes mate, shorter mate, missed defense, stalemate and search cutoff.");
 
-const { libraryEntries, openLibraryPuzzle, levelEntries, levelLock, challengeLevel, minimumChallengeMoves, puzzleChoice } =
+const { libraryEntries, openLibraryPuzzle, levelEntries, levelLock, challengeLevel, minimumChallengeMoves, puzzleChoice, isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest } =
   await import("../game/puzzle-library.js");
 const originalFetch = globalThis.fetch;
 globalThis.fetch = async input => {
@@ -80,6 +80,16 @@ try {
       const material = Object.values(puzzle.origin.board).map(piece => piece[1]).sort().join("");
       assert.notEqual(material, "KKQR", "Challenge excludes bare queen-versus-rook endings");
       assert.ok(puzzle.steps.length >= minimumChallengeMoves);
+      const first = puzzle.steps[0];
+      const mistake = first.rejected[0] ?? first.legal.find(move => !puzzleChoice(first, move));
+      assert.ok(isLegalPuzzleMove(first, mistake));
+      if (first.rejected.length) assert.ok(isRejectedPuzzleMove(first, mistake));
+      assert.equal(puzzleChoice(first, mistake), undefined);
+      if (category === "material") {
+        const request = puzzleAlternativeRequest(puzzle, 0, mistake, { mateOnly: true });
+        assert.equal(request.origin, puzzle.origin);
+        assert.equal(request.mateOnly, true);
+      }
       if (!puzzle.exactSolutions || category !== "checkmate") continue;
       assert.equal(puzzle.objective.moves, puzzle.steps.length);
       verifiedLengths.add(puzzle.steps.length);
@@ -104,7 +114,10 @@ try {
             verifyPlayback(line.slice(1), reply.next);
           }
         }
-        for (const { move } of node.rejected) assert.equal(puzzleChoice(step, move), undefined);
+        for (const { move } of node.rejected) {
+          assert.equal(puzzleChoice(step, move), undefined);
+          assert.ok(isRejectedPuzzleMove(step, move));
+        }
       };
       verifyPlayback(puzzle.steps, tree);
     }

@@ -99,6 +99,23 @@ export function puzzleChoice(step, move) {
   return Object.values(step.alternatives ?? {}).find(branch => samePuzzleMove(branch.steps[0].move, move));
 }
 
+export function isRejectedPuzzleMove(step, move) {
+  return Object.values(step.rejected ?? {}).some(answer => samePuzzleMove(answer, move));
+}
+
+export function puzzleAlternativeRequest(puzzle, stepIndex, move, { mateOnly = false } = {}) {
+  return {
+    category: puzzle.category,
+    gain: puzzle.gain,
+    history: puzzle.origin.history ?? [],
+    origin: puzzle.exactSolutions || mateOnly || !puzzle.origin.history?.length ? puzzle.origin : undefined,
+    prefix: puzzle.line.slice(0, stepIndex * 2),
+    remaining: (puzzle.objective?.moves ?? puzzle.steps.length) - stepIndex,
+    mateOnly,
+    move
+  };
+}
+
 export function puzzleTechnique(puzzle) {
   const values = { P: 100, N: 310, B: 330, R: 500, Q: 900, K: 0 };
   const balance = position => Object.values(position.board)
