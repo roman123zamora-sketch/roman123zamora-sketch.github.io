@@ -28,7 +28,6 @@ export default function puzzles(content, { embedded = false } = {}) {
   content.innerHTML = `
     <div class="match board-layout puzzle-library-layout${embedded ? " embedded-puzzles" : ""}">
       <section class="board-area board-stage puzzle-play" aria-label="Puzzle board">
-        <p class="puzzle-objective" hidden></p>
         <div class="puzzle-caption"><p class="puzzle-turn board-turn-label" role="status" tabindex="-1"></p><span class="puzzle-hearts puzzle-heart-icons" role="img" hidden></span></div>
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
@@ -247,16 +246,6 @@ export default function puzzles(content, { embedded = false } = {}) {
       ? puzzle.challenge ? "Challenge" : playMode === "adaptive"
         ? `${adaptiveLabel(active?.band ?? finished?.band ?? adaptiveBands[adaptiveProgress(practice).band])} Elo`
         : `${puzzle.difficulty} Elo` : "";
-    const objective = content.querySelector(".puzzle-objective");
-    objective.hidden = !active;
-    if (active) {
-      const goal = puzzle.objective;
-      objective.textContent = goal?.type === "draw" ? "Save the draw"
-        : goal?.type === "recovery" ? "Recover material"
-        : puzzle.category === "material" ? "Win Material"
-        : puzzle.challenge && goal?.type === "mate" && Number.isInteger(goal.moves)
-          ? `Mate in ${goal.moves}` : "Find Mate";
-    }
     lesson.textContent = previousLesson;
     lesson.hidden = !previousLesson;
     heartLabel.hidden = !puzzle;
@@ -391,7 +380,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       button.dataset.puzzle = puzzle.id;
       button.disabled = generating || checkingSavedPuzzle;
       if (puzzle.id === (practice.active ?? finished)?.puzzle.id) button.setAttribute("aria-current", "true");
-      button.setAttribute("aria-label", `Puzzle ${index + 1}, ${categories[puzzle.category]}, ${earned === undefined ? "unplayed" : `${earned} of 3 hearts`}`);
+      button.setAttribute("aria-label", `Puzzle ${index + 1}, ${earned === undefined ? "unplayed" : `${earned} of 3 hearts`}`);
       const mark = document.createElement("span");
       mark.setAttribute("aria-hidden", "true");
       mark.className = "puzzle-heart-icons";
@@ -578,7 +567,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         incorrectMove(active, move.from, "Incorrect move.");
         return;
       }
-      if (active.puzzle.challenge && active.puzzle.category === "material") {
+      if (active.puzzle.challenge && active.puzzle.category === "material" && !active.puzzle.exactSolutions) {
         message = "Couldn’t verify that line. No heart lost.";
         render();
         return;

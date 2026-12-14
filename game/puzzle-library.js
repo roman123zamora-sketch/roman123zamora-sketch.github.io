@@ -23,7 +23,7 @@ export async function libraryEntries() {
   const index = await readPublishedIndex();
   return puzzleCategories.flatMap(category => [
     ...(index[category] ?? []).map(entry => ({ ...entry, category })),
-    ...(index.challenge?.[category] ?? []).slice(0, puzzlesPerCategory).map(entry => ({ ...entry, category, challenge: true }))
+    ...(index.challenge?.[category] ?? []).map(entry => ({ ...entry, category, challenge: true }))
   ]);
 }
 

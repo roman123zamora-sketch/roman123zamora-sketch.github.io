@@ -66,14 +66,20 @@ try {
   assert.equal(minimumChallengeMoves, 5);
   const entries = await libraryEntries();
   const fresh = { libraryProgress: {} };
+  const combined = levelEntries(entries, challengeLevel);
+  assert.equal(combined.length, 50);
+  assert.equal(combined[32].id, "4021292442", "Challenge 33 keeps its position");
+  assert.notEqual(combined[27].id, "1771211981", "Challenge 28 was replaced");
   for (const category of ["checkmate", "material"]) {
     const deck = levelEntries(entries, challengeLevel, category);
-    assert.equal(deck.length, 25);
     assert.equal(levelLock(entries, challengeLevel, fresh, category), false);
     for (const entry of deck) {
       const puzzle = await openLibraryPuzzle(entry);
       assert.ok(puzzle, entry.id + " is playable");
-      if (!puzzle.exactSolutions) continue;
+      const material = Object.values(puzzle.origin.board).map(piece => piece[1]).sort().join("");
+      assert.notEqual(material, "KKQR", "Challenge excludes bare queen-versus-rook endings");
+      assert.ok(puzzle.steps.length >= minimumChallengeMoves);
+      if (!puzzle.exactSolutions || category !== "checkmate") continue;
       assert.equal(puzzle.objective.moves, 5);
       assert.equal(puzzle.steps.length, 5);
       assert.ok(puzzle.tags.includes("mixed"));

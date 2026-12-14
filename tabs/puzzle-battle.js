@@ -211,7 +211,7 @@ export default function puzzleBattle(content) {
       drag.cancel();
       annotations.clear();
     }
-    info.textContent = state.board ? `Puzzle ${state.round + 1} · ${state.category === "checkmate" ? "Find Mate" : "Win Material"} · ${state.difficulty} Elo` : "";
+    info.textContent = state.board ? `Puzzle ${state.round + 1} · ${state.difficulty} Elo` : "";
     notice.textContent = state.notice || (lobby ? "Share the link and vote when everyone is ready."
       : state.state === "finished" ? "Battle complete."
       : spectator ? `Watching ${state.players.find(player => player.id === state.viewing).name}`
