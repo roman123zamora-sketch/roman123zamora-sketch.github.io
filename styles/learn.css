@@ -146,6 +146,12 @@
   background: var(--surface);
 }
 .learn-catalog h1 { margin: 0 .4rem .8rem; }
+.learn-catalog-content {
+  max-block-size: min(37rem, max(12rem, calc(100svh - 13rem)));
+  overflow-y: auto;
+  scrollbar-gutter: stable;
+  padding-inline-end: .4rem;
+}
 .learn-catalog-group h3 { margin: .8rem .4rem .25rem; color: var(--muted); font-size: .82rem; }
 .learn-catalog-group .learn-catalog-group h3 { margin-block-start: .55rem; font-size: .76rem; }
 .learn-catalog .puzzle-menu {
@@ -164,6 +170,7 @@
 }
 @media (max-width: 42rem) {
   .learn-overview { grid-template-columns: minmax(0, 1fr); }
+  .learn-catalog-content { max-block-size: 55svh; }
 }
 @media (prefers-reduced-motion: reduce) {
   .learn-switcher .time-card { transition: none; }

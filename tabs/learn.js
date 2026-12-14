@@ -89,7 +89,7 @@ export default function learn(content) {
         </nav>
         <div class="learn-preview board-stage" aria-label="Empty lesson board"><div class="board-slot"></div></div>
         <section class="learn-catalog" id="learn-catalog" aria-labelledby="learn-category-heading">
-          <h1 id="learn-category-heading" tabindex="-1">${category}</h1><div class="learn-catalog-content"></div>
+          <h1 id="learn-category-heading" tabindex="-1">${category}</h1><div class="learn-catalog-content" role="group" aria-label="Lesson list" tabindex="0"></div>
         </section>
       </div>`;
 
@@ -144,6 +144,7 @@ export default function learn(content) {
       `,
     };
     catalog.innerHTML = groups[category]();
+    catalog.scrollTo({ top: 0, behavior: "instant" });
     for (const group of catalog.querySelectorAll("details[data-section]")) {
       group.ontoggle = () => { expanded[group.dataset.section] = group.open; save(); };
     }
