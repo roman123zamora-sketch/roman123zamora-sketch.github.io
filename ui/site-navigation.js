@@ -59,7 +59,9 @@ function navigate() {
   content.style.minBlockSize = "";
 
   const nextBoard = content.querySelector(".match .board-stage:not([hidden]) .board-and-eval");
-  if (previousBoard && nextBoard && previousBoard.bottom > 0 && previousBoard.top < innerHeight) {
+  if (getComputedStyle(document.body).overflowY === "clip") {
+    content.scrollTop = 0;
+  } else if (previousBoard && nextBoard && previousBoard.bottom > 0 && previousBoard.top < innerHeight) {
     const target = Math.max(0, scrollY + nextBoard.getBoundingClientRect().top - previousBoard.top);
     const available = document.documentElement.scrollHeight - innerHeight;
     if (target > available) {
