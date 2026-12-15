@@ -53,6 +53,7 @@ export default function tools(content, { self = false } = {}) {
         ${toolIcon(key)}</button>`).join("")}</div>`}
       </aside>
       <section class="board-stage" aria-label="Chessboard workspace">
+        <p class="board-turn-label" data-workbench-turn hidden></p>
         <div class="board-and-eval"><div class="bot-eval" hidden aria-label="Engine estimate, in pawns">
           <div class="eval-meter" aria-hidden="true"><div class="eval-white"></div></div><output></output>
         </div><div class="board-slot"></div></div>
@@ -152,6 +153,16 @@ export default function tools(content, { self = false } = {}) {
     const state = editing() ? { board: editor ?? {}, turn: mode === "custom" ? $("[name=turn]").value : "w" } : frames[ply]?.state;
     if (state && !editing() && ply) state.lastMove = frames[ply].move;
     const orientation = boardSide(self ? (state?.turn ?? "w") : "w");
+    const stage = slot.closest(".board-stage");
+    const turn = $("[data-workbench-turn]");
+    turn.hidden = editing() || !state?.turn;
+    turn.dataset.side = state?.turn ?? "";
+    turn.textContent = state?.turn ? `${sideName(state.turn)} to move` : "";
+    for (const palette of stage.querySelectorAll("[data-palette]")) {
+      palette.dataset.tray = palette.dataset.palette === orientation ? "bottom" : "top";
+      if (palette.dataset.tray === "top") stage.prepend(palette);
+      else stage.querySelector(".board-action-bar").prepend(palette);
+    }
     const targets = playable() && selected ? Object.values(frames[ply].legal).filter(move => move.from === selected) : [];
     bestMove.update(mode === "import" && frames.length > 1 ? state : undefined, "chess");
     const shown = board(getTheme(), false, { frame: slot.firstElementChild, state: state ?? (mode === "import" ? { board: {} } : undefined),

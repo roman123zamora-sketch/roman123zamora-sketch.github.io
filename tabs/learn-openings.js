@@ -24,7 +24,7 @@ const lineColors = new Map(openingFamilies.flatMap(family => family.lines.map((l
 })));
 
 
-export function openOpening(panel, lesson, progress, save, home, start) {
+export function openOpening(panel, lesson, home, start) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout opening-workspace">
@@ -116,8 +116,7 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   let tree, frames, selected, pending, promotionMoves, notice = "";
   let busy = true;
   let active = lesson.id;
-  const stored = start === undefined ? progress[lesson.id] : null;
-  const side = progress[lesson.id]?.side === "b" ? "b" : "w";
+  const side = "w";
   let trail = [];
   let floor = 0;
   let viewedPly;
@@ -125,13 +124,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
   const current = () => frames?.at(-1);
   const ply = () => trail.length;
   const selectedLine = () => tree.lines.get(active);
-
-  function remember() {
-    const record = { side, trail, floor, active, exploring };
-    progress[active] = record;
-    if (active !== lesson.id) progress[lesson.id] = record;
-    save();
-  }
 
   function recognition() {
     for (let index = frames.length - 1; index >= 0; index--) {
@@ -230,7 +222,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     frames = [...frames, frame];
     selected = undefined;
     notice = "";
-    remember();
     render();
     if (!dragged) glidePiece(slot, move);
     const line = selectedLine();
@@ -313,7 +304,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     exploring = null;
     selected = undefined;
     notice = "";
-    remember();
     render();
   }
 
@@ -336,7 +326,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     }
     selected = undefined;
     notice = "";
-    remember();
     render();
   };
   $("[data-replay]").onclick = () => reset(0);
@@ -350,7 +339,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     }
     notice = "";
     selected = undefined;
-    remember();
     render();
   };
   $("[data-explore]").onclick = () => {
@@ -373,23 +361,6 @@ export function openOpening(panel, lesson, progress, save, home, start) {
     tree = cachedTree ??= await buildOpeningTree(tools);
     if (disposed) return;
     slot.setAttribute("aria-busy", "false");
-    if (stored?.trail?.length && tree.lines.has(stored.active)) {
-      try {
-        active = stored.active;
-        trail = stored.trail;
-        floor = Math.min(trail.length, stored.floor ?? 0);
-        exploring = stored.exploring ?? null;
-        const model = await tools.run("courseLesson", { opening: true, line: trail });
-        if (disposed) return;
-        frames = Object.values(model.frames);
-        busy = false;
-        render();
-        return;
-      } catch {
-        if (disposed) return;
-        active = lesson.id;
-      }
-    }
     busy = false;
     reset(start === "decision" ? lesson.jump : 0);
   })().catch(() => {

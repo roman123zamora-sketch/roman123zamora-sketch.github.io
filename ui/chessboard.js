@@ -1,3 +1,4 @@
+import { appleIcon } from "./icon-art.js";
 import { bestMoveCharm } from "./best-move-charm.js";
 import { drawBoardCues, moveCue } from "./board-cues.js";
 import { moveBadges } from "../game/winning-odds.js";
@@ -175,7 +176,7 @@ export function board(theme, sample = false, options = {}) {
       }
       if (apple) {
         const icon = marker("lesson-apple");
-        icon.innerHTML = '<svg viewBox="0 0 32 32" width="32" height="32" fill="none" aria-hidden="true"><path d="M16 10c5-4 12-1 12 6 0 6-4 12-8 12-2 0-3-1-4-1s-2 1-4 1c-4 0-8-6-8-12 0-7 7-10 12-6Z" fill="#cf514b" stroke="#271e1b" stroke-width="2"/><path d="M16 10c-1-3 0-6 2-7" stroke="#271e1b" stroke-width="2" stroke-linecap="round"/><path d="M18 8c0-4 4-6 8-5-1 4-4 6-8 5Z" fill="#78a052" stroke="#271e1b" stroke-width="1.5"/></svg>';
+        icon.innerHTML = appleIcon;
         square.append(icon);
       }
       if (grade && moveBadges[grade]) {

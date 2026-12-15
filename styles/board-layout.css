@@ -1,15 +1,17 @@
 /* The board track is shared by play, review, puzzles, and lessons. */
 main:has(.board-layout) {
-  --layout-gap: 24px;
-  padding: var(--layout-gap);
+  --board-gap: calc(2 * var(--control-size));
+  --layout-gap: var(--board-gap);
+  padding-block: 0 var(--board-gap);
+  padding-inline: 24px;
 }
 
 
 .board-layout {
-  --board-width: min(46rem, max(25rem, calc(100svh - 7rem)), calc(100% - 27rem));
+  --board-width: min(43.5rem, max(23rem, calc(100svh - 10rem)), calc(100% - 30rem));
   --eval-width: 2.6rem;
   --eval-gap: .25rem;
-  --board-caption: 1.7rem;
+  --board-caption: var(--board-gap);
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--board-width) minmax(0, 1fr);
   grid-template-areas: "left board right";
@@ -39,11 +41,12 @@ main:has(.board-layout) {
 
 .board-stage :is(.board-turn-label, .learn-turn, .puzzle-caption) {
   position: absolute;
-  inset: 0 0 auto;
+  inset: calc(var(--board-caption) / 2) 0 auto;
+  translate: 0 -50%;
   margin: 0;
   text-align: center;
 }
-.board-stage .puzzle-caption .learn-turn { position: static; }
+.board-stage .puzzle-caption :is(.learn-turn, .board-turn-label) { position: static; translate: none; }
 .board-stage > .learn-turn { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 
@@ -54,7 +57,37 @@ main:has(.board-layout) {
   inset-inline-end: calc(100% + var(--eval-gap));
   inline-size: var(--eval-width);
 }
-.board-stage .quick-play { order: 1; margin: var(--layout-gap) 0 0; }
+.board-action-bar {
+  display: flex;
+  justify-content: center;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: .5rem;
+  inline-size: 100%;
+  margin-block-start: calc(var(--control-size) / 2);
+}
+.board-action-groups > :is(.quick-play, .puzzle-game-controls, .learn-next, .replay-actions, .board-history-controls) {
+  margin: 0;
+}
+.board-action-bar button { min-block-size: var(--control-size); }
+.board-action-bar .board-flip { margin-inline-start: auto; }
+.board-action-groups {
+  display: flex;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .5rem;
+}
+.board-action-groups:not(:has(> :not([hidden]))) { display: none; }
+@media (width > 70rem) {
+  .board-action-bar:has(.board-action-groups) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .board-action-groups { grid-column: 2; }
+  .board-action-bar:has(.board-action-groups) > .board-flip { grid-column: 3; }
+}
+
 
 .board-layout .setup h1 { margin-block-end: 16px; }
 .board-layout .divider { margin-block: 16px; }
@@ -80,12 +113,12 @@ main:has(.board-layout) {
   box-shadow: none;
 }
 
-@media (width > 62rem) {
-  .board-stage { padding-inline: calc(var(--eval-width) + var(--eval-gap) - var(--layout-gap)); }
+@media (width > 70rem) {
+  .board-layout > :is(.panel, .learn-switcher, .learn-catalog) { margin-block-start: var(--board-gap); }
 }
 
-@media (width <= 62rem) {
-  main:has(.board-layout) { --layout-gap: 8px; }
+@media (width <= 70rem) {
+  main:has(.board-layout) { --layout-gap: 12px; padding-inline: 8px; }
   .board-layout {
     --board-width: min(100%, 40rem, max(17rem, calc(100svh - 7rem)));
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -171,4 +204,25 @@ main:has(.board-layout) {
   .match[data-reviewing] .board-stage { scroll-margin-block-start: 1rem; }
   .match[data-reviewing] .review-controls .action-row { flex-wrap: wrap; }
   .result-dialog, .review-loader { max-block-size: calc(100dvh - 1.5rem); overflow-y: auto; }
+}
+
+@media (width <= 37rem) {
+  .puzzle-play .board-action-bar { flex-wrap: nowrap; gap: .3rem; }
+  .puzzle-play .board-action-groups,
+  .puzzle-play .puzzle-game-controls { min-inline-size: 0; }
+  .puzzle-play .puzzle-game-controls .action-row { flex-wrap: nowrap; gap: .25rem; }
+  .puzzle-play .board-action-bar button { padding-inline: clamp(.24rem, 1.4vw, .6rem); }
+  .puzzle-play .board-flip { flex: none; white-space: nowrap; }
+  .chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) { flex-wrap: nowrap; }
+  .chess-workbench .board-action-bar > .editor-toolbar { min-inline-size: 0; flex: 1 1 auto; }
+  .chess-workbench .board-action-bar > .board-flip { flex: none; }
+}
+
+.board-layout > .setup { container-type: inline-size; }
+
+@container (max-width: 17rem) {
+  .setup .online-actions:has([data-action="selfPlay"]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .setup .online-actions [data-action="selfPlay"] { grid-column: 1 / -1; }
 }

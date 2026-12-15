@@ -7,7 +7,7 @@ const label = avatar => avatar === "guest" ? "Default silhouette" :
   `${avatar[0] === "w" ? "White" : "Black"} ${pieceName(avatar[1])}`;
 
 export const pencilIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-.8 4.8L8 20l11.6-11.6a2.8 2.8 0 0 0-4-4L4 16Zm9.6-9.6 4 4M4 16l4 4"/></svg>';
-const silhouette = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="16" r="8"/><path d="M7 42v-6a17 13 0 0 1 34 0v6Z"/></svg>';
+const silhouette = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><circle cx="24" cy="16" r="8"/><path d="M8 41v-4a16 12 0 0 1 32 0v4Z"/><path d="M14 36c1.1-3.3 3.5-5.4 6.8-6.3" fill="none" stroke="#102e46" stroke-width="1.6" stroke-linecap="round"/></svg>';
 
 export function currentAvatar() {
   return (session.account ? session.account.avatar : readSetting(guestAvatarKey)) || "guest";

@@ -31,7 +31,7 @@
   stroke-width: 1;
   stroke-linejoin: round;
 }
-.puzzle-heart-icons svg[data-filled="true"] { fill: #ef3038; }
+.puzzle-heart-icons svg[data-filled="true"] { fill: #ef414f; }
 .puzzle-picker { display: grid; gap: .65rem; min-inline-size: 0; }
 .puzzle-picker > button { justify-self: start; }
 .picker-notice:empty { display: none; }

@@ -1,20 +1,29 @@
+import { flipIcon } from "./icon-art.js";
+
 export function addBoardFlip(slot, redraw) {
   let flipped = false;
   const controls = document.createElement("div");
-  controls.className = "board-flip-controls";
+  controls.className = "board-action-bar";
   const button = document.createElement("button");
   button.type = "button";
   button.className = "board-flip";
-  button.innerHTML = '<span aria-hidden="true">⇄</span> Flip board';
+  button.innerHTML = `${flipIcon}<span>Flip board</span>`;
   button.setAttribute("aria-pressed", "false");
   button.onclick = () => {
     flipped = !flipped;
     button.setAttribute("aria-pressed", String(flipped));
     redraw();
   };
+  const stage = slot.closest(".board-stage");
+  const actions = stage?.querySelectorAll(":scope > :is(.puzzle-game-controls, .learn-next, .replay-actions, .board-history-controls, .quick-play, .premove-controls)");
+  if (actions?.length) {
+    const group = document.createElement("div");
+    group.className = "board-action-groups";
+    group.append(...actions);
+    controls.append(group);
+  }
   controls.append(button);
-  slot.closest(".board-and-eval")?.after(controls);
-  if (!controls.parentElement) slot.after(controls);
+  (slot.closest(".board-and-eval") ?? slot).after(controls);
   return (side = "w") => flipped ? (side === "b" ? "w" : "b") : side;
 }
 

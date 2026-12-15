@@ -1,3 +1,4 @@
+import { heartPath, searchIcon } from "../ui/icon-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -17,11 +18,9 @@ const categories = { checkmate: "Checkmate", material: "Material" };
 const colors = { w: "White", b: "Black" };
 
 
-const heartShape = '<path d="M8 14.1 2 8.2C-1 5.1 3.5.9 6.4 3.7L8 5.2l1.6-1.5C12.5.9 17 5.1 14 8.2Z"/>';
-
 function heartDisplay(hearts) {
   return Array.from({ length: 3 }, (_, index) =>
-    `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${index < hearts}">${heartShape}</svg>`).join("");
+    `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${index < hearts}"><path d="${heartPath}"/></svg>`).join("");
 }
 
 export default function puzzles(content, { embedded = false } = {}) {
@@ -33,14 +32,14 @@ export default function puzzles(content, { embedded = false } = {}) {
           <div class="board-slot puzzle-board-slot"></div>
           <span class="puzzle-heart-break puzzle-heart-icons" aria-hidden="true" hidden>
             <svg viewBox="-3 -2 22 21" data-filled="true">
-              <path d="M8 14.1 2 8.2C-1 5.1 3.5.9 6.4 3.7L8 5.2 6.85 7.85 9.2 8.2 7.45 10.8Z"/>
-              <path d="M8 5.2 9.6 3.7C12.5.9 17 5.1 14 8.2L8 14.1 7.45 10.8 9.2 8.2 6.85 7.85Z"/>
+              <path d="M8 14.1 2 8.4C-1.1 5.4 3.2 1 6.2 3.7L8 5.3 6.85 7.85 9.2 8.2 7.45 10.8Z"/>
+              <path d="M8 5.3 9.8 3.7C12.8 1 17.1 5.4 14 8.4L8 14.1 7.45 10.8 9.2 8.2 6.85 7.85Z"/>
             </svg>
           </span>
         </div>
         <div class="puzzle-game-controls">
           <div class="action-row">
-            <button type="button" class="icon-label-button" data-hint><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="6.7" cy="6.7" r="4.2"/><path d="m10 10 4 4"/></svg><span>Hint</span></button>
+            <button type="button" class="icon-label-button" data-hint>${searchIcon}<span>Hint</span></button>
             <button type="button" data-solution>See solution</button>
             <button type="button" data-skip>Skip</button>
           </div>

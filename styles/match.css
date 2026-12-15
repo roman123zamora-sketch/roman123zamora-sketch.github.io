@@ -289,9 +289,9 @@
 .move-number-row { display: grid; grid-template-columns: 2.4rem repeat(2, minmax(0, 1fr)); align-items: center; }
 .move-number-row > span { padding-inline-start: .3rem; color: var(--muted); }
 .move-number-row .move-history-entry { padding-inline: .25rem; white-space: nowrap; }
-.board-flip-controls { display: flex; justify-content: flex-end; inline-size: 100%; margin-block-start: .4rem; }
 .board-flip { min-block-size: 44px; }
-.board-flip span { font-size: 1.1em; }
+.board-flip { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; }
+.board-flip svg { inline-size: 1em; block-size: 1em; }
 
 .online-actions:has([data-action="selfPlay"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .online-actions [data-action] { padding-inline: .25rem; }
@@ -300,9 +300,29 @@
 .chess-workbench textarea { box-sizing: border-box; inline-size: 100%; resize: vertical; }
 .chess-workbench [data-import] { margin-block-end: .75rem; }
 .chess-workbench [data-import] button { margin-block-start: .4rem; }
-.editor-toolbar:not([hidden]) { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); inline-size: 100%; }
-.editor-toolbar button { touch-action: none; min-inline-size: 0; aspect-ratio: 1; padding: 0; display: grid; place-items: center; }
-.editor-toolbar .chess-piece { inline-size: 94%; block-size: 94%; }
+.editor-toolbar:not([hidden]) {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, var(--control-size));
+  inline-size: min(100%, calc(8 * var(--control-size)));
+  block-size: var(--control-size);
+  justify-content: center;
+}
+.editor-toolbar[data-tray="top"] {
+  position: absolute;
+  inset-block-start: calc((var(--board-caption) - var(--control-size)) / 2);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+}
+.editor-toolbar button {
+  touch-action: none;
+  min-inline-size: 0;
+  min-block-size: var(--control-size);
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+.editor-toolbar .chess-piece { inline-size: min(80%, 2rem); }
 .editor-toolbar [data-trash] { grid-column: 8; }
 .editor-toolbar [data-trash] .time-art {
   inline-size: 80%;

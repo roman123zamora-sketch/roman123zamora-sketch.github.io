@@ -1,3 +1,4 @@
+import { cardArt } from "../ui/icon-art.js";
 import { basicsPawnArt } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -24,21 +25,20 @@ export default function learn(content) {
   let saved;
   try { saved = JSON.parse(readSetting(key)); } catch { /* Start with a fresh view. */ }
   saved ??= {};
-  const openings = saved.openings ?? {};
   const expanded = saved.learnMenuVersion === 1 ? saved.expanded ?? {} : {};
   const movement = saved.movement ?? {};
   const basics = saved.basics ?? {};
   const practice = saved.practice ?? {};
   if (movement.completed) movement.completed = movement.completed.filter(id => !["P-2", "P-3", "P-5"].includes(id));
   let closeExercise;
-  let view = saved.view;
+  let view = saved.view?.opening ? undefined : saved.view;
   let category = location.hash.startsWith("#learn/practice") ? "Practice" : saved.category ?? "Basics";
   if (!Object.hasOwn(categoryArt, category)) category = "Basics";
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(key, JSON.stringify({ ...saved, learnMenuVersion: 1, openings, expanded, movement, basics, practice, view, category }));
+  const save = () => writeSetting(key, JSON.stringify({ ...saved, learnMenuVersion: 1, expanded, movement, basics, practice, view, category }));
 
   function exerciseGrid(items, attributes, score) {
     return `<div class="puzzle-number-grid">${items.map((item, index) => {
@@ -85,7 +85,7 @@ export default function learn(content) {
       <div class="learn-overview board-layout">
         <nav class="learn-switcher time-category-grid" aria-label="Learn sections">
           ${Object.entries(categoryArt).map(([name, art]) => `<button type="button" class="time-card" data-category="${name}" aria-pressed="${name === category}" aria-controls="learn-catalog">
-            <strong>${name}</strong><svg class="time-art" viewBox="0 0 50 50" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round">${art}</svg>
+            <strong>${name}</strong>${cardArt(art, { viewBox: "0 0 50 50", outline: true })}
           </button>`).join("")}
         </nav>
         <div class="learn-preview board-stage" aria-label="Empty lesson board"><div class="board-slot"></div></div>
@@ -133,7 +133,7 @@ export default function learn(content) {
                   <li class="opening-lesson-row">
                     <button type="button" class="learn-row" data-opening="${line.id}">
                       <strong>${index ? line.title : "Main lesson"}</strong>
-                      <span>${openings[line.id]?.trail?.length ? "Resume" : "Open"}</span><span aria-hidden="true">→</span>
+                      <span>Open</span><span aria-hidden="true">→</span>
                     </button>
                     ${index ? `<div class="opening-starts action-row">
                       <button type="button" data-opening="${line.id}" data-start="first">Start from move one</button>
@@ -166,9 +166,9 @@ export default function learn(content) {
     const level = id && pages.find(item => item.lessons.some(lesson => lesson.id === id));
     const lesson = opening ? openingLines.find(item => item.id === opening) : level?.lessons.find(item => item.id === id);
     if (!lesson && !movementView) return;
-    view = next;
+    view = opening ? undefined : next;
     save();
-    if (opening) closeExercise = openOpening(panel, lesson, openings, save, exitExercise, start);
+    if (opening) closeExercise = openOpening(panel, lesson, exitExercise, start);
     else if (movementView) closeExercise = openMovement(panel, movement, save, exitExercise, next.piece, practiceStep === undefined ? undefined : Number(practiceStep));
     else closeExercise = openBasics(panel, level, lesson, basic ? basics : practice, save, exitExercise,
       practiceStep === undefined ? undefined : Number(practiceStep), (entryId, step) => {
