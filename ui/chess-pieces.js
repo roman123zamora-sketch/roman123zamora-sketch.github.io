@@ -24,10 +24,12 @@ const shapes = {
     lines: "M19.7 24Q25 24.8 30.3 24",
   },
   n: {
-    head: `Q16.8 26 18.5 25C19.5 23 17.6 20.3 16.6 18.9Q14.4 14.9 19.6 11.8
+    collar: 35,
+    head: `Q16 34 18.5 33Q19.7 27.7 16.6 22.1Q12.6 15.1 19.6 11.8
       Q21.3 9.8 25.6 9.1L25 11.6Q28.3 11.5 30.4 13.1Q33.6 14.6 36.5 13.2
-      Q37.8 15.5 37.2 19.2Q34.4 18.3 32 19.2L28.3 20.7Q29.8 22.4 33 23.1Q33.1 24.4 31.5 25Q34 26 30 27`,
-    lines: "M21.8 11.6L20.8 13.4Q16.4 16.4 18.8 20Q20.6 22.6 20.6 24.8M26.7 15.6L27.7 15.9M34.7 16.6L35.5 16.5M25.1 22Q27.4 21.7 28.3 20.7",
+      Q37.8 15.5 37.2 19.2Q34.4 18.3 32 19.2L28.3 20.7Q29.1 24.5 34.7 27.2
+      Q35.2 30.7 33 33Q35 34 32 35`,
+    lines: "M21.8 11.6L20.8 13.4Q16 16.5 18.6 22Q21.4 27.3 20.9 32.5M26.7 15.6L27.7 15.9M34.7 16.6L35.5 16.5M25.1 22Q27.4 21.7 28.3 20.7",
   },
   r: {
     head: `Q17 26 18.1 24.3L17.5 18H21V21.5H23.2V17.3H26.8V21.5H29V18H32.5
@@ -47,7 +49,7 @@ function piecePaths(piece) {
   const stemRight = 25 + halfStem;
   const left = 25 - halfBase;
   const right = 25 + halfBase;
-  const shoulder = 38;
+  const shoulder = piece === "n" ? 38.5 : 38;
   const outline = `M${stemLeft} ${collar}${head}
     C${stemRight + .4} ${collar + 2} ${right - 3.5} ${shoulder - 2.4} ${right - 1.6} ${shoulder}
     Q${right + .6} ${shoulder + 1.8} ${right - .3} 40.4
@@ -60,7 +62,8 @@ function piecePaths(piece) {
   const detail = `${lines}M${stemLeft} ${collar}Q25 ${collar + .9} ${stemRight} ${collar}
     M${left + .3} 40.4Q25 42.2 ${right - .3} 40.4
     M${left - 1.7} 43.5Q25 45.7 ${right + 1.7} 43.5`;
-  return `<path d="${outline}"/><path d="${detail}" fill="none"/>`;
+  const paths = `<path d="${outline}"/><path d="${detail}" fill="none"/>`;
+  return piece === "n" ? `<g transform="translate(1.5 2.79) scale(.94)">${paths}</g>` : paths;
 }
 
 export const basicsPawnArt = piecePaths("p");

@@ -88,7 +88,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
 }
 .chess-piece { display: block; inline-size: 88%; aspect-ratio: 1; user-select: none; }
 .chess-piece svg { display: block; inline-size: 100%; block-size: 100%; pointer-events: none; }
-.marker-piece > path + path { stroke-width: .85; }
+.marker-piece path + path { stroke-width: .85; }
 @media (hover: hover) and (pointer: fine) and (max-resolution: 1.25dppx) {
   /* Keep adjacent board pieces the same scale at fractional zoom levels. */
   .square > .chess-piece { inline-size: round(nearest, 88%, 1px); }
