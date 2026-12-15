@@ -51,6 +51,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   let timeGroup;
   let choosingGame = false;
   let onlineTimeSelected = false;
+  let showTimeControlPrompt = false;
   let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
   let stopPuzzles;
   let presenceSent;
@@ -917,7 +918,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         : `
           ${botMode ? '<p class="help">Games against Teacher are untimed.</p>' : `
             <div class="online-actions">
-              <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : timeGroup && onlineTimeSelected ? "Play online" : "Select Time Control"}</button>
+              <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : showTimeControlPrompt ? "Select Time Control" : "Play online"}</button>
               <button type="button" data-action="createInvite"${creatingInvite ? ' disabled aria-busy="true"' : ""}>Challenge</button>
               <button type="button" data-action="selfPlay"${timeLocked ? " disabled" : ""}>Play Yourself</button>
             </div>
@@ -1011,6 +1012,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     if (button.dataset.time) {
       preferences.control = button.dataset.time;
       onlineTimeSelected = true;
+      showTimeControlPrompt = false;
       const onlineButton = controls.querySelector('[data-action="queue"]');
       if (onlineButton) onlineButton.textContent = "Play online";
       reportTimePresence();
@@ -1019,6 +1021,8 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       }
     }
     if (button.dataset.action === "queue" && (!timeGroup || !onlineTimeSelected)) {
+      showTimeControlPrompt = true;
+      button.textContent = "Select Time Control";
       (controls.querySelector("button[data-time]:not(:disabled)") ??
         controls.querySelector("button[data-time-group]:not(:disabled)"))?.focus();
       return;
@@ -1037,6 +1041,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         choosingGame = false;
         setup = false;
         timeGroup = undefined;
+        showTimeControlPrompt = false;
         review = undefined;
         reportTimePresence();
         drawControls();
@@ -1079,6 +1084,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       case "setup":
         choosingGame = true;
         timeGroup = undefined;
+        showTimeControlPrompt = false;
         reportTimePresence();
         onlineInfo = false;
         setup = true;
@@ -1318,6 +1324,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     if (kind === "leave") {
       choosingGame = false;
       timeGroup = undefined;
+      showTimeControlPrompt = false;
       reportTimePresence();
       reviewTools?.close();
       reviewTools = undefined;
