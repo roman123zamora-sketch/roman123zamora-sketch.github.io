@@ -15,11 +15,11 @@ export default function puzzleBattle(content) {
         <div class="board-slot" data-battle-board></div>
         <div class="battle-pointer" aria-hidden="true" hidden></div>
       </div>
-      <p class="help" data-battle-notice role="status"></p>
     </section>
     <aside class="panel puzzle-library-panel">
       <h1>Puzzle Battle</h1>
       <a href="#chess/puzzles">Back to puzzles</a>
+      <p class="help" data-battle-notice role="status"></p>
       <form data-battle-create>
         <label>Players <input name="seats" type="number" min="2" max="6" value="2" required></label>
         <label>Fails <input name="fails" type="number" min="1" max="20" value="3" required></label>

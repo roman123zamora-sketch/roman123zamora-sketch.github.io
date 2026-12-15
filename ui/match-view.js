@@ -116,12 +116,6 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
           <output aria-live="polite"></output>
           <button type="button" data-action="historyNext" aria-label="Next move">→</button>
         </div>
-        <p class="board-status" aria-live="polite"></p>
-        <p class="move-grade-status help" role="status" hidden></p>
-        <div class="action-row premove-controls" hidden>
-          <button type="button" data-premove-control data-action="undoPremove">Undo last premove</button>
-          <button type="button" data-premove-control data-action="clearPremoves">Clear premoves</button>
-        </div>
       </section>
       <aside class="panel match-info" aria-label="Match details">
         <ul class="players" aria-label="Players"></ul>
@@ -138,6 +132,12 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
           </div>
         </div>
         <div class="match-tools">
+          <p class="board-status" aria-live="polite"></p>
+          <p class="move-grade-status help" role="status" hidden></p>
+          <div class="action-row premove-controls" hidden>
+            <button type="button" data-premove-control data-action="undoPremove">Undo last premove</button>
+            <button type="button" data-premove-control data-action="clearPremoves">Clear premoves</button>
+          </div>
           <div class="match-actions"></div>
           <button type="button" class="match-hint" hidden>Hint</button>
           <p class="help best-move-status match-hint-status" role="status"></p>

@@ -164,21 +164,8 @@ main:has(.board-layout) {
     );
   }
 
-  .board-layout:has(.editor-toolbar:not([hidden]), .premove-controls:not([hidden])) {
+  .chess-workbench:has(.editor-toolbar:not([hidden])) {
     --board-controls-height: calc(2 * var(--control-size) + var(--gap-control) + var(--board-action-gap));
-  }
-
-  .board-layout:has(.board-status:not(:empty), .move-grade-status:not([hidden]),
-    [data-battle-notice]:not(:empty)) .board-stage {
-    --board-action-gap: var(--gap-tight);
-  }
-
-  .board-layout:has(.board-status:not(:empty), .move-grade-status:not([hidden])) {
-    --board-controls-height: calc(2 * var(--control-size) + 2 * var(--gap-control));
-  }
-
-  .board-layout:has(.premove-controls:not([hidden])):has(.board-status:not(:empty), .move-grade-status:not([hidden])) {
-    --board-controls-height: calc(3 * var(--control-size) + 2 * var(--gap-control));
   }
 
   main > .page:not(:has(.board-layout)) {
@@ -289,7 +276,8 @@ main:has(.board-layout) {
     background: var(--surface);
   }
   .match[data-seated] .match-tools { grid-area: controls; }
-  .match[data-seated] .match-tools:not(:has(.match-actions:not(:empty), .match-hint:not([hidden]))) { display: none; }
+  .match[data-seated] .match-tools:not(:has(.match-actions:not(:empty), .match-hint:not([hidden]),
+    .board-status:not(:empty), .move-grade-status:not([hidden]), .premove-controls:not([hidden]))) { display: none; }
   .match[data-seated] .match-actions:not(:empty) { margin: 0; }
   .match[data-seated] .match-actions + .match-hint:not([hidden]) { margin-block-start: 8px; }
 }

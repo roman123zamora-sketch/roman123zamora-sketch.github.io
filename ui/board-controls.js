@@ -15,7 +15,7 @@ export function addBoardFlip(slot, redraw) {
     redraw();
   };
   const stage = slot.closest(".board-stage");
-  const actions = stage?.querySelectorAll(":scope > :is(.puzzle-game-controls, .learn-next, .replay-actions, .board-history-controls, .quick-play, .premove-controls)");
+  const actions = stage?.querySelectorAll(":scope > :is(.puzzle-game-controls, .learn-next, .replay-actions, .board-history-controls, .quick-play)");
   if (actions?.length) {
     const group = document.createElement("div");
     group.className = "board-action-groups";
