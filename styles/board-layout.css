@@ -114,7 +114,42 @@ main:has(.board-layout) {
 }
 
 @media (width > 70rem) {
-  .board-layout > :is(.panel, .learn-switcher, .learn-catalog) { margin-block-start: var(--board-gap); }
+  html:has(main .board-layout) { scrollbar-gutter: auto; }
+
+  main:has(.board-layout) {
+    --board-gap: calc(1.25 * var(--control-size));
+    width: 100%;
+    padding: 0;
+    container-type: inline-size;
+  }
+
+  .board-layout {
+    /* Keep the existing board scale while extending the panels to the edges. */
+    --board-width: min(43.5rem, max(23rem, calc(100svh - 10rem)), calc(min(100cqi, 100rem) - 33rem));
+    --panel-height: max(
+      calc(var(--board-width) + 3 * var(--control-size)),
+      calc(100dvh - var(--control-size) - 1.5rem - 1px)
+    );
+    --board-status-height: 1.5rem;
+    --board-action-gap: calc((var(--board-gap) - var(--board-status-height)) / 2);
+  }
+
+  .board-layout > :is(.panel, .learn-switcher, .learn-catalog):not(.board-stage) {
+    block-size: var(--panel-height);
+    max-block-size: none;
+    margin-block: 0;
+    overflow: auto;
+    scrollbar-gutter: stable;
+  }
+
+  .board-stage :is(.board-turn-label, .learn-turn, .puzzle-caption) {
+    line-height: var(--board-status-height);
+  }
+
+  .board-stage .board-action-bar { margin-block-start: var(--board-action-gap); }
+  .board-stage:has(.editor-toolbar[data-tray="top"]:not([hidden])) {
+    --board-action-gap: calc((var(--board-gap) - var(--control-size)) / 2);
+  }
 }
 
 @media (width <= 70rem) {

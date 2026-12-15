@@ -318,7 +318,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     if (disposed) return;
     libraryFailed = entries.length === 0;
     if (!libraryFailed) {
-      advancePastEmptyBands(entries, practice);
+      if (advancePastEmptyBands(entries, practice)) savePractice(practice);
       migrateLibraryProgress(entries, practice);
       if (legacy) preserveLadderUnlocks(legacy, practice);
       const saved = practice.active;

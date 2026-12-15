@@ -50,7 +50,12 @@ export function advancePastEmptyBands(entries, practice) {
   const available = new Set(entries.filter(entry => !entry.challenge)
     .map(entry => Math.min(24, Math.max(0, Math.floor((entry.difficulty - 100) / 100)))));
   const closest = adaptiveBands.findIndex((_, index) => index >= band && available.has(index));
-  practice.adaptive = { version: 2, band: closest < 0 ? band : closest, streak: closest === band ? streak : 0 };
+  const next = closest < 0 ? band : closest;
+  const nextStreak = next === band ? streak : 0;
+  const saved = practice.adaptive;
+  if (saved?.version === 2 && saved.band === next && saved.streak === nextStreak) return false;
+  practice.adaptive = { version: 2, band: next, streak: nextStreak };
+  return true;
 }
 
 export function countAdaptiveResult(practice, hearts) {
