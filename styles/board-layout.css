@@ -116,6 +116,19 @@ main:has(.board-layout) {
 @media (width > 70rem) {
   html:has(main .board-layout) { scrollbar-gutter: auto; }
 
+  body:has(main .board-layout) .topbar {
+    border-block-end-color: transparent;
+  }
+
+  body:has(main .board-layout) .topbar,
+  .board-layout > :is(.panel, .learn-switcher, .learn-catalog):not(.board-stage) {
+    background-color: var(--surface);
+    background-image: var(--panel-material);
+    background-position: var(--panel-material-position);
+    background-size: var(--panel-material-size);
+    background-repeat: var(--panel-material-repeat);
+  }
+
   main:has(.board-layout) {
     --board-gap: calc(1.25 * var(--control-size));
     width: 100%;
@@ -138,6 +151,8 @@ main:has(.board-layout) {
     block-size: var(--panel-height);
     max-block-size: none;
     margin-block: 0;
+    border-block-start: 0;
+    box-shadow: none;
     overflow: auto;
     scrollbar-gutter: stable;
   }
@@ -147,9 +162,11 @@ main:has(.board-layout) {
   }
 
   .board-stage .board-action-bar { margin-block-start: var(--board-action-gap); }
-  .board-stage:has(.editor-toolbar[data-tray="top"]:not([hidden])) {
-    --board-action-gap: calc((var(--board-gap) - var(--control-size)) / 2);
-  }
+}
+
+/* Match the top tray's inset on both desktop and touch layouts. */
+.chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) {
+  margin-block-start: calc((var(--board-caption) - var(--control-size)) / 2);
 }
 
 @media (width <= 70rem) {
@@ -248,9 +265,6 @@ main:has(.board-layout) {
   .puzzle-play .puzzle-game-controls .action-row { flex-wrap: nowrap; gap: .25rem; }
   .puzzle-play .board-action-bar button { padding-inline: clamp(.24rem, 1.4vw, .6rem); }
   .puzzle-play .board-flip { flex: none; white-space: nowrap; }
-  .chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) { flex-wrap: nowrap; }
-  .chess-workbench .board-action-bar > .editor-toolbar { min-inline-size: 0; flex: 1 1 auto; }
-  .chess-workbench .board-action-bar > .board-flip { flex: none; }
 }
 
 .board-layout > .setup { container-type: inline-size; }

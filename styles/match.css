@@ -314,6 +314,29 @@
   inset-inline-start: 50%;
   translate: -50% 0;
 }
+/* Reserve the same centered track for both trays, with room for Flip board. */
+.chess-workbench .board-stage { container-type: inline-size; }
+.chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) > .board-flip {
+  grid-column: 1;
+  justify-self: end;
+}
+@container (min-width: 36rem) {
+  .chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+  .chess-workbench .board-action-bar > .editor-toolbar:not([hidden]) {
+    grid-column: 2;
+    inline-size: calc(8 * var(--control-size));
+  }
+  .chess-workbench .board-action-bar:has(.editor-toolbar:not([hidden])) > .board-flip {
+    grid-column: 3;
+  }
+}
 .editor-toolbar button {
   touch-action: none;
   min-inline-size: 0;
