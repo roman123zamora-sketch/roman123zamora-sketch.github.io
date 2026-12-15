@@ -95,3 +95,31 @@
 .profile-recommendations > li + li { margin-block-start: .65rem; }
 .profile-recommendations small { display: block; color: var(--muted); }
 .profile-recommendations p { margin: .2rem 0 0; }
+
+@media (width > 70rem), (width > 49rem) and (pointer: fine) {
+  .profile-overview {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+  }
+
+  .profile-overview > .account-controls {
+    max-block-size: 34dvh;
+    overflow: auto;
+  }
+
+  .profile-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--gap-stack);
+    min-block-size: 0;
+  }
+
+  .profile-columns > section {
+    min-block-size: 0;
+    padding: var(--panel-padding);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--stroke);
+    background: var(--recess);
+  }
+}

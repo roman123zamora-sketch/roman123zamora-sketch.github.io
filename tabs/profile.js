@@ -65,6 +65,7 @@ export default function profile(content, resetTabOrder, shared) {
 
   function history(returnId) {
     panel.classList.remove("profile-replay");
+    panel.classList.add("profile-overview");
     closeReplay?.();
     closeReplay = undefined;
     opening = false;
@@ -80,17 +81,23 @@ export default function profile(content, resetTabOrder, shared) {
         <div><dt>Puzzle Elo</dt><dd data-puzzle-elo>Unrated</dd></div>
         <div><dt>All-time pieces captured</dt><dd>${Number(data.allTimeCaptures ?? 0).toLocaleString()}</dd></div>
       </dl>
-      <div class="profile-insights" data-profile-insights></div>
-      <div class="replay-heading">
-        <h2 tabindex="-1">Game history</h2>
-        ${hasBotHistory ? '<button type="button" data-clear-bot-history>Delete Teacher match history</button>' : ""}
-      </div>
-      <p class="help history-notice" role="status"></p>
-      <div class="game-history"></div>
-      <section class="inset profile-tab-order">
-        <div><h2>Tab order</h2><p>Drag tabs to rearrange them, or focus a tab and press Alt + Left or Right.</p></div>
-        <button type="button" data-reset-tabs>Restore default order</button>
-      </section>`;
+      <div class="profile-columns">
+        <section class="profile-history" aria-label="Game history">
+          <div class="replay-heading">
+            <h2 tabindex="-1">Game history</h2>
+            ${hasBotHistory ? '<button type="button" data-clear-bot-history>Delete Teacher match history</button>' : ""}
+          </div>
+          <p class="help history-notice" role="status"></p>
+          <div class="game-history"></div>
+        </section>
+        <section class="profile-preferences" aria-label="Insights and settings">
+          <div class="profile-insights" data-profile-insights></div>
+          <section class="inset profile-tab-order">
+            <div><h2>Tab order</h2><p>Drag tabs to rearrange them, or focus a tab and press Alt + Left or Right.</p></div>
+            <button type="button" data-reset-tabs>Restore default order</button>
+          </section>
+        </section>
+      </div>`;
     panel.querySelector("[data-reset-tabs]").addEventListener("click", resetTabOrder);
     addAccountControls(panel);
     showInsights();
@@ -205,6 +212,7 @@ export default function profile(content, resetTabOrder, shared) {
 
   function showReplay(record, positions, grades, match) {
     let ply = 0;
+    panel.classList.remove("profile-overview");
     panel.classList.add("profile-replay");
     panel.innerHTML = `
       <div class="board-layout">
