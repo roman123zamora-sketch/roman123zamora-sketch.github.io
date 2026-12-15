@@ -214,3 +214,17 @@ publishing.
 node tests/puzzles-test.mjs
 node tests/puzzle-progression-test.mjs
 ```
+
+### Playable catalog audit
+
+Run `node scripts/audit-playable-catalog.mjs /tmp/exalted-catalog-audit 2500 all`.
+The third argument sets the per-position search budget. Use `puzzles` or
+`learn` as the last argument to audit one part of the catalog.
+
+The audit writes `summary.json` and `entries.jsonl.gz`. Each entry records
+its source, ID, objective, replay or teaching path, and decisions the
+verifier classified or left open. A position marked for correction needs
+review before its saved content is changed. The material scan checks
+forcing continuations and flags moves that still need a lasting-gain
+and king-safety proof. Dynamic Learn playouts may require separate
+objective-specific verification.

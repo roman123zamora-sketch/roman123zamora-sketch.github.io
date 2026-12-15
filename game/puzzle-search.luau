@@ -1032,7 +1032,8 @@ end
 
 function Puzzle.lessonMateReply(engine,state,moves,attacking,bounded)
  if bounded then
-  local ok,line=pcall(mateProof,engine,state,moves,attacking==true,limit(os.clock()+.35,40000),false)
+  local nodes=type(bounded)=="number" and bounded or 40000
+  local ok,line=pcall(mateProof,engine,state,moves,attacking==true,limit(os.clock()+.35,nodes),false)
   return ok and line or nil, not ok and "unavailable" or line and "verified" or "wrong"
  end
  local line=mateProof(engine,state,moves,attacking==true,function() end,false)

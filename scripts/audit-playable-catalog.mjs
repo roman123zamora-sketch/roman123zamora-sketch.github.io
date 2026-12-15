@@ -5,7 +5,7 @@ import { once } from "node:events";
 import { createGzip } from "node:zlib";
 import { createRuntime } from "../game/luau-runtime.js";
 import { levelOf } from "../game/puzzle-library.js";
-import { movementLessons, movementTargets, shortestAppleRoute } from "../game/piece-movement.js";
+import { movementLessons, movementTargets } from "../game/piece-movement.js";
 import { movementExerciseId } from "../tabs/learn-movement.js";
 import { basicLevels, lessonResult, moveOptions } from "../tabs/basic-lessons.js";
 import { learnPractice } from "../tabs/practice-lessons.js";
@@ -13,6 +13,8 @@ import { buildOpeningTree, moveKey } from "../tabs/opening-tree.js";
 
 const output = resolve(process.argv[2] ?? "/tmp/exalted-catalog-audit");
 const nodes = Number(process.argv[3] ?? 2500);
+const scope = process.argv[4] ?? "all";
+if (!["all", "puzzles", "learn"].includes(scope)) throw new Error("Scope must be all, puzzles, or learn.");
 if (!Number.isSafeInteger(nodes) || nodes < 1) throw new Error("Provide a positive node budget.");
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const load = async path => JSON.parse(await read(path));
@@ -66,7 +68,7 @@ const deck = ["checkmate", "material"].flatMap(category => [
   ...index.challenge[category].map(entry => ({ section: "Challenge/" + category, category, entry }))
 ]);
 const ids = new Set();
-for (const { section, category, entry } of deck) {
+for (const { section, category, entry } of scope === "learn" ? [] : deck) {
   const identity = category + "/" + entry.id;
   if (ids.has(identity)) throw new Error("Duplicate published ID " + identity);
   ids.add(identity);
@@ -79,21 +81,57 @@ for (const { section, category, entry } of deck) {
     const audit = await rules("puzzleAudit", 0, 0, { puzzle, budget: { nodes, seconds: .3 } });
     await record({ section, id: entry.id, startingPosition: puzzle.fen ?? puzzle.origin, objective: puzzle.objective ?? {
       type: category, moves: puzzle.steps.length, gain: puzzle.gain
-    }, ...audit });
+    }, historyPlies: puzzle.origin.history?.length ?? 0, authored: puzzle.line, ...audit });
   } catch (error) {
     await record({ section, id: entry.id, problem: String(error.message ?? error) });
   }
   if (ids.size % 1000 === 0) console.log("Audited published positions:", ids.size);
 }
 
-for (const piece of movementLessons) for (const [index, exercise] of piece.exercises.entries()) {
+function auditMovement(piece, exercise) {
   const side = exercise.color ?? "w";
-  const length = shortestAppleRoute(exercise.start, piece.type, side, exercise.apples);
+  const positionKey = ({ square, type, apples }) => [square, type, ...apples].join(":");
+  const root = { square: exercise.start, type: piece.type, apples: exercise.apples };
+  const queue = [root];
+  const edges = new Map();
+  const predecessors = new Map();
+  const goals = [];
+  const seen = new Set([positionKey(root)]);
+  for (const position of queue) {
+    const key = positionKey(position);
+    if (!position.apples.length) { goals.push(key); continue; }
+    const moves = movementTargets(position.square, position.type, side, position.apples).flatMap(move =>
+      (move.promotion ? ["Q", "R", "B", "N"] : [position.type]).map(type => {
+        const next = { square: move.to, type, apples: position.apples.filter(apple => apple !== move.capture) };
+        const target = positionKey(next);
+        if (!seen.has(target)) { seen.add(target); queue.push(next); }
+        if (!predecessors.has(target)) predecessors.set(target, new Set());
+        predecessors.get(target).add(key);
+        return { key: position.square + move.to + (move.promotion ? type : ""), target };
+      }));
+    edges.set(key, moves);
+  }
+  const distance = new Map(goals.map(key => [key, 0]));
+  for (const target of goals) for (const previous of predecessors.get(target) ?? []) {
+    if (distance.has(previous)) continue;
+    distance.set(previous, distance.get(target) + 1);
+    goals.push(previous);
+  }
+  const decisions = [...edges].map(([position, moves], index) => ({
+    path: "main." + index, position,
+    accepted: moves.filter(move => distance.has(move.target)).map(move => move.key),
+    rejected: moves.filter(move => !distance.has(move.target)).map(move => move.key),
+    optimal: moves.filter(move => distance.get(move.target) + 1 === distance.get(position)).map(move => move.key)
+  }));
+  return { side, shortest: distance.get(positionKey(root)), decisions };
+}
+
+for (const piece of scope === "puzzles" ? [] : movementLessons) for (const [index, exercise] of piece.exercises.entries()) {
+  const { side, shortest, decisions } = auditMovement(piece, exercise);
   await record({ section: "Learn/Basics/Piece Movement", id: movementExerciseId(piece, index),
     startingPosition: { square: exercise.start, piece: piece.type, side, apples: exercise.apples },
-    objective: "Collect apples in the fewest moves",
-    decisions: [{ path: "main.1", accepted: movementTargets(exercise.start, piece.type, side, exercise.apples) }],
-    ...(Number.isFinite(length) ? { shortest: length } : { problem: "No route collects all apples" }) });
+    objective: "Collect apples in the fewest moves", decisions,
+    ...(Number.isFinite(shortest) ? { shortest } : { problem: "No route collects all apples" }) });
 }
 
 const entries = [
@@ -102,7 +140,7 @@ const entries = [
     section: "Learn/Practice/" + group.title + (group === subgroup ? "" : "/" + subgroup.title), lessons: subgroup.lessons
   })))
 ];
-for (const group of entries) for (const lesson of group.lessons) for (const [index, exercise] of lesson.exercises.entries()) {
+for (const group of scope === "puzzles" ? [] : entries) for (const lesson of group.lessons) for (const [index, exercise] of lesson.exercises.entries()) {
   const row = { section: group.section, id: lesson.id + "/" + (exercise.id ?? index),
     startingPosition: exercise.setup ?? exercise.placement,
     objective: exercise.instruction, authored: exercise.sequence ?? exercise.solution, decisions: [] };
@@ -132,11 +170,13 @@ for (const group of entries) for (const lesson of group.lessons) for (const [ind
         const single = !exercise.sequence && !exercise.mate && !exercise.playout && !exercise.idle && exercise.goal !== "combat";
         const mate = !exercise.sequence && exercise.mate;
         const authored = exercise.sequence?.[ply] ?? exercise.solution?.[0];
-        for (const move of values(frame.legal)) {
+        const legal = values(frame.legal);
+        const mateBudget = Math.max(100, Math.floor(nodes / Math.max(1, legal.length)));
+        for (const move of legal) {
           const key = moveKey(move);
           if (single || mate) {
             const result = await run("basicLessonMove", { state: frame.state, move,
-              ...moveOptions(exercise, mate || undefined), follow: exercise.follow, bounded: true });
+              ...moveOptions(exercise, mate || undefined), follow: exercise.follow, bounded: mateBudget });
             if (!result?.state || result.mateVerdict === "unavailable") decision.unresolved.push(key);
             else {
               const qualifies = mate ? result.forcesMate : exercise.follow ? result.verifiedFollow && result.reply :
@@ -154,8 +194,8 @@ for (const group of entries) for (const lesson of group.lessons) for (const [ind
   await record(row);
 }
 
-const tree = await buildOpeningTree({ run });
-for (const lesson of tree.lines.values()) {
+const tree = scope === "puzzles" ? null : await buildOpeningTree({ run });
+for (const lesson of tree?.lines.values() ?? []) {
   const decisions = lesson.edges.map((edge, index) => {
     const frame = lesson.frames[index];
     const known = tree.positions.get(frame.key).edges;
@@ -171,5 +211,5 @@ for (const lesson of tree.lines.values()) {
 const finished = once(artifact, "finish");
 stream.end();
 await finished;
-await writeFile(resolve(output, "summary.json"), JSON.stringify({ nodeBudget: nodes, published: deck.length, totals }, null, 2) + "\n");
+await writeFile(resolve(output, "summary.json"), JSON.stringify({ nodeBudget: nodes, published: ids.size, scope, totals }, null, 2) + "\n");
 console.log("Wrote per-entry results and totals to", output);
