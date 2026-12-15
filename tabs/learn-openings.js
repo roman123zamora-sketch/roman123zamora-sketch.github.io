@@ -17,7 +17,7 @@ import { buildOpeningTree, moveKey } from "./opening-tree.js";
 let cachedTree;
 const colors = { w: "White", b: "Black" };
 const cuePalette = ["#176455", "#54408c", "#8c451a", "#52612d", "#8c3359"];
-const lineColors = new Map(openingFamilies.flatMap(family => family.lines.map((line, index) => {
+export const openingLineColors = new Map(openingFamilies.flatMap(family => family.lines.map((line, index) => {
   // Keep the orange Evans Gambit cue and the olive Two Knights cue distinct.
   const paletteIndex = family.id === "italian" && (index === 3 || index === 4) ? 7 - index : index;
   return [line.id, paletteIndex === 0 ? "#4d5358" : cuePalette[paletteIndex - 1]];
@@ -31,7 +31,6 @@ export function openOpening(panel, lesson, home, start) {
       <header class="learn-context panel">
         <button type="button" data-course>← Course</button>
         <h1 tabindex="-1"></h1>
-        <div class="opening-sidebar" role="group" tabindex="0" aria-label="Opening lesson list"></div>
       </header>
       <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn" aria-live="polite"></p>
@@ -85,31 +84,6 @@ export function openOpening(panel, lesson, home, start) {
   completion.onkeydown = event => {
     if (event.key === "Escape") dismissCompletion.click();
   };
-  const sidebar = $(".opening-sidebar");
-  for (const family of openingFamilies) {
-    const group = document.createElement("details");
-    group.className = "puzzle-menu";
-    group.open = family.id === lesson.family;
-    group.dataset.family = family.id;
-    const heading = document.createElement("summary");
-    heading.textContent = family.title;
-    group.append(heading);
-    for (const line of family.lines) {
-      const button = document.createElement("button");
-      button.className = "learn-row";
-      button.textContent = line.title;
-      button.dataset.line = line.id;
-      button.style.setProperty("--line-color", lineColors.get(line.id));
-      button.onclick = () => {
-        if (!tree || busy || promotion.open) return;
-        active = line.id;
-        group.open = true;
-        reset(selectedLine().jump ?? 0);
-      };
-      group.append(button);
-    }
-    sidebar.append(group);
-  }
   const promotion = $("dialog");
   const tools = createPositionTools();
   let disposed = false;
@@ -139,7 +113,7 @@ export function openOpening(panel, lesson, home, start) {
   const lineEdge = () => familyEdges().find(edge => edge.choices.some(choice => choice.id === active));
 
   function drawTeacher(edges) {
-    const cues = edges.map(edge => moveCue(edge.move, edge.dialogue, lineColors.get(branchChoice(edge)?.id)));
+    const cues = edges.map(edge => moveCue(edge.move, edge.dialogue, openingLineColors.get(branchChoice(edge)?.id)));
     drawBoardCues(teacher, $(".opening-teacher-overflow"), cues, slot, current().state);
   }
 
@@ -161,7 +135,9 @@ export function openOpening(panel, lesson, home, start) {
     });
 
   function render() {
-    $("h1").textContent = tree ? selectedLine().title : lesson.title;
+    const title = $("h1");
+    title.textContent = tree ? selectedLine().title : lesson.title;
+    title.style.setProperty("--line-color", openingLineColors.get(active));
     for (const selector of ["[data-back]", "[data-replay]"]) $(selector).disabled = busy;
     if (!current()) return;
     const frame = viewedPly === undefined ? current() : frames[viewedPly];
@@ -188,15 +164,11 @@ export function openOpening(panel, lesson, home, start) {
       if (!name.childNodes.length) name.append(playerAvatar(you ? currentAvatar() : "guest"), you ? "You" : "Teacher");
       player.classList.toggle("turn", player.dataset.player === frame.state.turn);
     }
-    for (const button of sidebar.querySelectorAll("[data-line]")) {
-      if (button.dataset.line === active) button.setAttribute("aria-current", "step");
-      else button.removeAttribute("aria-current");
-    }
     $(".learn-turn").textContent = `${recognition()} · ${colors[frame.state.turn]} to move`;
     feedback.textContent = notice || (pending ? "That move is outside this line." :
       viewedPly !== undefined ? "Viewing move history." :
       exploring !== null ? "Explore any legal move." :
-      !options.length ? "Line complete. Replay it or try another variation." : "");
+      !options.length ? "Line complete. Replay it or return to the course." : "");
     drawMoveList($(".opening-moves"), frames.slice(1).map((entry, index) => ({
       ...entry.move, san: entry.san, color: frames[index].state.turn, number: frames[index].state.fullmove
     })), viewedPly ?? ply(), viewPly);

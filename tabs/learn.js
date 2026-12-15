@@ -9,7 +9,7 @@ import { openBasics } from "./learn-basics.js";
 import { accountStorageKey, readSetting, writeSetting } from "../game/session.js";
 import { movementLessons } from "../game/piece-movement.js";
 import { openingFamilies, openingLines } from "./opening-lines.js";
-import { openOpening } from "./learn-openings.js";
+import { openOpening, openingLineColors } from "./learn-openings.js";
 import { movementExerciseId, openMovement } from "./learn-movement.js";
 
 const progressKey = "exalted-chess-learn-v2";
@@ -131,7 +131,7 @@ export default function learn(content) {
                 <summary><h4>${family.title}</h4></summary>
                 <ul>${family.lines.map((line, index) => `
                   <li class="opening-lesson-row">
-                    <button type="button" class="learn-row" data-opening="${line.id}">
+                    <button type="button" class="learn-row" data-opening="${line.id}" style="--line-color: ${openingLineColors.get(line.id)}">
                       <strong>${index ? line.title : "Main lesson"}</strong>
                       <span>Open</span><span aria-hidden="true">→</span>
                     </button>
