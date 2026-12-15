@@ -19,19 +19,40 @@ if (!Number.isSafeInteger(nodes) || nodes < 1) throw new Error("Provide a positi
 const read = path => readFile(new URL(path, import.meta.url), "utf8");
 const load = async path => JSON.parse(await read(path));
 const readGame = path => read("../game/" + path);
-const [rules, lessons, index] = await Promise.all([
-  createRuntime(readGame, { puzzleOnly: true }),
-  createRuntime(readGame),
-  load("../assets/puzzles/index.json")
-]);
-const run = (op, data) => lessons(op, 0, 0, data);
+const index = await load("../assets/puzzles/index.json");
+function rotatingRuntime(options) {
+  let runtime;
+  let requests = 0;
+  return {
+    async run(op, data) {
+      if (!runtime || requests >= 400) {
+        runtime?.close();
+        runtime = await createRuntime(readGame, options);
+        requests = 0;
+      }
+      requests++;
+      return runtime(op, 0, 0, data);
+    },
+    close() { runtime?.close(); }
+  };
+}
+
+const rules = rotatingRuntime({ puzzleOnly: true });
+const lessons = rotatingRuntime();
+const run = lessons.run;
 const values = value => Object.values(value ?? {});
 await mkdir(output, { recursive: true });
 const artifact = createWriteStream(resolve(output, "entries.jsonl.gz"));
 const stream = createGzip();
 stream.pipe(artifact);
 const totals = {};
+const completed = new Set();
+const checkpoint = process.argv[5];
+const identityOf = (section, id) => section + "/" + id;
 async function record(entry) {
+  const identity = identityOf(entry.section, entry.id);
+  if (completed.has(identity)) throw new Error("Duplicate report entry " + identity);
+  completed.add(identity);
   const row = totals[entry.section] ??= {
     found: 0, verified: 0, unresolved: 0, needsCorrection: 0, fixed: 0,
     branches: 0, branchesVerified: 0, branchesUnresolved: 0, branchesNeedCorrection: 0,
@@ -63,6 +84,12 @@ async function record(entry) {
   if (!stream.write(JSON.stringify(entry) + "\n")) await once(stream, "drain");
 }
 
+if (checkpoint) {
+  // Accept only complete JSONL records from an interrupted run of the same scope.
+  const rows = (await readFile(checkpoint, "utf8")).split("\n");
+  for (const line of rows.slice(0, -1)) if (line) await record(JSON.parse(line));
+}
+
 const deck = ["checkmate", "material"].flatMap(category => [
   ...index[category].map(entry => ({ section: category + "/" + adaptiveLabel(adaptiveBands.find(([low, high]) => entry.difficulty >= low && entry.difficulty < high)), category, entry })),
   ...index.challenge[category].map(entry => ({ section: "Challenge/" + category, category, entry }))
@@ -72,13 +99,14 @@ for (const { section, category, entry } of scope === "learn" ? [] : deck) {
   const identity = category + "/" + entry.id;
   if (ids.has(identity)) throw new Error("Duplicate published ID " + identity);
   ids.add(identity);
+  if (completed.has(identityOf(section, entry.id))) continue;
   try {
     const puzzle = await load("../assets/puzzles/" + identity + ".json");
     if (puzzle.id !== entry.id || puzzle.revision !== entry.revision || puzzle.difficulty !== entry.difficulty) {
       await record({ section, id: entry.id, problem: "manifest and playable asset disagree" });
       continue;
     }
-    const audit = await rules("puzzleAudit", 0, 0, { puzzle, budget: { nodes, seconds: .3 } });
+    const audit = await rules.run("puzzleAudit", { puzzle, budget: { nodes, seconds: .3 } });
     await record({ section, id: entry.id, rating: entry.difficulty, startingPosition: puzzle.fen ?? puzzle.origin, objective: puzzle.objective ?? {
       type: category, moves: puzzle.steps.length, gain: puzzle.gain
     }, historyPlies: puzzle.origin.history?.length ?? 0, authored: puzzle.line, ...audit });
@@ -127,6 +155,7 @@ function auditMovement(piece, exercise) {
 }
 
 for (const piece of scope === "puzzles" ? [] : movementLessons) for (const [index, exercise] of piece.exercises.entries()) {
+  if (completed.has(identityOf("Learn/Basics/Piece Movement", movementExerciseId(piece, index)))) continue;
   const { side, shortest, decisions } = auditMovement(piece, exercise);
   await record({ section: "Learn/Basics/Piece Movement", id: movementExerciseId(piece, index),
     startingPosition: { square: exercise.start, piece: piece.type, side, apples: exercise.apples },
@@ -144,6 +173,7 @@ for (const group of scope === "puzzles" ? [] : entries) for (const lesson of gro
   const row = { section: group.section, id: lesson.id + "/" + (exercise.id ?? index),
     startingPosition: exercise.setup ?? exercise.placement,
     objective: exercise.instruction, authored: exercise.sequence ?? exercise.solution, decisions: [] };
+  if (completed.has(identityOf(row.section, row.id))) continue;
   try {
     if (exercise.placement) {
       const board = { ...exercise.placement.board };
@@ -196,6 +226,7 @@ for (const group of scope === "puzzles" ? [] : entries) for (const lesson of gro
 
 const tree = scope === "puzzles" ? null : await buildOpeningTree({ run });
 for (const lesson of tree?.lines.values() ?? []) {
+  if (completed.has(identityOf("Learn/Opening Lessons", lesson.id))) continue;
   const decisions = lesson.edges.map((edge, index) => {
     const frame = lesson.frames[index];
     const known = tree.positions.get(frame.key).edges;
@@ -208,6 +239,8 @@ for (const lesson of tree?.lines.values() ?? []) {
   await record({ section: "Learn/Opening Lessons", id: lesson.id, startingPosition: lesson.frames[0].key,
     objective: "Follow an authored line in this opening family", authored: lesson.edges.map(edge => edge.san), decisions });
 }
+rules.close();
+lessons.close();
 const finished = once(artifact, "finish");
 stream.end();
 await finished;

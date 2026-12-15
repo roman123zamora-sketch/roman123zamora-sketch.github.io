@@ -58,7 +58,7 @@ export async function createRuntime(read, { cooperativeSearch = false, puzzleOnl
   const tick = vm.loadstring('return webDispatch("tick", ...)', "Match tick", true);
 
   let queue = Promise.resolve();
-  return (...args) => {
+  const dispatchAction = (...args) => {
     const call = queue.then(async () => {
       if (args[0] === "tick") {
         const [result] = await tick(args[1]);
@@ -71,4 +71,6 @@ export async function createRuntime(read, { cooperativeSearch = false, puzzleOnl
     queue = call.catch(() => {});
     return call;
   };
+  dispatchAction.close = () => vm.destroy();
+  return dispatchAction;
 }
