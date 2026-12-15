@@ -50,6 +50,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   let setup = location.hash === "#chess/play";
   let timeGroup;
   let choosingGame = false;
+  let onlineTimeSelected = false;
   let afterResultPuzzles = idlePuzzles && Boolean(session.result) && location.hash === "#chess/puzzles";
   let stopPuzzles;
   let presenceSent;
@@ -874,7 +875,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const timeLocked = !!(otherMatch || active() || creatingInvite || queued || session.queue);
     const displayedControl = active() && data?.baseSeconds
       ? `${data.baseSeconds / 60} | ${data.increment}`
-      : preferences.control;
+      : onlineTimeSelected ? preferences.control : undefined;
     const activeTimeGroup = active() ? timeGroups.find(([, options]) => options.includes(displayedControl))?.[0] : timeGroup;
     const counts = session.timePresence?.[variant] ?? {};
     const timeControls = botMode ? "" : timeControlPicker(activeTimeGroup, displayedControl, { locked: timeLocked, counts });
@@ -916,7 +917,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         : `
           ${botMode ? '<p class="help">Games against Teacher are untimed.</p>' : `
             <div class="online-actions">
-              <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : "Play online"}</button>
+              <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : timeGroup && onlineTimeSelected ? "Play online" : "Select Time Control"}</button>
               <button type="button" data-action="createInvite"${creatingInvite ? ' disabled aria-busy="true"' : ""}>Challenge</button>
               <button type="button" data-action="selfPlay"${timeLocked ? " disabled" : ""}>Play Yourself</button>
             </div>
@@ -999,6 +1000,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     if (button.dataset.timeGroup) {
       timeGroup = timeGroup === button.dataset.timeGroup ? undefined : button.dataset.timeGroup;
       choosingGame = Boolean(timeGroup);
+      onlineTimeSelected = false;
       const group = timeGroups.find(([name]) => name === timeGroup);
       if (group && !group[1].includes(preferences.control)) preferences.control = group[1][0];
       reportTimePresence();
@@ -1008,10 +1010,18 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     }
     if (button.dataset.time) {
       preferences.control = button.dataset.time;
+      onlineTimeSelected = true;
+      const onlineButton = controls.querySelector('[data-action="queue"]');
+      if (onlineButton) onlineButton.textContent = "Play online";
       reportTimePresence();
       for (const option of controls.querySelectorAll("[data-time]")) {
         option.setAttribute("aria-pressed", String(option === button));
       }
+    }
+    if (button.dataset.action === "queue" && (!timeGroup || !onlineTimeSelected)) {
+      (controls.querySelector("button[data-time]:not(:disabled)") ??
+        controls.querySelector("button[data-time-group]:not(:disabled)"))?.focus();
+      return;
     }
     if (!session.network && ["queue", "createInvite"].includes(button.dataset.action)) {
       onlineInfo = true;

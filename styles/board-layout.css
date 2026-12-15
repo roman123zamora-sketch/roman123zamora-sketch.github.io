@@ -142,10 +142,9 @@ main:has(.board-layout) {
   body:has(main .board-layout) .topbar,
   .board-layout > :is(.panel, .learn-switcher, .learn-catalog):not(.board-stage) {
     background-color: var(--surface);
-    background-image: var(--panel-material);
-    background-position: var(--panel-material-position);
-    background-size: var(--panel-material-size);
-    background-repeat: var(--panel-material-repeat);
+    /* Paint the same viewport-aligned shading across the three surfaces. */
+    background-image: linear-gradient(var(--panel-gloss), var(--surface) min(40dvh, 22rem));
+    background-attachment: fixed;
   }
 
   main:has(.board-layout) {
@@ -156,20 +155,20 @@ main:has(.board-layout) {
   }
 
   .board-layout {
-    /* Keep the existing board scale while extending the panels to the edges. */
     --board-status-height: 1.5rem;
-    --board-action-gap: calc((var(--board-gap) - var(--board-status-height)) / 2);
+    --board-action-gap: calc((var(--board-gap) - var(--control-size)) / 2);
     --workspace-height: calc(100dvh - var(--tab-bar-height));
     --board-controls-height: calc(var(--control-size) + var(--board-action-gap));
     --board-width: min(
-      43.5rem,
-      max(12rem, calc(var(--workspace-height) - var(--board-gap) - var(--board-controls-height) - .5rem)),
+      max(12rem, calc(var(--workspace-height) - var(--board-gap) - max(var(--board-gap), var(--board-controls-height)))),
       calc(min(100cqi, 100rem) - 33rem)
     );
   }
 
-  .chess-workbench:has(.editor-toolbar:not([hidden])) {
-    --board-controls-height: calc(2 * var(--control-size) + .5rem + var(--board-action-gap));
+  @media (height < 46.5rem) {
+    .chess-workbench:has(.editor-toolbar:not([hidden])) {
+      --board-controls-height: calc(2 * var(--control-size) + .5rem + var(--board-action-gap));
+    }
   }
 
   .board-layout > :is(.panel, .learn-switcher, .learn-catalog):not(.board-stage) {
