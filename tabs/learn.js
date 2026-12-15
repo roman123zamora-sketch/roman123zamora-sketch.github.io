@@ -142,14 +142,19 @@ export default function learn(content) {
             ${openingFamilies.filter(family => family.side === side).map(family => `
               <details class="opening-family puzzle-menu" name="learn-opening" data-section="${family.id}" ${expanded[family.id] ? "open" : ""}>
                 <summary><h4>${family.title}</h4></summary>
-                <ul>${family.lines.map((line, index) => `
+                <ul>${family.lines.map((line, index) => {
+                  const shortTitle = line.title.startsWith(family.title)
+                    ? line.title.slice(family.title.length).replace(/^[, ]+/, "")
+                    : line.title;
+                  return `
                   <li class="opening-lesson-row" style="--line-color: ${openingLineColors.get(line.id)}">
-                    <strong class="opening-lesson-title">${index ? line.title : "Main lesson"}</strong>
-                    <div class="opening-starts action-row">
+                    <strong class="opening-lesson-title" id="opening-title-${line.id}">${index ? shortTitle : "Opening overview"}</strong>
+                    <div class="opening-starts" role="group" aria-labelledby="opening-title-${line.id}">
                       <button type="button" data-opening="${line.id}" data-start="first">Start</button>
                       ${line.jump > 0 ? `<button type="button" data-opening="${line.id}" data-start="decision">Decision</button>` : ""}
                     </div>
-                  </li>`).join("")}</ul>
+                  </li>`;
+                }).join("")}</ul>
               </details>`).join("")}
           </section>`).join("")}
       `,

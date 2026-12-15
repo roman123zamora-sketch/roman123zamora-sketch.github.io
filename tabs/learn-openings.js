@@ -105,7 +105,7 @@ export function openOpening(panel, lesson, home, start) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "learn-row";
-    button.textContent = index ? line.title : "Main lesson";
+    button.textContent = index ? line.title : "Opening overview";
     button.style.setProperty("--line-color", openingLineColors.get(line.id));
     button.onclick = () => {
       if (busy || promotion.open || line.id === active) return;
