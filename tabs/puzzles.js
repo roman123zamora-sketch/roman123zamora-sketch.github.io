@@ -4,7 +4,7 @@ import { createPositionTools } from "../game/position-tools.js";
 import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bestHearts, challengeLevel, levelEntries,
-  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleTechnique } from "../game/puzzle-library.js";
+  libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleMaterialTargetGain, puzzleTechnique } from "../game/puzzle-library.js";
 import { adaptiveBands, adaptiveLabel, adaptiveProgress, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
 import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice, spendPuzzleHints } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
@@ -563,8 +563,9 @@ export default function puzzles(content, { embedded = false } = {}) {
     selected = null;
     let accepted = puzzleChoice(step, move);
     const puzzle = active.puzzle;
+    if (puzzle.category === "material" && accepted !== step) accepted = undefined;
     const rejected = isRejectedPuzzleMove(step, move);
-    if (!accepted && rejected && puzzle.category !== "material") {
+    if (!accepted && rejected) {
       incorrectMove(active, move.from, "Incorrect move.");
       return;
     }
@@ -582,10 +583,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       let proof;
       try {
         puzzleTools ??= createPositionTools({ puzzleOnly: true });
-        proof = await puzzleTools.run("puzzleAlternative", puzzleAlternativeRequest(puzzle, stepIndex, move, {
-          // A material refutation can still deliver mate on the move itself.
-          mateOnly: rejected && puzzle.category === "material"
-        }));
+        proof = await puzzleTools.run("puzzleAlternative", puzzleAlternativeRequest(puzzle, stepIndex, move));
       } catch {
         puzzleTools?.close();
         puzzleTools = undefined;
@@ -611,6 +609,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       const { puzzle } = active;
       active.puzzle = {
         ...puzzle,
+        materialTargetGain: puzzleMaterialTargetGain(puzzle),
         steps: [...puzzle.steps.slice(0, active.step), ...accepted.steps],
         line: [...puzzle.line.slice(0, active.step * 2), ...accepted.line]
       };

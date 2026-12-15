@@ -751,7 +751,7 @@ function Puzzle.alternative(engine,bot,options)
   state.positions={[engine.positionKey(state)]=1}
  end
  local initial
- for index,moves in ipairs({options.origin and {} or options.history,options.prefix}) do
+ for index,moves in ipairs({options.origin and {} or options.history or {},options.prefix or {}}) do
   for _,intent in ipairs(moves) do
    local move=recordedMove(engine,state,intent)
    if not move then return {status="unavailable"} end
@@ -762,32 +762,34 @@ function Puzzle.alternative(engine,bot,options)
  local move=recordedMove(engine,state,options.move)
  if not move then return {status="illegal"} end
  local child=engine.apply(state,move,false)
- local status=engine.status(child)
- if options.category=="material" then
-  if status=="checkmate" then
-   return {status="verified",branch=serialize(engine,state,{move},{category=options.category},"alternative")}
-  end
-  if options.mateOnly or status=="stalemate" or status=="draw" then return {status="wrong"} end
- end
- if options.origin and options.category=="material" then
-  local verified,verdict=Puzzle.bankMaterial(engine,bot,state,{
-   firstMove=moveID(move), target=math.max(100,initial+options.gain), moves=math.max(4,options.remaining or 0), seconds=.3, nodes=14000
-  })
-  return verified and {status="verified",branch=verified} or {status=verdict or "unavailable"}
- end
- local stop=limit(os.clock()+2,100000)
+ local stop=limit(os.clock()+2,options.auditNodes or 100000)
  local tail
  if options.category=="material" then
   local goal=math.max(100,initial+options.gain)
+  local status=engine.status(child)
+  if status=="checkmate" then
+   if balance(child,state.turn)<goal then return {status="wrong"} end
+   return {status="verified",branch=serialize(engine,state,{move},{category=options.category},"alternative")}
+  end
+  if status=="stalemate" or status=="draw" then return {status="wrong"} end
   local ok,score,line=pcall(defense,engine,state,move,state.turn,stop,goal,true)
   if not ok then return {status="unavailable"} end
-  if score<goal or score==math.huge then return {status="wrong"} end
+  if score<goal then return {status="wrong"} end
+  if score==math.huge then return {status="unavailable"} end
   local estimate=bot.analyze(engine,child,false)
-  if estimate and estimate.kind=="mate" then return {status="wrong"} end
+  if estimate and estimate.kind=="mate" and estimate.side~=state.turn then return {status="unavailable"} end
   tail=line
   if #tail%2==1 then table.remove(tail) end
  else
-  local ok,line=pcall(mateProof,engine,child,options.remaining-1,false,stop,false)
+  local horizon=options.remaining
+  if not options.exactMate and horizon>1 then
+   for moves=1,horizon-1 do
+    local ok,faster=pcall(mateProof,engine,state,moves,true,stop,false)
+    if not ok then return {status="unavailable"} end
+    if faster then horizon=moves; break end
+   end
+  end
+  local ok,line=pcall(mateProof,engine,child,horizon-1,false,stop,false)
   if not ok then return {status="unavailable"} end
   if not line then return {status="wrong"} end
   tail=line
@@ -799,6 +801,93 @@ function Puzzle.alternative(engine,bot,options)
   return {status="unavailable"}
  end
  return {status="verified",branch=serialize(engine,state,line,{category=options.category},"alternative")}
+end
+
+-- Offline coverage report. Keep legality, objective proof and uncertainty separate.
+function Puzzle.audit(engine,puzzle,settings)
+ local origin=puzzle.origin
+ local owner=puzzle.side
+ local start=engine.initial()
+ local reconstructed=#(origin.history or {})>0
+ for _,entry in ipairs(origin.history or {}) do
+  local move=recordedMove(engine,start,entry)
+  if not move then reconstructed=false; break end
+  start=engine.apply(start,move)
+ end
+ if not reconstructed then
+  start=table.clone(origin)
+  start.castling=origin.castling or {}
+  start.history={}
+  start.positions={[engine.positionKey(start)]=1}
+ end
+ local function sameBoard(actual,expected)
+  if not expected or actual.turn~=expected.turn then return false end
+  for square,piece in pairs(actual.board) do if expected.board[square]~=piece then return false end end
+  for square,piece in pairs(expected.board) do if actual.board[square]~=piece then return false end end
+  return true
+ end
+ if not sameBoard(start,origin) then return {problem="history does not reproduce archived board"} end
+ local stop=limit(os.clock()+settings.seconds,settings.nodes)
+ local report={decisions={},branches=0,replayed=0}
+ local target=puzzle.category=="material" and math.max(100,balance(start,owner)+(puzzle.gain or 0),
+  balance(puzzle.steps[#puzzle.steps].position,owner))
+ local function visit(position,steps,path,inherited)
+  report.branches+=1
+  for index,step in ipairs(steps) do
+   local node={path=path.."."..index,position=engine.positionKey(position),accepted={},rejected={},unresolved={}}
+   table.insert(report.decisions,node)
+   local stored=index==1 and inherited and table.clone(inherited) or {}
+   for _,move in ipairs(step.rejected or {}) do stored[moveID(move)]="rejected" end
+   stored[moveID(step.move)]="accepted"
+   for _,branch in ipairs(step.alternatives or {}) do stored[moveID(branch.steps[1].move)]="accepted" end
+   local turns=#steps-index+1
+   local savedProof=puzzle.exactSolutions and puzzle.category=="checkmate" and puzzle.verification and puzzle.verification.status=="passes"
+   local short=turns
+   if puzzle.category=="checkmate" and not savedProof then
+    for depth=1,turns-1 do
+     local ok,line=pcall(mateProof,engine,position,depth,true,stop,false)
+     if not ok then short=nil; break end
+     if line then short=depth; break end
+    end
+   end
+   for _,move in ipairs(engine.allLegal(position)) do
+    local key=moveID(move)
+    local verdict="unresolved"
+    if savedProof and stored[key] then verdict=stored[key]
+    elseif puzzle.category=="checkmate" and short then
+     local child=engine.apply(position,move,false)
+     local ok,line=pcall(mateProof,engine,child,short-1,false,stop,false)
+     if ok then verdict=line and "accepted" or "rejected" end
+    elseif target then
+     local ok,value=pcall(defense,engine,position,move,owner,stop,target,true)
+     if ok and value<target then verdict="rejected" end
+     -- Forcing gain is only a candidate here. A playable continuation and
+     -- checks for strategic king safety are needed before publishing a pass.
+    end
+    table.insert(node[verdict],key)
+    if stored[key]=="accepted" and verdict=="rejected" then node.authoredDisagreement=true end
+    if stored[key]~="accepted" and verdict=="accepted" then node.missingAnswer=true end
+   end
+   if #node.unresolved>0 then
+    node.blocker=target and "lasting gain or king safety not certified within the forcing search" or "mate search budget or incomplete saved proof"
+   end
+   for _,branch in ipairs(step.alternatives or {}) do visit(position,branch.steps,node.path.."/"..moveID(branch.steps[1].move),stored) end
+   local chosen=recordedMove(engine,position,step.move)
+   if not chosen then node.problem="illegal authored move"; return end
+   local after=engine.apply(position,chosen)
+   if step.response then
+    if step.afterMove and not sameBoard(after,step.afterMove) then node.problem="solver snapshot mismatch"; return end
+    local reply=recordedMove(engine,after,step.response)
+    if not reply then node.problem="illegal authored defense"; return end
+    after=engine.apply(after,reply)
+   end
+   if not sameBoard(after,step.position) then node.problem="continuation snapshot mismatch"; return end
+   position=after
+   report.replayed+=1
+  end
+ end
+ visit(start,puzzle.steps,"main")
+ return report
 end
 
 local function importReviewed(engine,state,options)
@@ -944,20 +1033,28 @@ end
 function Puzzle.lessonMateReply(engine,state,moves,attacking,bounded)
  if bounded then
   local ok,line=pcall(mateProof,engine,state,moves,attacking==true,limit(os.clock()+.35,40000),false)
-  return ok and line or nil
+  return ok and line or nil, not ok and "unavailable" or line and "verified" or "wrong"
  end
- return mateProof(engine,state,moves,attacking==true,function() end,false)
+ local line=mateProof(engine,state,moves,attacking==true,function() end,false)
+ return line,line and "verified" or "wrong"
 end
 
 function Puzzle.lessonMaterialLine(engine,bot,state,move,gain,maxMoves)
  local target=balance(state,state.turn)+gain
  local stop=limit(os.clock()+.35,40000)
  local ok,value,tail=pcall(defense,engine,state,move,state.turn,stop,target,true)
- if not ok or value<target or value==math.huge or math.ceil((#tail+1)/2)>maxMoves then return nil end
+ if not ok then return nil,"unavailable" end
+ if value<target then return nil,"wrong" end
+ if value==math.huge or math.ceil((#tail+1)/2)>maxMoves then return nil,"unavailable" end
  local child=engine.apply(state,move,false)
  local estimate=bot.analyze(engine,child,false)
- if estimate and estimate.kind=="mate" then return nil end
- return prepend(move,tail)
+ if estimate and estimate.kind=="mate" and estimate.side~=state.turn then return nil,"unavailable" end
+ if #tail%2==1 then table.remove(tail) end
+ local line=prepend(move,tail)
+ local final=state
+ for _,candidate in ipairs(line) do final=engine.apply(final,candidate,false) end
+ if balance(final,state.turn)<target then return nil,"unavailable" end
+ return line,"verified"
 end
 -- Certify a bounded, forcing material objective for offline bank curation.
 -- A cutoff at the advertised move or a later default reply rejects the lead.

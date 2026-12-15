@@ -86,9 +86,8 @@ try {
       if (first.rejected.length) assert.ok(isRejectedPuzzleMove(first, mistake));
       assert.equal(puzzleChoice(first, mistake), undefined);
       if (category === "material") {
-        const request = puzzleAlternativeRequest(puzzle, 0, mistake, { mateOnly: true });
-        assert.equal(request.origin, puzzle.origin);
-        assert.equal(request.mateOnly, true);
+        const request = puzzleAlternativeRequest(puzzle, 0, mistake);
+        assert.ok(request.gain >= puzzle.gain);
       }
       if (!puzzle.exactSolutions || category !== "checkmate") continue;
       assert.equal(puzzle.objective.moves, puzzle.steps.length);

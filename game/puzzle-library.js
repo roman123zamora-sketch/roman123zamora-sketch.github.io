@@ -103,23 +103,31 @@ export function isRejectedPuzzleMove(step, move) {
   return Object.values(step.rejected ?? {}).some(answer => samePuzzleMove(answer, move));
 }
 
-export function puzzleAlternativeRequest(puzzle, stepIndex, move, { mateOnly = false } = {}) {
+const materialValues = { P: 100, N: 310, B: 330, R: 500, Q: 900, K: 0 };
+const materialBalance = (position, side) => Object.values(position.board)
+  .reduce((total, piece) => total + materialValues[piece[1]] * (piece[0] === side ? 1 : -1), 0);
+
+export function puzzleMaterialTargetGain(puzzle) {
+  if (puzzle.category !== "material") return;
+  return puzzle.materialTargetGain ?? Math.max(puzzle.gain,
+    materialBalance(puzzle.steps.at(-1).position, puzzle.side) - materialBalance(puzzle.origin, puzzle.side));
+}
+
+export function puzzleAlternativeRequest(puzzle, stepIndex, move) {
   return {
     category: puzzle.category,
-    gain: puzzle.gain,
+    gain: puzzleMaterialTargetGain(puzzle),
     history: puzzle.origin.history ?? [],
-    origin: puzzle.exactSolutions || mateOnly || !puzzle.origin.history?.length ? puzzle.origin : undefined,
+    origin: puzzle.exactSolutions || !puzzle.origin.history?.length ? puzzle.origin : undefined,
     prefix: puzzle.line.slice(0, stepIndex * 2),
-    remaining: (puzzle.objective?.moves ?? puzzle.steps.length) - stepIndex,
-    mateOnly,
+    remaining: Math.min(puzzle.objective?.moves ?? Infinity, puzzle.steps.length) - stepIndex,
+    exactMate: puzzle.category === "checkmate" && puzzle.exactSolutions === true,
     move
   };
 }
 
 export function puzzleTechnique(puzzle) {
-  const values = { P: 100, N: 310, B: 330, R: 500, Q: 900, K: 0 };
-  const balance = position => Object.values(position.board)
-    .reduce((total, piece) => total + values[piece[1]] * (piece[0] === puzzle.side ? 1 : -1), 0);
+  const balance = position => materialBalance(position, puzzle.side);
   const initial = balance(puzzle.origin);
   if (puzzle.steps.some(step => step.response && balance(step.position) <= initial - 175)) {
     return "The line gives up material before the payoff.";

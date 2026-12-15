@@ -330,14 +330,19 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
       const current = generation;
       const final = sequenceFrames.at(-1).state;
       const side = frame.state.turn;
-      const extra = Math.max(0, sequenceTarget + 2 - movesPlayed);
+      const remaining = Math.max(0, sequenceTarget - movesPlayed);
+      const extra = remaining + 2;
       const specialMate = ["practice-castling-mate", "practice-en-passant-mate", "practice-pattern-promotion"].includes(lesson.id);
       busy = true;
       try {
-        if (final.status === "checkmate" && !specialMate && extra > 0) {
-          const limit = Math.min(extra, 4);
+        if (final.status === "checkmate" && !specialMate && remaining > 0) {
+          const limit = remaining;
           const result = await tools.run("basicLessonMove", { state: frame.state, move: intent, mate: limit, bounded: true });
           if (generation !== current) return;
+          if (result?.mateVerdict === "unavailable") {
+            report("This line is unverified. Try another move.");
+            return;
+          }
           if (result?.forcesMate) {
             exercise = { ...exercise, mate: sequenceTarget };
             mate = limit;
@@ -349,6 +354,10 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
           if (gain >= 100) {
             const result = await tools.run("basicLessonMove", { state: frame.state, move: intent, materialGain: gain, moveLimit: extra });
             if (generation !== current) return;
+            if (result?.materialVerdict === "unavailable") {
+              report("This line is unverified. Try another move.");
+              return;
+            }
             const line = Object.values(result?.materialLine ?? {});
             if (line.length) {
               const prefix = exercise.sequence.slice(0, sequencePly);
@@ -379,17 +388,12 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     try {
       const payload = { state: before, move: intent, ...moveOptions(exercise, mate),
         follow: tacticalReply ? undefined : exercise.follow };
-      let result = verified ?? await tools.run("basicLessonMove", payload);
+      const result = verified ?? await tools.run("basicLessonMove", { ...payload, bounded: Boolean(exercise.mate) });
       if (generation !== current) return;
-      if (result && exercise.mate && !result.forcesMate) {
-        const allowed = (sequenceTarget ?? exercise.mate) + 2 - movesPlayed;
-        if (allowed > (mate ?? 0) && allowed <= 4) {
-          const alternative = await tools.run("basicLessonMove", { ...payload, mate: allowed, bounded: true });
-          if (generation !== current) return;
-          if (alternative?.forcesMate) { result = alternative; mate = allowed; }
-        }
+      if (result?.mateVerdict === "unavailable") {
+        report("This line is unverified. Try another move.");
+        return;
       }
-      if (generation !== current) return;
       if (!result) { report("That move isn’t available here.", "wrong"); return; }
 
       movesPlayed++;

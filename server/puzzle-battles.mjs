@@ -1,5 +1,5 @@
 import { randomBytes, randomInt } from "node:crypto";
-import { isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleChoice } from "../game/puzzle-library.js";
+import { isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleMaterialTargetGain, puzzleChoice } from "../game/puzzle-library.js";
 
 const roomLifetime = 2 * 60 * 60 * 1000;
 const square = /^[a-h][1-8]$/;
@@ -92,8 +92,9 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
     let step = puzzle.steps[member.step];
     if (!isLegalPuzzleMove(step, move)) return;
     let accepted = puzzleChoice(step, move);
+    if (puzzle.category === "material" && accepted !== step) accepted = undefined;
     const rejected = isRejectedPuzzleMove(step, move);
-    if (!accepted && rejected && puzzle.category !== "material") {
+    if (!accepted && rejected) {
       finishRound(room, member, false);
       return;
     }
@@ -101,9 +102,7 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
       member.checking = true;
       let proof;
       try {
-        proof = await verifyAlternative(puzzleAlternativeRequest(puzzle, member.step, move, {
-          mateOnly: rejected && puzzle.category === "material"
-        }));
+        proof = await verifyAlternative(puzzleAlternativeRequest(puzzle, member.step, move));
       } catch {
         // A worker failure leaves the move ungraded and the player can retry.
       } finally { member.checking = false; }
@@ -114,7 +113,7 @@ export function createPuzzleBattles({ readIndex, readPuzzle, verifyAlternative, 
       accepted = proof.branch;
     }
     if (accepted.steps) {
-      member.puzzle = { ...puzzle, steps: [...puzzle.steps.slice(0, member.step), ...accepted.steps],
+      member.puzzle = { ...puzzle, materialTargetGain: puzzleMaterialTargetGain(puzzle), steps: [...puzzle.steps.slice(0, member.step), ...accepted.steps],
         line: [...puzzle.line.slice(0, member.step * 2), ...accepted.line] };
       step = accepted.steps[0];
     }

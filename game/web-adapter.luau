@@ -157,7 +157,7 @@ return function(op, time, id, first, second)
       end
      end
      if first.materialGain then
-      result.materialLine=modules.PuzzleSearch.lessonMaterialLine(engine,modules.BotEngine,state,move,first.materialGain,first.moveLimit)
+      result.materialLine,result.materialVerdict=modules.PuzzleSearch.lessonMaterialLine(engine,modules.BotEngine,state,move,first.materialGain,first.moveLimit)
      end
      if first.defend then
       local from=first.defender or move.to
@@ -179,7 +179,8 @@ return function(op, time, id, first, second)
       end
      end
      if first.mate then
-      local line=modules.PuzzleSearch.lessonMateReply(engine,after,first.mate-1,false,first.bounded)
+      local line,verdict=modules.PuzzleSearch.lessonMateReply(engine,after,first.mate-1,false,first.bounded)
+      result.mateVerdict=verdict
       result.forcesMate=line~=nil
       if line and line[1] then reply=engine.applyRecorded(after,line[1]) end
      end

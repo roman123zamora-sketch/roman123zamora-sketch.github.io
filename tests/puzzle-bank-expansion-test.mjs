@@ -66,18 +66,32 @@ assert.equal((await review({ from: "a1", to: "a2" })).status, "wrong");
 console.log("The Material alternate verifier uses the archived starting position and distinguishes a verified gain from a refuted move.");
 const mateOrigin = { board: { f6: "wK", f7: "wQ", h8: "bK" }, turn: "w", castling: {}, halfmove: 0, fullmove: 50 };
 const terminalMate = await runtime("puzzleAlternative", 0, 0, {
-  origin: mateOrigin, prefix: [], category: "material", gain: 175, mateOnly: true,
+  origin: mateOrigin, prefix: [], category: "material", gain: 175,
   move: { from: "f7", to: "g7" }
 });
-assert.equal(terminalMate.status, "verified");
-assert.equal(terminalMate.branch.steps[0].position.status, "checkmate");
+assert.equal(terminalMate.status, "wrong", "Mate alone does not secure the additional material");
 const slowMate = remaining => runtime("puzzleAlternative", 0, 0, {
-  origin: mateOrigin, prefix: [], category: "checkmate", remaining, move: { from: "f7", to: "e7" }
+  origin: mateOrigin, prefix: [], category: "checkmate", exactMate: true, remaining, move: { from: "f7", to: "e7" }
 });
 assert.equal((await slowMate(1)).status, "wrong");
 const longerLine = await slowMate(2);
 assert.equal(longerLine.status, "verified");
 assert.equal(longerLine.branch.steps.length, 2);
+const compareMate = move => runtime("puzzleAlternative", 0, 0, {
+  origin: { ...mateOrigin, board: { f7: "wK", e7: "wQ", h8: "bK", h7: "bP" } }, prefix: [],
+  category: "checkmate", remaining: 3, move
+});
+for (const to of ["e8", "f8"]) assert.equal((await compareMate({ from: "e7", to })).status, "verified");
+assert.equal((await runtime("puzzleAlternative", 0, 0, {
+  origin: mateOrigin, prefix: [], category: "checkmate", remaining: 2, move: { from: "f7", to: "e7" }
+})).status, "wrong", "A longer forced mate fails when mate in one already exists");
+assert.equal((await runtime("puzzleAlternative", 0, 0, {
+  origin, prefix: [], category: "material", gain: 500, move: { from: "a1", to: "a7" }
+})).status, "wrong", "A clean knight is insufficient for a rook-sized objective");
+assert.equal((await runtime("puzzleAlternative", 0, 0, {
+  origin, prefix: [], category: "material", gain: 175, move: { from: "a1", to: "a7" }, auditNodes: 1
+})).status, "unavailable", "A cutoff is never a confirmed miss");
+
 
 
 const { createPuzzleBattles } = await import("../server/puzzle-battles.mjs");
