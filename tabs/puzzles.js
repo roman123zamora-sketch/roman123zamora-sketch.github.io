@@ -559,6 +559,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const stepIndex = active.step;
     let step = active.puzzle.steps[stepIndex];
     if (!isLegalPuzzleMove(step, move)) return;
+    outcome = null;
     previousLesson = "";
     selected = null;
     let accepted = puzzleChoice(step, move);

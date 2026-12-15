@@ -773,6 +773,9 @@ function Puzzle.alternative(engine,bot,options)
   end
   if status=="stalemate" or status=="draw" then return {status="wrong"} end
   local ok,score,line=pcall(defense,engine,state,move,state.turn,stop,goal,true)
+  if not ok and not options.auditNodes then
+   ok,score,line=pcall(defense,engine,state,move,state.turn,limit(os.clock()+2.3,210000),goal,true)
+  end
   if not ok then return {status="unavailable"} end
   if score<goal then return {status="wrong"} end
   if score==math.huge then return {status="unavailable"} end
@@ -797,8 +800,10 @@ function Puzzle.alternative(engine,bot,options)
  local line=prepend(move,tail)
  local final=state
  for _,played in ipairs(line) do final=engine.apply(final,played,false) end
- if options.category=="material" and balance(final,state.turn)<math.max(100,initial+options.gain) then
-  return {status="unavailable"}
+ if options.category=="material" then
+  if balance(final,state.turn)<math.max(100,initial+options.gain) then return {status="unavailable"} end
+  local ok,mates=pcall(tactics,engine,final,engine.allLegal(final),limit(os.clock()+.2,12000))
+  if not ok or #mates>0 then return {status="unavailable"} end
  end
  return {status="verified",branch=serialize(engine,state,line,{category=options.category},"alternative")}
 end

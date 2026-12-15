@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { once } from "node:events";
 import { createGzip } from "node:zlib";
 import { createRuntime } from "../game/luau-runtime.js";
-import { levelOf } from "../game/puzzle-library.js";
+import { adaptiveBands, adaptiveLabel } from "../game/puzzle-modes.js";
 import { movementLessons, movementTargets } from "../game/piece-movement.js";
 import { movementExerciseId } from "../tabs/learn-movement.js";
 import { basicLevels, lessonResult, moveOptions } from "../tabs/basic-lessons.js";
@@ -64,7 +64,7 @@ async function record(entry) {
 }
 
 const deck = ["checkmate", "material"].flatMap(category => [
-  ...index[category].map(entry => ({ section: category + "/tier-" + (levelOf(entry.difficulty) + 1), category, entry })),
+  ...index[category].map(entry => ({ section: category + "/" + adaptiveLabel(adaptiveBands.find(([low, high]) => entry.difficulty >= low && entry.difficulty < high)), category, entry })),
   ...index.challenge[category].map(entry => ({ section: "Challenge/" + category, category, entry }))
 ]);
 const ids = new Set();
@@ -79,7 +79,7 @@ for (const { section, category, entry } of scope === "learn" ? [] : deck) {
       continue;
     }
     const audit = await rules("puzzleAudit", 0, 0, { puzzle, budget: { nodes, seconds: .3 } });
-    await record({ section, id: entry.id, startingPosition: puzzle.fen ?? puzzle.origin, objective: puzzle.objective ?? {
+    await record({ section, id: entry.id, rating: entry.difficulty, startingPosition: puzzle.fen ?? puzzle.origin, objective: puzzle.objective ?? {
       type: category, moves: puzzle.steps.length, gain: puzzle.gain
     }, historyPlies: puzzle.origin.history?.length ?? 0, authored: puzzle.line, ...audit });
   } catch (error) {
