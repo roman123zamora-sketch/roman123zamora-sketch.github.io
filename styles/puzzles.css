@@ -180,7 +180,23 @@
   box-shadow: var(--control-selected);
 }
 [data-mode-panel] { display: grid; gap: .65rem; }
-[data-mode-panel] progress { inline-size: 100%; accent-color: var(--input-accent); }
+.adaptive-meter {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+}
+.adaptive-meter progress {
+  appearance: none;
+  flex: 1;
+  min-inline-size: 0;
+  block-size: .55rem;
+  border: 0;
+  background: var(--recess);
+}
+.adaptive-meter progress::-webkit-progress-bar { background: var(--recess); }
+.adaptive-meter progress::-webkit-progress-value { background: var(--active-border); }
+.adaptive-meter progress::-moz-progress-bar { background: var(--active-border); }
+.adaptive-meter output { color: var(--ice); font-weight: 700; font-variant-numeric: tabular-nums; }
 [data-mode-panel] :is(label, select, input[type="number"]) { min-inline-size: 0; }
 .puzzle-rating-inputs input { display: block; inline-size: 100%; }
 .puzzle-topic-filter {

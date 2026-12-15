@@ -10,8 +10,37 @@ assert.equal(adaptiveProgress(practice).streak, 5);
 assert.equal(countAdaptiveResult(practice, 2), true);
 assert.equal(adaptiveProgress(practice).band, 1);
 assert.equal(adaptiveBands.at(-1)[0], 2500);
+assert.deepEqual(adaptiveProgress({ adaptive: { band: 5, streak: 2 } }), { band: 11, streak: 2 });
 for (let index = 0; index < 80; index++) countAdaptiveResult(practice, 3);
 assert.equal(adaptiveProgress(practice).band, adaptiveBands.length - 1);
+
+const resumed = { libraryProgress: {}, adaptive: { version: 2, band: 1, streak: 4 } };
+function resolveResumed(id, outcome, mode, hearts = 3) {
+  const attempt = { puzzle: { id, category: "checkmate", difficulty: 250 }, mode, hearts };
+  resumed.active = attempt;
+  resolvePuzzle(resumed, attempt, outcome);
+}
+resolveResumed("legacy", "solved");
+assert.deepEqual(adaptiveProgress(resumed), { band: 2, streak: 0 });
+resolveResumed("clean", "solved", "adaptive");
+resolveResumed("switch", "abandoned", "adaptive");
+resolveResumed("custom", "solved", "custom");
+assert.deepEqual(adaptiveProgress(resumed), { band: 2, streak: 2 });
+resolveResumed("one-heart", "solved", "adaptive", 1);
+assert.deepEqual(adaptiveProgress(resumed), { band: 2, streak: 0 });
+
+const bandFixtures = [
+  { id: "last", difficulty: 355, category: "checkmate", primaryTheme: "mateIn1" },
+  { id: "similar", difficulty: 355, category: "checkmate", primaryTheme: "mateIn1" },
+  { id: "varied", difficulty: 360, category: "material", primaryTheme: "fork" },
+  { id: "harder", difficulty: 394, category: "material", primaryTheme: "pin" },
+  { id: "outside", difficulty: 400 },
+  { id: "challenge", difficulty: 355, challenge: true }
+];
+assert.deepEqual(pickModeEntries(bandFixtures, resumed, "adaptive", "last", () => 0)
+  .map(entry => entry.id), ["varied", "harder", "similar", "last"]);
+resumed.adaptive.streak = 5;
+assert.equal(pickModeEntries(bandFixtures, resumed, "adaptive", "last", () => 0)[0].id, "harder");
 
 const pin = Object.keys(puzzleTags).find(id => puzzleTags[id].includes("pin"));
 const ratedEntries = [{ id: pin, category: "material", difficulty: 1000 }, { id: "other", category: "checkmate", difficulty: 1000 }];

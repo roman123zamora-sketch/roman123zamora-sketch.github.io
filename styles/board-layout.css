@@ -1,6 +1,6 @@
 /* The board track is shared by play, review, puzzles, and lessons. */
 main:has(.board-layout) {
-  --board-gap: calc(2 * var(--control-size));
+  --board-gap: calc(1.5 * var(--control-size));
   --layout-gap: var(--board-gap);
   padding-block: 0 var(--board-gap);
   padding-inline: 24px;

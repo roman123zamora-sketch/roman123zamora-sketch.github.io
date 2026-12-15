@@ -13,12 +13,15 @@ function validActive(active) {
     Number.isInteger(active.hearts) && active.hearts >= 0 && active.hearts <= 3;
 }
 
+export const puzzleAttemptMode = active => active?.puzzle?.challenge ? "challenge" : active?.mode ?? "adaptive";
+
 export function loadPractice() {
   try {
     const saved = JSON.parse(readSetting(accountStorageKey(puzzleProgressKey)));
     const hasSplitRatings = Number.isFinite(saved?.ratings?.checkmate) && Number.isFinite(saved?.ratings?.material);
     if ((hasSplitRatings || Number.isFinite(saved?.rating)) && Array.isArray(saved.rated) && saved.libraryProgress) {
       if (!validActive(saved.active)) saved.active = null;
+      if (saved.active && !saved.active.mode) saved.active.mode = puzzleAttemptMode(saved.active);
       if (saved.active && !saved.active.heartHints) {
         const active = saved.active;
         const hints = active.hintsUsed ?? 0;
@@ -149,7 +152,7 @@ export function resolvePuzzle(practice, active, outcome) {
     counters.assisted += Number(Boolean(active.hintsUsed));
     counters.repeats += Number(active.unfamiliar === false);
   }
-  if (active.mode === "adaptive") countAdaptiveResult(practice, hearts);
+  if (puzzleAttemptMode(active) === "adaptive" && outcome !== "abandoned") countAdaptiveResult(practice, hearts);
   practice.libraryProgress[id] = Math.max(bestHearts(practice.libraryProgress, id) ?? 0, hearts);
   practice.active = null;
   savePractice(practice);

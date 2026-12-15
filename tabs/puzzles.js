@@ -6,8 +6,8 @@ import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bestHearts, challengeLevel, levelEntries,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleMaterialTargetGain, puzzleTechnique } from "../game/puzzle-library.js";
-import { adaptiveBands, adaptiveLabel, adaptiveProgress, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
-import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, resolvePuzzle, savePractice, spendPuzzleHints } from "../game/puzzle-progress.js";
+import { adaptiveBands, adaptiveLabel, adaptiveProgress, adaptiveTarget, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
+import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, puzzleAttemptMode, resolvePuzzle, savePractice, spendPuzzleHints } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -59,7 +59,10 @@ export default function puzzles(content, { embedded = false } = {}) {
           </div>
           <section data-mode-panel="adaptive">
             <p class="help" data-adaptive-range></p>
-            <progress data-adaptive-streak max="6" value="0" aria-label="Progress toward the next rating range"></progress>
+            <div class="adaptive-meter">
+              <progress data-adaptive-streak max="${adaptiveTarget}" value="0" aria-label="Progress toward the next rating range"></progress>
+              <output data-adaptive-points aria-live="polite"></output>
+            </div>
             <p class="help">A 3-heart solve adds two points. A 2-heart solve adds one. Reach six without a 0- or 1-heart result.</p>
             <button type="button" class="primary" data-start-adaptive>Play Adaptive</button>
           </section>
@@ -124,7 +127,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   const challengeGrid = picker.querySelector("[data-challenge-grid]");
   const turn = content.querySelector(".puzzle-turn");
   const heartLabel = content.querySelector(".puzzle-hearts");
-  let mode = practice.active?.puzzle.challenge ? "challenge" : practice.active?.mode ?? practice.lastMode ?? "adaptive";
+  let mode = practice.active ? puzzleAttemptMode(practice.active) : practice.lastMode ?? "adaptive";
   if (practice.custom) {
     const { min, max, topics } = practice.custom;
     customForm.elements.min.value = min;
@@ -240,7 +243,7 @@ export default function puzzles(content, { embedded = false } = {}) {
       const category = entry.dataset.rating;
       entry.textContent = puzzleElo(entries, practice, category);
     }
-    const playMode = active?.mode ?? finished?.mode;
+    const playMode = active ? puzzleAttemptMode(active) : finished?.mode;
     content.querySelector(".puzzle-difficulty").textContent = puzzle
       ? puzzle.challenge ? "Challenge" : playMode === "adaptive"
         ? `${adaptiveLabel(active?.band ?? finished?.band ?? adaptiveBands[adaptiveProgress(practice).band])} Elo`
@@ -349,8 +352,14 @@ export default function puzzles(content, { embedded = false } = {}) {
     for (const panel of modePanels) panel.hidden = panel.dataset.modePanel !== mode;
     const progress = adaptiveProgress(practice);
     picker.querySelector("[data-adaptive-range]").textContent = `${adaptiveLabel(adaptiveBands[progress.band])} Elo`;
-    picker.querySelector("[data-adaptive-streak]").value = progress.streak;
-    picker.querySelector("[data-start-adaptive]").disabled = generating || checkingSavedPuzzle;
+    const topBand = progress.band === adaptiveBands.length - 1;
+    picker.querySelector("[data-adaptive-streak]").value = topBand ? adaptiveTarget : progress.streak;
+    const points = picker.querySelector("[data-adaptive-points]");
+    const label = topBand ? "Highest range" : `${progress.streak}/${adaptiveTarget}`;
+    if (points.value !== label) points.value = label;
+    const adaptiveButton = picker.querySelector("[data-start-adaptive]");
+    adaptiveButton.textContent = playable() && puzzleAttemptMode(playable()) === "adaptive" ? "Continue Adaptive" : "Play Adaptive";
+    adaptiveButton.disabled = generating || checkingSavedPuzzle;
     customForm.querySelector("[type=submit]").disabled = generating || checkingSavedPuzzle;
     retry.hidden = !libraryFailed;
     retry.disabled = generating;
@@ -399,7 +408,10 @@ export default function puzzles(content, { embedded = false } = {}) {
   async function startPuzzle(playMode, { automatic = false, puzzleId, afterId = finished?.puzzle.id } = {}) {
     if (checkingSavedPuzzle || generating || transition || promotion || checkingMove) return;
     const request = ++generation;
-    if (!automatic) previousLesson = "";
+    if (!automatic) {
+      mode = playMode;
+      previousLesson = "";
+    }
     nextChoice = undefined;
     generating = true;
     pauseAttemptClock();
@@ -492,7 +504,7 @@ export default function puzzles(content, { embedded = false } = {}) {
   }
 
   function finishPuzzle(active, step) {
-    const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
+    const playMode = puzzleAttemptMode(active);
     pauseAttemptClock(false);
     const previousBand = adaptiveProgress(practice).band;
     const earned = resolvePuzzle(practice, active, "solved");
@@ -533,7 +545,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     playSound("wrong");
     if (!active.hearts) {
       pauseAttemptClock(false);
-      const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
+      const playMode = puzzleAttemptMode(active);
       finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: 0, position: currentPosition(active) };
       resolvePuzzle(practice, active, "failed");
       const canPractice = nextEntries(playMode, undefined, active.puzzle.id).length > 0;
@@ -740,7 +752,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const active = playable();
     if (!active || transition || generating || checkingMove || promotion) return;
     pauseAttemptClock(false);
-    const playMode = active.puzzle.challenge ? "challenge" : active.mode ?? "adaptive";
+    const playMode = puzzleAttemptMode(active);
     finished = { puzzle: active.puzzle, mode: playMode, band: active.band, hearts: active.hearts, position: currentPosition(active) };
     resolvePuzzle(practice, active, "skipped");
     startPuzzle(playMode);
@@ -759,12 +771,15 @@ export default function puzzles(content, { embedded = false } = {}) {
       mode = modeButton.dataset.mode;
       pickerNotice.textContent = "";
       renderLibrary();
+      if (mode === "adaptive" && playable() && puzzleAttemptMode(playable()) !== "adaptive") {
+        void startPuzzle("adaptive");
+      }
       return;
     }
     const button = event.target.closest("[data-puzzle]");
     if (button && !button.disabled) startPuzzle("challenge", { puzzleId: button.dataset.puzzle });
     if (event.target.closest("[data-start-adaptive]")) {
-      if (playable()?.mode === "adaptive") turn.focus({ preventScroll: true });
+      if (playable() && puzzleAttemptMode(playable()) === "adaptive") turn.focus({ preventScroll: true });
       else startPuzzle("adaptive");
     }
   }, listeners);

@@ -29,12 +29,16 @@ export const adaptiveBands = Array.from({ length: 25 }, (_, index) =>
   [100 + 100 * index, index === 24 ? 3001 : 200 + 100 * index]);
 const previousStarts = [100, 400, 600, 800, 1000, 1250, 1500, 1750, 2000, 2200, 2400];
 
+export const adaptiveTarget = 6;
+
 export function adaptiveProgress(practice) {
   const previous = practice.adaptive;
-  if (!previous) return { band: 0, streak: 0 };
-  if (previous.version === 2) return previous;
-  const previousStart = previousStarts[previous.band] ?? 100;
-  return { band: Math.floor((previousStart - 100) / 100), streak: previous.streak ?? 0 };
+  const oldStart = previousStarts[previous?.band] ?? 100;
+  const savedBand = previous?.version === 2 ? previous.band : Math.floor((oldStart - 100) / 100);
+  const band = Number.isInteger(savedBand) ? Math.max(0, Math.min(adaptiveBands.length - 1, savedBand)) : 0;
+  const savedStreak = previous?.streak;
+  const streak = Number.isInteger(savedStreak) ? Math.max(0, Math.min(adaptiveTarget, savedStreak)) : 0;
+  return { band, streak };
 }
 
 export function adaptiveLabel([low, high]) {
@@ -52,8 +56,8 @@ export function advancePastEmptyBands(entries, practice) {
 export function countAdaptiveResult(practice, hearts) {
   const previous = adaptiveProgress(practice);
   const streak = hearts >= 2 ? previous.streak + hearts - 1 : 0;
-  const up = streak >= 6 && previous.band < adaptiveBands.length - 1;
-  practice.adaptive = { version: 2, band: previous.band + Number(up), streak: up ? 0 : Math.min(6, streak) };
+  const up = streak >= adaptiveTarget && previous.band < adaptiveBands.length - 1;
+  practice.adaptive = { version: 2, band: previous.band + Number(up), streak: up ? 0 : Math.min(adaptiveTarget, streak) };
   return up;
 }
 
@@ -61,6 +65,7 @@ export function pickModeEntries(entries, practice, mode, afterId, random = Math.
   const filters = practice.custom ?? { min: 100, max: 3000, topics: [], category: "" };
   const progress = adaptiveProgress(practice);
   const [low, high] = adaptiveBands[progress.band];
+  const previous = mode === "adaptive" && entries.find(entry => entry.id === afterId);
   const eligible = entries.filter(entry => {
     if (entry.challenge) return false;
     if (mode === "adaptive") return entry.difficulty >= low && entry.difficulty < high;
@@ -68,9 +73,16 @@ export function pickModeEntries(entries, practice, mode, afterId, random = Math.
       (!filters.topics.length || filters.topics.some(topic => puzzleTags[entry.id]?.includes(topic)));
   }).map(entry => ({
     entry, tie: random(), lastSeen: practice.seen?.[entry.id] ?? 0,
-    familiar: Number(Boolean(practice.seen?.[entry.id] || bestHearts(practice.libraryProgress, entry.id) !== undefined))
+    familiar: Number(Boolean(practice.seen?.[entry.id] || bestHearts(practice.libraryProgress, entry.id) !== undefined)),
+    sameCategory: Number(Boolean(previous && entry.category === previous.category)),
+    sameTheme: Number(Boolean(previous?.primaryTheme && entry.primaryTheme === previous.primaryTheme)),
+    // Raise the challenge within the current band as the streak builds.
+    distance: mode === "adaptive"
+      ? Math.abs(entry.difficulty - (low + (high - low - 1) * (.55 + .4 * progress.streak / adaptiveTarget)))
+      : 0
   }));
   return eligible.sort((a, b) =>
     Number(a.entry.id === afterId) - Number(b.entry.id === afterId) ||
-    a.familiar - b.familiar || a.lastSeen - b.lastSeen || a.tie - b.tie).map(item => item.entry);
+    a.familiar - b.familiar || a.lastSeen - b.lastSeen ||
+    a.sameCategory - b.sameCategory || a.sameTheme - b.sameTheme || a.distance - b.distance || a.tie - b.tie).map(item => item.entry);
 }
