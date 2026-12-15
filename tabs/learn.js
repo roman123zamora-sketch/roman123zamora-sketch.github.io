@@ -130,15 +130,12 @@ export default function learn(content) {
               <details class="opening-family puzzle-menu" name="learn-opening" data-section="${family.id}" ${expanded[family.id] ? "open" : ""}>
                 <summary><h4>${family.title}</h4></summary>
                 <ul>${family.lines.map((line, index) => `
-                  <li class="opening-lesson-row">
-                    <button type="button" class="learn-row" data-opening="${line.id}" style="--line-color: ${openingLineColors.get(line.id)}">
-                      <strong>${index ? line.title : "Main lesson"}</strong>
-                      <span>Open</span><span aria-hidden="true">→</span>
-                    </button>
-                    ${index ? `<div class="opening-starts action-row">
-                      <button type="button" data-opening="${line.id}" data-start="first">Start from move one</button>
-                      <button type="button" data-opening="${line.id}" data-start="decision">Jump to decision</button>
-                    </div>` : ""}
+                  <li class="opening-lesson-row" style="--line-color: ${openingLineColors.get(line.id)}">
+                    <strong class="opening-lesson-title">${index ? line.title : "Main lesson"}</strong>
+                    <div class="opening-starts action-row">
+                      <button type="button" data-opening="${line.id}" data-start="first">Start</button>
+                      ${line.jump > 0 ? `<button type="button" data-opening="${line.id}" data-start="decision">Decision</button>` : ""}
+                    </div>
                   </li>`).join("")}</ul>
               </details>`).join("")}
           </section>`).join("")}
