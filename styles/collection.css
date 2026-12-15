@@ -4,10 +4,10 @@
 .profile-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: .65rem;
-  margin: 1.15rem 0 1.6rem;
+  gap: var(--gap-stack);
+  margin: 1rem 0 1.5rem;
 }
-.profile-stats div { padding: .85rem; border: 1px solid var(--stroke); border-radius: var(--radius); background: var(--recess); }
+.profile-stats div { min-inline-size: 0; overflow-wrap: anywhere; padding: var(--gap-stack); border: 1px solid var(--stroke); border-radius: var(--radius); background: var(--recess); }
 .profile-stats dt { font-size: .8rem; }
 .profile-stats dd { margin-block-start: .25rem; color: var(--ice); font-size: 1.3rem; }
 .game-history { display: grid; gap: .55rem; margin-block-start: .65rem; }
@@ -69,8 +69,8 @@
 
 .profile-insights, .profile-insight-columns {
   display: grid;
-  gap: .85rem;
-  margin-block-end: .85rem;
+  gap: var(--gap-stack);
+  margin-block-end: var(--gap-stack);
 }
 .profile-insight-columns {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));

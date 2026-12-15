@@ -38,8 +38,8 @@ export default function puzzleBattle(content) {
       <div data-battle-players></div>
       <button type="button" data-battle-leave hidden>Leave battle</button>
     </aside>
-    <dialog class="promotion-dialog"><form method="dialog">
-      <h2>Promote pawn</h2><div class="action-row">
+    <dialog class="promotion-dialog" aria-labelledby="battle-promotion-title"><form method="dialog">
+      <h2 id="battle-promotion-title">Promote pawn</h2><div class="action-row">
         <button value="Q">Queen</button><button value="R">Rook</button>
         <button value="B">Bishop</button><button value="N">Knight</button><button value="">Cancel</button>
       </div>

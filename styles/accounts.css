@@ -26,10 +26,10 @@
 .rank-search { display: flex; flex-wrap: wrap; align-items: end; gap: .45rem; margin-block: 1rem .65rem; }
 .rank-search label { flex: 1 1 12rem; max-width: 27rem; min-width: 0; }
 .rank-search input { min-width: 0; }
-.ranking-table { overflow: auto; border: 1px solid var(--stroke); border-radius: var(--radius); }
+.ranking-table { overflow: auto; max-block-size: min(32rem, 58dvh); border: 1px solid var(--stroke); border-radius: var(--radius); }
 .ranking-table table { width: 100%; min-width: 30rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-.ranking-table th, .ranking-table td { text-align: right; padding: .55rem; white-space: nowrap; }
-.ranking-table th { background: var(--recess); }
+.ranking-table th, .ranking-table td { text-align: right; padding: var(--gap-control); white-space: nowrap; }
+.ranking-table th { position: sticky; inset-block-start: 0; background: var(--recess); }
 .ranking-table th:nth-child(2), .ranking-table td:nth-child(2) { text-align: left; width: 100%; }
 .ranking-table td { border-top: 1px solid var(--stroke); }
 .ranking-table td:nth-child(n+4) { min-width: 4.1rem; }
@@ -62,6 +62,7 @@
 .ranking-table:has(tbody:empty) { display: none; }
 @media (max-width: 35rem) {
   .rank-search label { flex-basis: 100%; max-inline-size: none; }
+  .ranking-table { max-block-size: none; }
   .ranking-table table { min-width: 0; font-size: .78rem; }
   .ranking-table th, .ranking-table td { padding: .42rem .28rem; }
   .ranking-table td:nth-child(n+4) { min-width: 0; }
@@ -78,7 +79,7 @@
   place-items: center;
   padding-inline: .65rem;
 }
-#settings svg { inline-size: 1.25rem; block-size: 1.25rem; }
+#settings svg { inline-size: var(--icon-size); block-size: var(--icon-size); }
 .settings-dialog {
   inline-size: min(23rem, calc(100% - 1.25rem));
   padding: clamp(.9rem, 4vw, 1.4rem);
@@ -135,8 +136,7 @@
   background: var(--button-pressed); border: 1px solid var(--active-border); display: grid; place-items: center;
 }
 .avatar-pencil svg, button[data-edit="username"] svg { inline-size: 16px; block-size: 16px; display: block; }
-.avatar-dialog { inline-size: min(29rem, calc(100% - 24px)); color: var(--text); }
-.avatar-dialog::backdrop { background: var(--dialog-backdrop); }
+.avatar-dialog { inline-size: 29rem; }
 .avatar-dialog header, .avatar-dialog footer, .avatar-preview { display: flex; align-items: center; gap: 12px; }
 .avatar-dialog header, .avatar-dialog footer { justify-content: space-between; }
 .avatar-dialog footer { margin-block-start: 16px; }

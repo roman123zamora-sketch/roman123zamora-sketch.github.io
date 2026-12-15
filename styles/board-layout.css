@@ -26,7 +26,7 @@ main:has(.board-layout) {
 .board-layout.embedded-puzzles { display: contents; }
 
 .board-layout .panel {
-  padding: 16px;
+  padding: var(--panel-padding);
   overflow-wrap: anywhere;
 }
 
@@ -206,9 +206,9 @@ main:has(.board-layout) {
 @media (width <= 37rem) {
   .topbar nav {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
-  .topbar nav a { padding-inline: .2rem; font-size: .8rem; }
+  .topbar nav a { min-inline-size: 0; padding-inline: .125rem; font-size: clamp(.7rem, 3.2vw, .85rem); }
 
 
   .board-layout {
@@ -283,11 +283,11 @@ main:has(.board-layout) {
 }
 
 @media (width <= 37rem) {
-  .puzzle-play .board-action-bar { flex-wrap: nowrap; gap: .3rem; }
+  .puzzle-play .board-action-bar { gap: var(--gap-tight); }
   .puzzle-play .board-action-groups,
   .puzzle-play .puzzle-game-controls { min-inline-size: 0; }
-  .puzzle-play .puzzle-game-controls .action-row { flex-wrap: nowrap; gap: .25rem; }
-  .puzzle-play .board-action-bar button { padding-inline: clamp(.24rem, 1.4vw, .6rem); }
+  .puzzle-play .puzzle-game-controls .action-row { justify-content: center; gap: var(--gap-tight); }
+  .puzzle-play .board-action-bar button { padding-inline: clamp(.375rem, 1.5vw, .625rem); }
   .puzzle-play .board-flip { flex: none; white-space: nowrap; }
 }
 

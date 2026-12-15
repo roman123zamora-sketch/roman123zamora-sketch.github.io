@@ -78,24 +78,8 @@
 .empty-moves { list-style: none; margin-inline-start: -1.1rem; color: var(--muted); }
 .match-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block-start: .75rem; }
 .match-actions:empty { display: none; }
-.promotion-dialog {
-  max-inline-size: min(calc(100% - 2rem), 27rem);
-  max-block-size: calc(100dvh - 2rem);
-  overflow: auto;
-  overflow-wrap: anywhere;
-  padding: 1.25rem;
-  border: 1px solid var(--dialog-border);
-  border-radius: var(--panel-radius);
-  background-color: var(--surface);
-  background-image: var(--panel-material);
-  background-position: var(--panel-material-position);
-  background-size: var(--panel-material-size);
-  background-repeat: var(--panel-material-repeat);
-  color: var(--text);
-  box-shadow: var(--panel-rim), var(--shadow);
-}
-.promotion-dialog h2 { margin-block-end: .8rem; }
-.promotion-dialog::backdrop { background: var(--dialog-backdrop); }
+.promotion-dialog { max-inline-size: min(27rem, calc(100% - 2 * var(--dialog-inset))); }
+.promotion-dialog h2 { margin-block-end: var(--gap-stack); }
 
 .match-offer { margin-block-start: .75rem; overflow-wrap: anywhere; }
 .match-offer .action-row { margin-block-start: .5rem; }
@@ -135,8 +119,8 @@
 }
 .result-dialog h2 { font-size: clamp(1.4rem, 4vw, 1.8rem); }
 .result-dialog p { margin-block: .65rem 0; }
-.result-dialog .action-row { gap: .65rem; margin-block-start: 1.35rem; }
-.result-dialog .action-row button { min-block-size: 2.85rem; padding: .6rem 1rem; flex: 1 1 auto; }
+.result-dialog .action-row { gap: var(--gap-stack); margin-block-start: 1.35rem; }
+
 .result-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; font-size: 1.25rem; }
 
 .match-hint { margin-block-start: .75rem; }
@@ -146,9 +130,6 @@
 }
 .match-actions button, .review-controls .action-row button { max-inline-size: 100%; }
 
-
-.promotion-dialog[open] { animation: dialog-appear 140ms ease-out; }
-@keyframes dialog-appear { from { opacity: .65; } to { opacity: 1; } }
 
 .result-dialog h2 { color: var(--text); letter-spacing: -.02em; text-transform: none; }
 .result-dialog .action-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
@@ -211,7 +192,7 @@
   background: var(--turn-surface);
 }
 .match-clock { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; line-height: 1.3; }
-.match-clock-icon { display: inline-flex; width: 1em; height: 1em; }
+.match-clock-icon { display: inline-flex; inline-size: 1em; block-size: 1em; flex: none; }
 .match-clock-icon svg { width: 100%; height: 100%; }
 .players li.turn .match-clock { color: var(--text); }
 .players li .match-clock.clock-urgent { color: #ff747d; }
@@ -276,7 +257,7 @@
 .time-art { inline-size: 52%; max-inline-size: 2rem; }
 .time-population { display: inline-flex; align-items: center; justify-content: center; gap: .14rem; font-size: .72rem; font-variant-numeric: tabular-nums; }
 .time-population svg { width: .8rem; height: .8rem; fill: currentColor; }
-.time-options.action-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .35rem; margin-block: .65rem; }
+.time-options.action-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-tight); margin-block: .65rem; }
 .time-options button { display: grid; place-content: center; justify-items: center; min-inline-size: 0; padding-inline: .2rem; }
 .idle-puzzle-host:not([hidden]) { display: contents; }
 .idle-puzzle-host .puzzle-progress-panel { display: none; }
@@ -294,7 +275,7 @@
 .board-flip svg { inline-size: 1em; block-size: 1em; }
 
 .online-actions:has([data-action="selfPlay"]) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.online-actions [data-action] { padding-inline: .25rem; }
+.online-actions [data-action] { min-inline-size: 0; padding-inline: var(--gap-tight); overflow-wrap: anywhere; }
 .chess-workbench .time-card strong { overflow-wrap: anywhere; line-height: 1.15; }
 .chess-workbench .setup label { display: block; margin-block-start: .7rem; }
 .chess-workbench textarea { box-sizing: border-box; inline-size: 100%; resize: vertical; }

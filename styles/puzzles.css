@@ -179,7 +179,7 @@
   border-color: var(--focus);
   box-shadow: var(--control-selected);
 }
-[data-mode-panel] { display: grid; gap: .65rem; }
+[data-mode-panel] { display: grid; gap: var(--gap-stack); }
 .adaptive-meter {
   display: flex;
   align-items: center;
@@ -207,14 +207,19 @@
 }
 .puzzle-topic-filter fieldset { display: grid; gap: .2rem; border: 0; padding: .45rem; }
 .puzzle-topic-filter legend { font-weight: 750; }
-.puzzle-topic-filter label { display: flex; align-items: center; gap: .35rem; }
+.puzzle-topic-filter label { display: flex; align-items: center; min-block-size: 1.75rem; gap: var(--gap-control); }
+.puzzle-topic-filter label input { flex: none; margin: 0; }
+@media (pointer: coarse) {
+  .puzzle-topic-filter label { min-block-size: var(--control-size); }
+}
 
 .puzzle-battle [data-battle-create], .puzzle-battle [data-battle-lobby],
 .puzzle-battle [data-battle-players] { display: grid; gap: .6rem; margin-block: .65rem; }
-.puzzle-battle label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-.puzzle-battle input[type="number"] { inline-size: 5rem; }
-.puzzle-battle [data-invite-link] { min-inline-size: 0; }
-.battle-player { padding: .55rem; border: 1px solid var(--stroke); }
+.puzzle-battle label { display: flex; align-items: center; justify-content: space-between; gap: var(--gap-control); }
+.puzzle-battle :is(input[type="number"], select) { inline-size: min(100%, 7rem); }
+.puzzle-battle label:has([data-invite-link]) { display: grid; }
+.puzzle-battle [data-battle-clock] { color: var(--ice); font-size: 1.35rem; font-weight: 750; font-variant-numeric: tabular-nums; }
+.battle-player { padding: var(--gap-stack); border: 1px solid var(--stroke); background: var(--recess); overflow-wrap: anywhere; }
 .battle-player small { margin-inline-start: .35rem; color: var(--muted); }
 .battle-results { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: .18rem; margin-block-start: .45rem; }
 .battle-results span {
