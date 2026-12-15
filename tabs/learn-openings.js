@@ -25,12 +25,14 @@ export const openingLineColors = new Map(openingFamilies.flatMap(family => famil
 
 
 export function openOpening(panel, lesson, home, start) {
+  const family = openingFamilies.find(group => group.id === lesson.family);
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout opening-workspace">
       <header class="learn-context panel">
         <button type="button" data-course>← Course</button>
         <h1 tabindex="-1"></h1>
+        <ul class="opening-variations" aria-label="Variations in this opening"></ul>
       </header>
       <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn" aria-live="polite"></p>
@@ -98,6 +100,22 @@ export function openOpening(panel, lesson, home, start) {
   const current = () => frames?.at(-1);
   const ply = () => trail.length;
   const selectedLine = () => tree.lines.get(active);
+  const variationButtons = (family?.lines ?? []).map((line, index) => {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "learn-row";
+    button.textContent = index ? line.title : "Main lesson";
+    button.style.setProperty("--line-color", openingLineColors.get(line.id));
+    button.onclick = () => {
+      if (busy || promotion.open || line.id === active) return;
+      active = line.id;
+      reset(selectedLine().jump ?? 0);
+    };
+    item.append(button);
+    $(".opening-variations").append(item);
+    return { id: line.id, button };
+  });
 
   function recognition() {
     for (let index = frames.length - 1; index >= 0; index--) {
@@ -136,7 +154,12 @@ export function openOpening(panel, lesson, home, start) {
 
   function render() {
     const title = $("h1");
-    title.textContent = tree ? selectedLine().title : lesson.title;
+    title.textContent = family?.title ?? lesson.title;
+    for (const { id, button } of variationButtons) {
+      button.disabled = busy;
+      if (id === active) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    }
     title.style.setProperty("--line-color", openingLineColors.get(active));
     for (const selector of ["[data-back]", "[data-replay]"]) $(selector).disabled = busy;
     if (!current()) return;

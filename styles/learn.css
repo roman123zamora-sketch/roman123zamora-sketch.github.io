@@ -217,10 +217,30 @@
 .learn .puzzle-number-grid button { min-block-size: 44px; justify-items: center; gap: .12rem; }
 .learn .puzzle-number-grid button[aria-current] { background: var(--turn-surface); }
 .opening-lesson-row > .learn-row,
+.opening-variations .learn-row,
 .opening-workspace .learn-context > h1 {
   border-inline-start: 3px solid color-mix(in srgb, var(--line-color, var(--stroke)) 70%, var(--ice));
 }
 .opening-workspace .learn-context > h1 { padding-inline-start: var(--gap-stack); }
+.opening-variations {
+  display: grid;
+  gap: var(--gap-tight);
+  inline-size: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.opening-variations .learn-row {
+  display: block;
+  background-color: var(--recess);
+}
+.opening-variations .learn-row[aria-current] {
+  background-color: var(--turn-surface);
+  box-shadow: none;
+}
+@media (hover: hover) {
+  .opening-variations .learn-row:hover { background-color: var(--button-hover); }
+}
 .opening-workspace .opening-teacher > svg { opacity: 1; }
 .opening-board-wrap { position: relative; }
 .opening-teacher { position: absolute; inset: 0; z-index: 5; pointer-events: none; color: #201e1b; }
