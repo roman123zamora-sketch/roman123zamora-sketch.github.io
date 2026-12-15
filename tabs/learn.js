@@ -1,5 +1,4 @@
-import { cardArt } from "../ui/icon-art.js";
-import { basicsPawnArt } from "../ui/chess-pieces.js";
+import { cardArt, iconColors } from "../ui/icon-art.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
 import { starDisplay } from "../ui/training-stars.js";
@@ -15,9 +14,21 @@ import { movementExerciseId, openMovement } from "./learn-movement.js";
 const progressKey = "exalted-chess-learn-v2";
 
 const categoryArt = {
-  Basics: basicsPawnArt,
-  Practice: '<path d="M41 25a16 16 0 1 1-16-16m10 16a10 10 0 1 1-10-10"/><path d="m25 25 11-11m-1-1 1-7 4 4 4 4-7 1"/><circle cx="25" cy="25" r="2"/>',
-  Openings: '<path d="M25 15C19 10 12 9 5 11v26c8-2 14-1 20 4 6-5 12-6 20-4V11c-7-2-14-1-20 4Zm0 0v26M11 18c3 0 6 1 8 2m-8 5c3 0 6 1 8 2m12-7c2-1 5-2 8-2m-8 9c2-1 5-2 8-2"/>',
+  Basics: `
+    <path d="M11 27c5-3 6-8 6-12h6c0 4 1 9 6 12v3H11Z"/>
+    <circle cx="20" cy="10" r="6"/>
+    <path d="M10 29h20l3 6H7Z" fill="${iconColors.accent}"/>
+    <path d="M14 22h12" fill="none"/>`,
+  Practice: `
+    <circle cx="18" cy="22" r="14"/>
+    <circle cx="18" cy="22" r="9" fill="${iconColors.accent}"/>
+    <circle cx="18" cy="22" r="4"/>
+    <path d="m19 22 12-12" fill="none" stroke-width="3"/>
+    <path d="m29 12 1-7 3 3 4 1-5 5Z" fill="${iconColors.accent}"/>`,
+  Openings: `
+    <path d="M20 11C16 7 10 6 4 8v23c6-2 12-1 16 3 4-4 10-5 16-3V8c-6-2-12-1-16 3Z"/>
+    <path d="M20 11v23c4-4 10-5 16-3V8c-6-2-12-1-16 3Z" fill="${iconColors.accent}"/>
+    <path d="M9 15c2 0 5 .6 7 2m-7 4c2 0 5 .6 7 2m8-6c2-1.4 5-2 7-2m-7 8c2-1.4 5-2 7-2" fill="none" stroke-width="1.6"/>`,
 };
 
 export default function learn(content) {
@@ -83,10 +94,12 @@ export default function learn(content) {
     panel.classList.remove("learn-in-lesson");
     panel.innerHTML = `
       <div class="learn-overview board-layout">
-        <nav class="learn-switcher time-category-grid" aria-label="Learn sections">
+        <nav class="learn-switcher panel" aria-label="Learn sections">
+          <div class="time-category-grid">
           ${Object.entries(categoryArt).map(([name, art]) => `<button type="button" class="time-card" data-category="${name}" aria-pressed="${name === category}" aria-controls="learn-catalog">
-            <strong>${name}</strong>${cardArt(art, { viewBox: "0 0 50 50", outline: true })}
+            <strong>${name}</strong>${cardArt(art)}
           </button>`).join("")}
+          </div>
         </nav>
         <div class="learn-preview board-stage" aria-label="Empty lesson board"><div class="board-slot"></div></div>
         <section class="learn-catalog" id="learn-catalog" aria-labelledby="learn-category-heading">

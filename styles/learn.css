@@ -132,8 +132,32 @@
 .learn {
   --learn-panel-limit: min(40rem, max(15rem, calc(100svh - 8rem)));
 }
-.learn-switcher .time-card { transition: transform 140ms ease, background-color 140ms ease; }
-.learn-switcher .time-art { color: var(--ice); inline-size: 59%; max-inline-size: 2.7rem; }
+/* Anchor the picker at the top of the side panel instead of centering a full-height grid. */
+.learn-overview > nav.learn-switcher.panel {
+  container-type: inline-size;
+  scrollbar-gutter: auto;
+}
+.learn-switcher .time-category-grid { align-items: start; }
+.learn-switcher .time-card {
+  gap: var(--gap-tight);
+  transition: transform var(--control-transition), background-color var(--control-transition),
+    border-color var(--control-transition), box-shadow var(--control-transition);
+}
+@container (width < 13rem) {
+  .learn-switcher .time-category-grid { grid-template-columns: minmax(0, 1fr); }
+  .learn-switcher .time-card {
+    grid-template-columns: 1.75rem 1fr;
+    align-items: center;
+    justify-items: start;
+    aspect-ratio: auto;
+    padding: var(--gap-control) var(--gap-stack);
+    transform: none;
+  }
+  .learn-switcher .time-art { grid-area: 1 / 1; inline-size: 100%; }
+}
+@media (width <= 37rem) {
+  .learn-overview.board-layout { grid-template-areas: "left" "board" "right"; }
+}
 .learn-catalog {
   min-inline-size: 0;
   padding: .85rem;

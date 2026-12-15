@@ -66,8 +66,6 @@ function piecePaths(piece) {
   return piece === "n" ? `<g transform="translate(1.5 2.79) scale(.94)">${paths}</g>` : paths;
 }
 
-export const basicsPawnArt = piecePaths("p");
-
 function markerArtwork(piece, side) {
   const dark = side === "black";
   const fill = dark ? "#28516b" : "#f1faff";
