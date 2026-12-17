@@ -138,7 +138,7 @@ async function output(file, content) {
 if (!check) await mkdir(new URL("assets/pieces/", root), { recursive: true });
 for (const [side, palette] of Object.entries(palettes)) {
   for (const piece of Object.keys(stems)) {
-    await output(`assets/pieces/${side}-${piece}.svg`, svg("0 0 280 280", artwork(piece, palette, "translate(140 8)"), palette));
+    await output(`assets/pieces/${side}-${piece}.svg`, svg("0 0 280 280", artwork(piece, palette, piece === "n" ? "translate(140 8) scale(-1 1)" : "translate(140 8)"), palette));
   }
 }
 const p = palettes.white;

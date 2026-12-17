@@ -13,7 +13,7 @@ for (const piece of pieces) {
     assert.ok(asset.endsWith(`/assets/pieces/${color}-${piece}.svg`));
     const svg = await readFile(new URL(asset), "utf-8");
     assert.match(svg, /viewBox="0 0 280 280"/);
-    assert.match(svg, /transform="translate\(140 8\)"/);
+    assert.ok(svg.includes(piece === "n" ? 'transform="translate(140 8) scale(-1 1)"' : 'transform="translate(140 8)"'));
     assert.match(svg, /<linearGradient /);
     assert.match(svg, /<radialGradient /);
     assert.doesNotMatch(svg, /<(image|rect|script|foreignObject)\b|\b(href|src)=/i);
