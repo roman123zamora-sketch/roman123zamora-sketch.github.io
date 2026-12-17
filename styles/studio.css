@@ -1,47 +1,48 @@
-/* The paper and ink palette belongs to the interface; board colors stay in board.css. */
+/* Native dark blue theme. Let the browser know the page is already dark,
+   so automatic darkening does not recolor the board or the piece artwork. */
 :root {
-  color-scheme: light;
-  --navy: #eeeae0;
-  --surface: #fffdf6;
-  --recess: #f2eee4;
-  --stroke: #c8c1b1;
-  --text: #202c3c;
-  --muted: #515d69;
-  --ice: #285580;
-  --focus: #1a5f9b;
-  --button: #f7f4eb;
-  --button-hover: #e8edf0;
-  --button-pressed: #274969;
-  --selected: #375776;
-  --turn-surface: #e1ebf3;
-  --turn-border: #4e779b;
-  --active-border: #947546;
-  --hover-border: #58738e;
-  --control-border: #586d86;
-  --disabled-text: #616974;
-  --panel-gloss: #fffdf6;
+  color-scheme: only dark;
+  --navy: #0a1727;
+  --surface: #12263c;
+  --recess: #0d1e31;
+  --stroke: #3b536c;
+  --text: #edf5ff;
+  --muted: #b7cadd;
+  --ice: #acdbff;
+  --focus: #a3d8ff;
+  --button: #172d45;
+  --button-hover: #274560;
+  --button-pressed: #294f73;
+  --selected: #325778;
+  --turn-surface: #24425e;
+  --turn-border: #86bae6;
+  --active-border: #81b1db;
+  --hover-border: #729cbe;
+  --control-border: #658bae;
+  --disabled-text: #9fb3c8;
+  --panel-gloss: #12263c;
   --panel-rim: none;
-  --warning-line: #ac3147;
-  --warning-text: #92263d;
-  --good-text: #176447;
-  --badge: #e1eaf1;
-  --glow: #dce7ee;
-  --collection-equipped: #dbe8f1;
-  --input-accent: #296295;
+  --warning-line: #c06a7d;
+  --warning-text: #ffc0cd;
+  --good-text: #9de8cb;
+  --badge: #234768;
+  --glow: #203e5b;
+  --collection-equipped: #284c6c;
+  --input-accent: #86c8fb;
   --press-ring: #3c78b065;
-  --shadow: 0 5px 19px #332c2010;
+  --shadow: 0 5px 19px #030a1655;
   --panel-material: none;
-  --studio-ink: #141e2d;
-  --studio-gold: #b39762;
+  --studio-ink: #0b1d30;
+  --studio-accent: #6da9dc;
   --studio-serif: Georgia, "Times New Roman", serif;
 }
 body {
-  background-image: radial-gradient(ellipse at 50% -18%, #fffdf6, transparent 74%);
+  background-image: radial-gradient(ellipse at 50% -18%, #1a3957, transparent 74%);
   background-size: 100% 46rem;
 }
 h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.035em; font-weight: 600; }
 .section-kicker {
-  color: #6c542f;
+  color: #a9cdef;
   font-size: .69rem;
   font-weight: 800;
   letter-spacing: .115em;
@@ -54,21 +55,20 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
   display: block;
   inline-size: 1.9rem;
   margin-block-start: .65rem;
-  border-block-end: 2px solid var(--studio-gold);
+  border-block-end: 2px solid var(--studio-accent);
 }
 
-/* The site bar remains an ink-colored anchor above each light workspace. */
+/* The navy site bar anchors each workspace. */
 .topbar, body:has(main .board-layout) .topbar {
-  color-scheme: dark;
-  --text: #fff7e8;
-  --muted: #d8dce1;
-  --stroke: #465062;
-  --button: #253245;
-  --button-hover: #394a61;
-  --active-border: #e0bc82;
-  --focus: #f1c47b;
+  --text: #f2f8ff;
+  --muted: #becfe0;
+  --stroke: #385370;
+  --button: #162d46;
+  --button-hover: #294763;
+  --active-border: #a5d3f6;
+  --focus: #b3ddff;
   background: var(--studio-ink);
-  border-block-end: 1px solid #ac8d59;
+  border-block-end: 1px solid #446483;
 }
 .topbar nav a {
   display: flex;
@@ -78,9 +78,9 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
 }
 .topbar nav a svg { inline-size: 1.1em; block-size: 1.1em; flex: none; }
 .topbar nav a[aria-current]:not(.tab-dragging, .drop-before, .drop-after) {
-  background: #f0dfbd;
-  color: #263041;
-  border-color: #f0dfbd;
+  background: #c0def7;
+  color: #0a233a;
+  border-color: #c0def7;
 }
 .topbar nav a[aria-current]:hover { border-color: var(--active-border); }
 @media (width <= 37rem) {
@@ -89,7 +89,7 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
 }
 .board-layout > :is(.panel, .learn-catalog):not(.board-stage) { background: var(--surface); }
 .players li .match-clock.clock-urgent { color: var(--warning-text); }
-.puzzle-stars svg[data-filled="true"] { fill: #947024; }
+.puzzle-stars svg[data-filled="true"] { fill: #edce83; }
 .time-card[aria-pressed="true"] small { color: #f4f7fc; }
 .puzzle-number-grid button[aria-current] { color: var(--text); background: var(--turn-surface); }
 :is(button, .puzzle-menu > summary):focus-visible { z-index: 1; }
@@ -108,8 +108,8 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
 /* Course landing: tracks first, then chapters, then the exercises in that chapter. */
 .learn-academy { max-inline-size: 72rem; margin-inline: auto; padding-block: .4rem 2rem; }
 .academy-masthead {
-  color: #fdf6e8;
-  background: #19283a;
+  color: #edf7ff;
+  background: #173654;
   border-radius: .85rem;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(8rem, 29%);
@@ -119,9 +119,9 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
   min-block-size: 12rem;
   overflow: clip;
 }
-.academy-masthead .section-kicker { color: #e5c892; }
+.academy-masthead .section-kicker { color: #a5cff0; }
 .academy-masthead h1 { font-size: clamp(2.3rem, 5vw, 4rem); margin-block: .15rem .35rem; }
-.academy-masthead p:last-child { color: #e3e8ed; }
+.academy-masthead p:last-child { color: #dce9f7; }
 .academy-illustration {
   display: flex;
   align-items: end;
@@ -171,7 +171,7 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
 }
 .academy-chapter img { grid-column: 2; grid-row: 1 / 3; width: 100%; }
 .academy-chapter > strong { font-family: var(--studio-serif); font-size: 1.25rem; font-weight: 600; }
-.academy-chapter-index { color: #6c542f; font-size: .65rem; font-weight: 800; letter-spacing: .095em; }
+.academy-chapter-index { color: #a9cdef; font-size: .65rem; font-weight: 800; letter-spacing: .095em; }
 .academy-chapter-description { grid-column: 1 / -1; color: var(--muted); font-weight: 500; }
 .academy-chapter-meta {
   grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .15rem .32rem; margin-block-start: .43rem;
