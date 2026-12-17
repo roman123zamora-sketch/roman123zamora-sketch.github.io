@@ -2,9 +2,8 @@ import { appleIcon } from "./icon-art.js";
 import { bestMoveCharm } from "./best-move-charm.js";
 import { drawBoardCues, moveCue } from "./board-cues.js";
 import { moveBadges } from "../game/winning-odds.js";
-import { createChessPiece, pieceName } from "./chess-pieces.js";
+import { chessPieceSide, createChessPiece, pieceName } from "./chess-pieces.js";
 
-const colors = { w: "white", b: "black" };
 const standard = "rnbqkbnr";
 const previewPosition = { a4: "bR", b4: "bN", c1: "wN", d1: "wR" };
 const boardLayouts = new WeakMap();
@@ -124,7 +123,7 @@ export function board(theme, sample = false, options = {}) {
       const square = reuse ? element.children[row * size + column]
         : document.createElement(options.select ? "button" : "div");
       const encoded = sample ? previewPosition[address] : (options.preview?.board ?? options.state?.board)?.[address];
-      const piece = sample || options.state ? (encoded && { type: encoded[1], side: colors[encoded[0]] }) : position?.get(`${size - ranks[row]},${"abcdefgh".indexOf(files[column])}`);
+      const piece = sample || options.state ? (encoded && { type: encoded[1], side: chessPieceSide(encoded[0]) }) : position?.get(`${size - ranks[row]},${"abcdefgh".indexOf(files[column])}`);
       const art = piece && `${piece.type.toLowerCase()}-${piece.side}`;
       const checked = piece?.type.toUpperCase() === "K" && options.state?.board[address] === encoded && checkedColors.has(encoded?.[0]);
       const steps = options.preview?.trail?.get(address);
