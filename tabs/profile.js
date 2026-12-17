@@ -73,7 +73,7 @@ export default function profile(content, resetTabOrder, shared) {
     const records = Object.values(data.history ?? {}).filter(record => !record.v || record.v === "chess");
     const hasBotHistory = records.some(record => record.mode === "bot");
     panel.innerHTML = `
-      <h1>Profile</h1>
+      <p class="section-kicker">Your account</p><h1 class="section-title">Profile</h1>
       <dl class="profile-stats">
         <div><dt>Bullet Elo</dt><dd>${data.ranked?.bullet?.rating ?? startingElo}</dd></div>
         <div><dt>Blitz Elo</dt><dd>${data.ranked?.blitz?.rating ?? startingElo}</dd></div>

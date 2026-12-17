@@ -46,7 +46,7 @@ export default function tools(content, { self = false } = {}) {
   const title = self ? "Play Yourself" : "Tools";
   content.innerHTML = `
     <div class="board-layout match chess-workbench">
-      <aside class="panel setup"><h1>${title}</h1>
+      <aside class="panel setup"><p class="section-kicker">Workspace</p><h1 class="section-title">${title}</h1>
         ${self ? '<button type="button" data-leave>← Back</button>' :
       `<div class="time-category-grid tools-mode-grid">${modes.map(([key, name]) => `
         <button type="button" class="time-card" data-tool="${key}" aria-pressed="false"><strong>${name}</strong>

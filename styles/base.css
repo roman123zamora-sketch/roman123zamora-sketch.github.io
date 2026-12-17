@@ -2,57 +2,58 @@
   color-scheme: dark;
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   line-height: 1.5;
-  --navy: #06121f;
-  --surface: #0d2036;
-  --recess: #09192b;
-  --stroke: #365571;
-  --text: #eef7ff;
-  --muted: #b7cee1;
-  --ice: #bfdef7;
-  --focus: #9ed9ff;
+  font-kerning: normal;
+  --navy: #0e151f;
+  --surface: #172331;
+  --recess: #101b28;
+  --stroke: #34465a;
+  --text: #edf3fa;
+  --muted: #afbed0;
+  --ice: #acd3fa;
+  --focus: #a5d4ff;
   --selected: #244f73;
   --legal: #173751a6;
   --last-move: #9ac9ee80;
-  --warning-dark: #741f32;
-  --warning-line: #9c2946;
+  --warning-dark: #612331;
+  --warning-line: #a64f60;
   --warning-text: #ffced6;
-  --accent: #225982;
-  --accent-hover: #276490;
-  --glow: #142f49;
-  --button: #132b45;
-  --button-pressed: #285477;
-  --active-border: #79b7e6;
+  --accent: #285990;
+  --accent-hover: #316ba6;
+  --glow: #1d3148;
+  --button: #202f40;
+  --button-pressed: #253e58;
+  --active-border: #83b8ee;
   --press-ring: #9ed9ff6b;
-  --disabled-text: #a5bbce;
-  --button-hover: #254b6b;
-  --hover-border: #6ea9d3;
-  --header: #091a2cec;
-  --badge: #234968;
-  --panel-gloss: #112840;
+  --disabled-text: #9baabd;
+  --button-hover: #2b4056;
+  --hover-border: #7091b3;
+  --header: #111b27;
+  --badge: #263d56;
+  --panel-gloss: #1a2838;
   --board-frame-gloss: #254865;
   --square-focus: #102a41;
   --square-hover: #153f5f99;
-  --control-border: #6593b4;
-  --accent-disabled: #213e58;
-  --input-accent: #83c3ef;
-  --turn-border: #91c8f1;
-  --turn-surface: #213f5b;
-  --dialog-border: #527e9f;
-  --dialog-backdrop: #050f1dc7;
-  --collection-equipped: #23445e;
+  --control-border: #698fba;
+  --accent-disabled: #233748;
+  --input-accent: #8ec3f8;
+  --turn-border: #8ec3f8;
+  --turn-surface: #22374d;
+  --dialog-border: #506980;
+  --dialog-backdrop: #080e17bb;
+  --collection-equipped: #24394e;
   --control-size: 2.75rem;
   --control-face: linear-gradient(165deg, var(--material-edge), transparent 68%);
-  --control-bevel: inset 0 1px var(--material-edge), inset 0 -2px #0004;
-  --control-selected: inset 0 -3px var(--focus);
-  --material-edge: #b8dfff24;
-  --panel-material: linear-gradient(165deg, var(--panel-gloss), var(--surface) 8rem);
+  --control-bevel: none;
+  --control-selected: inset 0 -2px var(--focus);
+  --material-edge: #d6e8ff0c;
+  --panel-material: linear-gradient(180deg, var(--panel-gloss), var(--surface) 10rem);
   --header-material: none;
   --panel-material-position: left top;
   --panel-material-size: auto;
   --panel-material-repeat: repeat;
   --header-material-size: auto;
   --header-material-repeat: repeat;
-  --panel-rim: inset 0 1px var(--material-edge), inset 0 -1px #0006;
+  --panel-rim: inset 0 1px var(--material-edge);
   --radius: .65rem;
   --panel-radius: 1rem;
   --gap-tight: .375rem;
@@ -63,7 +64,7 @@
   --icon-size: 1.25rem;
   --control-transition: 140ms ease;
   --space: clamp(.75rem, 2vw, 1.75rem);
-  --shadow: 0 12px 28px #050f1e48;
+  --shadow: 0 4px 14px #030a1340;
   --good-text: #9de8cb;
 }
 
@@ -79,8 +80,8 @@ body {
 a { color: var(--ice); text-underline-offset: .2em; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 h1, h2, p { margin: 0; }
-h1 { font-size: clamp(1.3rem, 1rem + 1vw, 1.75rem); line-height: 1.18; letter-spacing: -.025em; }
-h2 { color: var(--muted); font-size: .78rem; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
+h1 { font-size: clamp(1.3rem, 1rem + 1vw, 1.75rem); line-height: 1.18; letter-spacing: -.035em; font-weight: 740; }
+h2 { color: var(--muted); font-size: .78rem; font-weight: 700; letter-spacing: .065em; text-transform: uppercase; }
 dt, .help { color: var(--muted); }
 dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
 
@@ -113,7 +114,7 @@ dd { margin: 0; font-weight: 700; font-variant-numeric: tabular-nums; }
   color: #fff;
 }
 button.primary:not(:disabled, [aria-disabled="true"]) {
-  background-color: color-mix(in srgb, var(--accent) 83%, var(--ice));
+  background-color: var(--accent);
   border-color: var(--control-border);
   color: white;
 }
@@ -123,7 +124,7 @@ button.primary:not(:disabled, [aria-disabled="true"]) {
     border-color: var(--hover-border);
   }
   button.primary:not(:disabled, [aria-disabled="true"]):hover {
-    background-color: color-mix(in srgb, var(--accent-hover) 78%, var(--ice));
+    background-color: var(--accent-hover);
   }
 }
 :where(button:not(.square), .topbar nav a):not(:disabled, [aria-disabled="true"]):active {
@@ -156,7 +157,8 @@ button.primary:not(:disabled, [aria-disabled="true"]) {
   justify-self: start;
   gap: .55rem;
   color: var(--text);
-  font-weight: 800;
+  font-weight: 760;
+  letter-spacing: -.02em;
   text-decoration: none;
   white-space: nowrap;
 }
@@ -169,7 +171,7 @@ button.primary:not(:disabled, [aria-disabled="true"]) {
 }
 .topbar nav { display: flex; justify-content: center; flex-wrap: wrap; gap: var(--gap-tight); }
 .topbar nav a { display: grid; place-items: center; padding-inline: clamp(.55rem, 1.25vw, 1rem); text-decoration: none; text-align: center; }
-.topbar nav a:not([aria-current], .tab-dragging, .drop-before, .drop-after):not(:hover) { border-color: transparent; background: transparent; box-shadow: none; }
+.topbar nav a:not([aria-current], .tab-dragging, .drop-before, .drop-after):not(:hover) { border-color: transparent; background: transparent; box-shadow: none; color: var(--muted); }
 .topbar nav a[aria-current]:hover { border-color: var(--active-border); }
 .skip-link {
   position: fixed;
@@ -248,9 +250,10 @@ dialog[open] { animation: dialog-appear var(--control-transition); }
 
 /* One clear selection edge keeps navigation separate from game actions. */
 .topbar nav a[aria-current] {
-  border-color: transparent;
+  border-color: #496887;
   background: var(--button-pressed);
-  box-shadow: inset 0 -2px var(--active-border);
+  color: #f4f9ff;
+  box-shadow: none;
 }
 @media (max-width: 30rem) {
   .topbar { gap: .3rem .7rem; padding-block: .45rem; }

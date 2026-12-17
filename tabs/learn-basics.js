@@ -32,7 +32,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
             <button type="button" class="primary" data-replay hidden>Replay lesson</button>
           </div>
         </div>
-        <div class="movement-list" role="group" tabindex="0" aria-label="${level.title} lessons"></div>
+        <details class="academy-exercise-browser"><summary>Browse lessons &amp; exercises</summary><div class="movement-list" role="group" aria-label="${level.title} lessons"></div></details>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece">
@@ -74,6 +74,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     button.onclick = () => start(entry);
     const group = document.createElement("details");
     group.className = "puzzle-menu learn-exercise-group";
+    group.name = "lesson-drills";
     const heading = document.createElement("summary");
     const title = document.createElement("span");
     title.textContent = entry.title;
@@ -99,10 +100,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     stars.setAttribute("aria-label", `Personal best: ${best(lesson, index)} of 3 stars`);
     for (const entry of level.lessons) {
       const { button: row, group, steps } = rows.get(entry.id);
-      if (entry === lesson && !group.dataset.visited) {
-        group.open = true;
-        group.dataset.visited = "true";
-      }
+      if (entry === lesson && !group.parentElement.querySelector("details[open]")) group.open = true;
       [...steps.children].forEach((button, step) => {
         const stars = best(entry, step);
         button.innerHTML = `${step + 1} <span class="puzzle-stars">${starDisplay(stars)}</span>`;

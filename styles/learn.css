@@ -258,11 +258,9 @@
 .learn .puzzle-number-grid button { min-block-size: 44px; justify-items: center; gap: .12rem; }
 .learn .puzzle-number-grid button[aria-current] { background: var(--turn-surface); }
 .opening-lesson-row,
-.opening-variations .learn-row,
-.opening-workspace .learn-context > h1 {
+.opening-variations .learn-row {
   border-inline-start: 3px solid color-mix(in srgb, var(--line-color, var(--stroke)) 70%, var(--ice));
 }
-.opening-workspace .learn-context > h1 { padding-inline-start: var(--gap-stack); }
 .opening-variations {
   display: grid;
   gap: var(--gap-tight);

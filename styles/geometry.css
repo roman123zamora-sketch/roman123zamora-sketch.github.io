@@ -1,12 +1,12 @@
-/* Keep boards, panels and controls square-cornered. */
+/* Soften the interface chrome without rounding or changing the playing grid. */
 :root {
-  --radius: 0;
-  --panel-radius: 0;
+  --radius: .375rem;
+  --panel-radius: .625rem;
   --control-size: 44px;
   --control-face: none;
 }
 
-button.primary { font-weight: 800; box-shadow: inset 0 -3px var(--active-border); }
+button.primary { font-weight: 700; box-shadow: none; }
 :is(button.primary, .practice-cta):focus-visible { outline-offset: -4px; }
 :where(button:not(.square, .primary), select) { box-shadow: none; }
 :where(.match-info, .settings-dialog, .review-analysis) { background-image: none; }
@@ -29,7 +29,6 @@ button.primary { font-weight: 800; box-shadow: inset 0 -3px var(--active-border)
 }
 .bot-selection .rating-choice { margin: 0; }
 .bot-selection select { max-inline-size: 100%; }
-.setup > h1 { padding-inline-start: 8px; border-inline-start: 3px solid var(--active-border); }
 
 @media (pointer: coarse) {
   :is(button:not(.square), nav a, select, .practice-cta) { min-block-size: 44px; }
@@ -38,5 +37,31 @@ button.primary { font-weight: 800; box-shadow: inset 0 -3px var(--active-border)
   .topbar nav a { -webkit-touch-callout: none; user-select: none; }
   select, input:is([type="text"], [type="email"], [type="password"], [type="search"], [type="url"]) {
     font-size: 16px;
+  }
+}
+
+/* Hierarchy belongs to the action and its state, not to a bevel or a size change. */
+.time-card {
+  transform: none;
+}
+.time-card[aria-pressed="true"] {
+  border-color: var(--active-border);
+  box-shadow: inset 0 -2px var(--focus);
+}
+:where(.rankings, .review-analysis, .learn-catalog, .match-record) h2 {
+  color: var(--text);
+}
+.ranking-table th {
+  color: var(--muted);
+}
+@media (hover: hover) {
+  .ranking-table tbody tr:hover { background-color: var(--turn-surface); }
+}
+@media (forced-colors: active) {
+  .topbar nav a[aria-current], .time-card[aria-pressed="true"] {
+    color: SelectedItemText;
+    background: SelectedItem;
+    border-color: SelectedItem;
+    forced-color-adjust: none;
   }
 }

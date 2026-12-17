@@ -91,7 +91,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   content.innerHTML = `
     <div class="match board-layout">
       <aside class="panel setup">
-        <h1>${title}</h1>
+        <p class="section-kicker">${custom ? "Challenge room" : "Play & train"}</p><h1 class="section-title">${title}</h1>
         <div class="match-controls"></div>
         <div${custom ? " hidden" : ""}>
           <div class="divider"></div>

@@ -1,0 +1,235 @@
+/* The paper and ink palette belongs to the interface; board colors stay in board.css. */
+:root {
+  color-scheme: light;
+  --navy: #eeeae0;
+  --surface: #fffdf6;
+  --recess: #f2eee4;
+  --stroke: #c8c1b1;
+  --text: #202c3c;
+  --muted: #515d69;
+  --ice: #285580;
+  --focus: #1a5f9b;
+  --button: #f7f4eb;
+  --button-hover: #e8edf0;
+  --button-pressed: #274969;
+  --selected: #375776;
+  --turn-surface: #e1ebf3;
+  --turn-border: #4e779b;
+  --active-border: #947546;
+  --hover-border: #58738e;
+  --control-border: #586d86;
+  --disabled-text: #616974;
+  --panel-gloss: #fffdf6;
+  --panel-rim: none;
+  --warning-line: #ac3147;
+  --warning-text: #92263d;
+  --good-text: #176447;
+  --badge: #e1eaf1;
+  --glow: #dce7ee;
+  --collection-equipped: #dbe8f1;
+  --input-accent: #296295;
+  --press-ring: #3c78b065;
+  --shadow: 0 5px 19px #332c2010;
+  --panel-material: none;
+  --studio-ink: #141e2d;
+  --studio-gold: #b39762;
+  --studio-serif: Georgia, "Times New Roman", serif;
+}
+body {
+  background-image: radial-gradient(ellipse at 50% -18%, #fffdf6, transparent 74%);
+  background-size: 100% 46rem;
+}
+h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.035em; font-weight: 600; }
+.section-kicker {
+  color: #6c542f;
+  font-size: .69rem;
+  font-weight: 800;
+  letter-spacing: .115em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+.section-title { padding: 0; margin-block: .3rem .9rem; font-size: clamp(1.65rem, 1.15rem + 1vw, 2.35rem); }
+.section-title::after {
+  content: "";
+  display: block;
+  inline-size: 1.9rem;
+  margin-block-start: .65rem;
+  border-block-end: 2px solid var(--studio-gold);
+}
+
+/* The site bar remains an ink-colored anchor above each light workspace. */
+.topbar, body:has(main .board-layout) .topbar {
+  color-scheme: dark;
+  --text: #fff7e8;
+  --muted: #d8dce1;
+  --stroke: #465062;
+  --button: #253245;
+  --button-hover: #394a61;
+  --active-border: #e0bc82;
+  --focus: #f1c47b;
+  background: var(--studio-ink);
+  border-block-end: 1px solid #ac8d59;
+}
+.topbar nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .42rem;
+}
+.topbar nav a svg { inline-size: 1.1em; block-size: 1.1em; flex: none; }
+.topbar nav a[aria-current]:not(.tab-dragging, .drop-before, .drop-after) {
+  background: #f0dfbd;
+  color: #263041;
+  border-color: #f0dfbd;
+}
+.topbar nav a[aria-current]:hover { border-color: var(--active-border); }
+@media (width <= 37rem) {
+  .topbar nav a { flex-direction: column; gap: .08rem; padding-block: .23rem; }
+  .topbar nav a svg { inline-size: 1rem; block-size: 1rem; }
+}
+.board-layout > :is(.panel, .learn-catalog):not(.board-stage) { background: var(--surface); }
+.players li .match-clock.clock-urgent { color: var(--warning-text); }
+.puzzle-stars svg[data-filled="true"] { fill: #947024; }
+.time-card[aria-pressed="true"] small { color: #f4f7fc; }
+.puzzle-number-grid button[aria-current] { color: var(--text); background: var(--turn-surface); }
+:is(button, .puzzle-menu > summary):focus-visible { z-index: 1; }
+@media (forced-colors: active) {
+  .topbar nav a[aria-current]:not(.tab-dragging, .drop-before, .drop-after) {
+    background: SelectedItem;
+    color: SelectedItemText;
+    border-color: SelectedItem;
+  }
+}
+@media (width > 70rem), (width > 49rem) and (pointer: fine) {
+  body:not(.signed-out) > main:has(.learn-academy) { overflow: auto; scrollbar-gutter: stable; }
+  main > .learn.page:has(.learn-academy) { block-size: auto; }
+}
+
+/* Course landing: tracks first, then chapters, then the exercises in that chapter. */
+.learn-academy { max-inline-size: 72rem; margin-inline: auto; padding-block: .4rem 2rem; }
+.academy-masthead {
+  color: #fdf6e8;
+  background: #19283a;
+  border-radius: .85rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 29%);
+  align-items: center;
+  gap: .75rem;
+  padding: clamp(1.15rem, 4vw, 3rem);
+  min-block-size: 12rem;
+  overflow: clip;
+}
+.academy-masthead .section-kicker { color: #e5c892; }
+.academy-masthead h1 { font-size: clamp(2.3rem, 5vw, 4rem); margin-block: .15rem .35rem; }
+.academy-masthead p:last-child { color: #e3e8ed; }
+.academy-illustration {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  isolation: isolate;
+}
+.academy-illustration img { display: block; inline-size: 51%; margin-inline: -8%; transform: translateY(3%); }
+.academy-illustration img:nth-child(2) { z-index: 1; inline-size: 67%; transform: translateY(5%); }
+.academy-tracks {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .65rem; margin-block: 1rem 1.15rem;
+}
+.academy-tracks button {
+  display: grid; grid-template-columns: 2.75rem minmax(0,1fr); align-items: center;
+  text-align: start; gap: .65rem; min-block-size: 4.15rem; padding: .5rem .8rem;
+}
+.academy-tracks button img { inline-size: 100%; }
+.academy-tracks strong, .academy-tracks small { display: block; }
+.academy-tracks strong { font-size: 1rem; }
+.academy-tracks small { color: var(--muted); font-weight: 500; margin-block-start: .18rem; }
+.academy-tracks button[aria-pressed="true"] { box-shadow: none; border-color: var(--button-pressed); }
+.academy-tracks button[aria-pressed="true"] small { color: #eef4fb; }
+.academy-tracks button[aria-pressed="true"]:hover { background: #335676; color: white; }
+.learn-academy .academy-catalog {
+  display: block; padding: 0; border: 0; max-block-size: none; background: none;
+}
+.academy-catalog .learn-catalog-content { overflow: visible; padding: 0; }
+.academy-catalog h2 {
+  font-size: clamp(1.38rem, 2.5vw, 2.2rem);
+  color: var(--text); text-transform: none; line-height: 1.15;
+}
+.academy-next {
+  display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem 1rem;
+  border: 1px solid var(--stroke); border-radius: .65rem; background: var(--surface);
+  padding: .72rem 1rem; margin-block-end: 1.3rem;
+}
+.academy-next strong { display: block; margin-block-start: .15rem; font-size: 1.05rem; }
+.academy-list-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .6rem; margin-block-end: .6rem; }
+.academy-list-heading > span { color: var(--muted); font-size: .84rem; }
+.academy-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: .7rem; }
+.academy-chapter {
+  position: relative; display: grid; gap: .35rem; min-inline-size: 0; align-content: start;
+  grid-template-columns: minmax(0, 1fr) 2.8rem; grid-template-rows: auto 1fr auto;
+  text-align: start; padding: .9rem .9rem .68rem; background: var(--surface);
+  border-radius: .65rem; line-height: 1.3; box-shadow: var(--shadow);
+}
+.academy-chapter img { grid-column: 2; grid-row: 1 / 3; width: 100%; }
+.academy-chapter > strong { font-family: var(--studio-serif); font-size: 1.25rem; font-weight: 600; }
+.academy-chapter-index { color: #6c542f; font-size: .65rem; font-weight: 800; letter-spacing: .095em; }
+.academy-chapter-description { grid-column: 1 / -1; color: var(--muted); font-weight: 500; }
+.academy-chapter-meta {
+  grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .15rem .32rem; margin-block-start: .43rem;
+  border-block-start: 1px solid var(--stroke); padding-block-start: .55rem; font-size: .75rem; color: var(--muted);
+}
+.academy-chapter-arrow { color: var(--ice); margin-inline-start: auto; font-size: .9rem; }
+.academy-chapter-heading, .academy-lessons {
+  padding: 1rem clamp(.8rem, 3vw, 1.5rem); margin-block-start: .65rem; border: 1px solid var(--stroke);
+  border-radius: .7rem; background: var(--surface);
+}
+.academy-chapter-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .6rem; }
+.academy-chapter-heading h2 { margin-block: .24rem; }
+.academy-chapter-heading p:not(.section-kicker), .academy-chapter-count { color: var(--muted); }
+.academy-chapter-count { font-size: .84rem; }
+.academy-chapter-count span { display: block; text-align: end; }
+.academy-lesson-group h3 { margin: .3rem 0 .55rem; font-size: .9rem; color: var(--ice); }
+.academy-lesson-group + .academy-lesson-group { margin-block-start: 1.25rem; }
+.academy-exercise-browser { inline-size: 100%; min-inline-size: 0; }
+.academy-exercise-browser > summary { cursor: pointer; padding-block: .65rem; border-block-start: 1px solid var(--stroke); }
+.academy-exercise-browser .movement-list { max-block-size: min(36svh, 20rem); }
+@media (width <= 37rem) {
+  .academy-masthead { min-block-size: 9rem; grid-template-columns: minmax(0,1fr) minmax(5.25rem, 26%); }
+  .academy-tracks { gap: .35rem; }
+  .academy-tracks button { grid-template-columns: minmax(0,1fr); justify-items: center; text-align: center; gap: 0; padding: .35rem .2rem; }
+  .academy-tracks button img { inline-size: 1.85rem; }
+  .academy-tracks small { display: none; }
+  .academy-chapter-count span { display: inline; }
+}
+.academy-topic-group + .academy-topic-group { margin-block-start: .55rem; }
+.academy-topic-group > summary {
+  list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0,1fr) auto .8rem;
+  align-items: center; min-block-size: 44px; gap: .6rem; padding: .55rem .7rem;
+  background: var(--recess); border: 1px solid var(--stroke); border-radius: var(--radius);
+}
+.academy-topic-group > summary::-webkit-details-marker { display: none; }
+.academy-topic-group > summary::after { content: "+"; text-align: center; }
+.academy-topic-group[open] > summary::after { content: "−"; }
+.academy-topic-group > summary span { color: var(--muted); font-size: .8rem; }
+.academy-exercise-levels > summary {
+  cursor: pointer;
+  min-block-size: 44px;
+  display: list-item;
+  align-content: center;
+  padding-inline: .65rem;
+  color: var(--ice);
+  font-size: .85rem;
+}
+.learn-academy:has(.academy-chapter-heading) .academy-masthead {
+  min-block-size: 0;
+  display: block;
+  padding: .65rem 1.1rem;
+}
+.learn-academy:has(.academy-chapter-heading) .academy-masthead h1 { font-size: 1.85rem; margin-block-end: 0; }
+.learn-academy:has(.academy-chapter-heading) :is(.academy-illustration, .academy-masthead p:last-child) { display: none; }
+.academy-catalog [data-chapter-heading]:focus { outline: none; }
+@media (hover: hover) and (forced-colors: none) {
+  :where(button:not(.square, .primary)):is([aria-pressed="true"], [aria-selected="true"]):not(:disabled, [aria-disabled="true"]):hover {
+    background: #365b7e;
+    color: #fff;
+  }
+}

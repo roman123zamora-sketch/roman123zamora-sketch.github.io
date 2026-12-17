@@ -1,16 +1,9 @@
+/* Let the chessboard carry the texture; keep text and controls on quiet surfaces. */
 body {
-  --blueprint-grid: rgb(148 196 232 / 4%);
-  --blueprint-major-grid: rgb(148 196 232 / 8%);
-  background-image:
-    radial-gradient(ellipse at 50% 0%, #284e7440, transparent 70%),
-    linear-gradient(to right, var(--blueprint-major-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--blueprint-major-grid) 1px, transparent 1px),
-    linear-gradient(to right, var(--blueprint-grid) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--blueprint-grid) 1px, transparent 1px),
-    url("../assets/blueprint-paper.webp");
+  background-image: radial-gradient(ellipse at 50% 0%, #2c486b44, transparent 72%);
   background-position: center top;
-  background-size: 100% 48rem, 120px 120px, 120px 120px, 24px 24px, 24px 24px, 640px 640px;
-  background-repeat: no-repeat, repeat, repeat, repeat, repeat, repeat;
+  background-size: 100% 50rem;
+  background-repeat: no-repeat;
 }
 
 @media (forced-colors: active) {
