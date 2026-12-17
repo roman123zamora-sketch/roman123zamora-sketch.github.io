@@ -16,7 +16,7 @@ import { createRuntime } from "../game/luau-runtime.js";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const dataFile = resolve(process.env.EXALTED_DATA ?? resolve(homedir(), ".exalted-chess", "profiles.json"));
 const publicOrigins = new Set((process.env.EXALTED_SITE_ORIGIN ?? "").split(",").map(origin => origin.trim()).filter(Boolean));
-const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|blueprint-paper\.webp|puzzles\/(?:index|archive|(?:checkmate|material)\/[0-9]+)\.json)|styles\/[a-z0-9-]+\.css|(?:ui|tabs)\/[a-z0-9-]+\.js|game\/(?:[a-z0-9-]+\.(?:js|luau)|(?:rules|engine)\/[a-z0-9-]+\.luau|vendor\/(?:luau-web\.js|lib\/[a-z0-9-]+\.js)))$/;
+const files = /^(?:index\.html|assets\/(?:[a-z0-9-]+\.svg|blueprint-paper\.webp|pieces\/(?:custom-game|(?:white|black|red|blue|yellow|green|gray)-[kqbnrp])\.svg|puzzles\/(?:index|archive|(?:checkmate|material)\/[0-9]+)\.json)|styles\/[a-z0-9-]+\.css|(?:ui|tabs)\/[a-z0-9-]+\.js|game\/(?:[a-z0-9-]+\.(?:js|luau)|(?:rules|engine)\/[a-z0-9-]+\.luau|vendor\/(?:luau-web\.js|lib\/[a-z0-9-]+\.js)))$/;
 const actions = new Set([
   "profile", "avatar", "clearBotHistory", "deleteHistoryMatch", "equipBoard", "bot", "queue", "challenge",
   "challengeRespond", "createInvite", "createCustomInvite", "joinInvite", "leaveInvite", "move", "claimDraw", "reset", "legal", "undo", "resign", "abort", "leave", "cancelQueue",
