@@ -1,3 +1,4 @@
+import { lineIcon } from "../ui/icon-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { starDisplay, efficiencyStars } from "../ui/training-stars.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
@@ -16,7 +17,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
       <header class="learn-context panel">
-        <button type="button" data-course>← Course</button>
+        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Course</span></button>
         <h1 tabindex="-1"></h1><p data-description></p>
       </header>
       <section class="learn-position board-stage" aria-label="Lesson board">

@@ -15,11 +15,11 @@
   block-size: 1em;
   flex: none;
   fill: none;
-  stroke: #aaa49b;
+  stroke: #9fb4c7;
   stroke-width: 1;
   stroke-linejoin: round;
 }
-.puzzle-stars svg[data-filled="true"] { fill: #edce83; stroke: none; }
+.puzzle-stars svg[data-filled="true"] { fill: #f2cc7a; stroke: #996f3e; }
 .puzzle-heart-icons { display: inline-flex; gap: .14em; align-items: center; white-space: nowrap; }
 .puzzle-heart-icons[hidden] { display: none; }
 .puzzle-heart-icons svg {
@@ -27,11 +27,11 @@
   block-size: 1em;
   flex: none;
   fill: none;
-  stroke: #a0a5ad;
+  stroke: #9fb4c7;
   stroke-width: 1;
   stroke-linejoin: round;
 }
-.puzzle-heart-icons svg[data-filled="true"] { fill: #ef414f; }
+.puzzle-heart-icons svg[data-filled="true"] { fill: #ee5c76; stroke: #722f4b; }
 .puzzle-picker { display: grid; gap: .65rem; min-inline-size: 0; }
 .puzzle-picker > button { justify-self: start; }
 .picker-notice:empty { display: none; }
@@ -243,7 +243,7 @@
   pointer-events: none;
   background: url("../assets/cursor-open.svg") center / contain no-repeat;
 }
-.battle-pointer.pressed { background-image: url("../assets/cursor-fist.svg?v=hand5"); }
+.battle-pointer.pressed { background-image: url("../assets/cursor-fist.svg?v=glove"); }
 .battle-pointer .chess-piece { position: absolute; inset: -1.1rem; inline-size: 3.4rem; opacity: .86; }
 
 .battle-player-name { display: inline-flex; align-items: center; gap: .35rem; }

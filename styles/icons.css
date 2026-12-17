@@ -1,0 +1,48 @@
+.ui-glyph {
+  display: inline-block;
+  inline-size: 1.12em;
+  block-size: 1.12em;
+  flex: none;
+  vertical-align: -.19em;
+  pointer-events: none;
+}
+:is(.board-history-controls, .match-record, .replay-actions) button:has(>.ui-glyph:only-child) {
+  min-inline-size: var(--control-size);
+}
+.topbar nav a .ui-glyph { flex: none; }
+.topbar nav a:not([aria-current]) .ui-glyph { color: var(--ice); }
+
+@media (width <= 37rem) {
+  .topbar nav a { flex-direction: row; gap: .19rem; }
+  .topbar nav a .ui-glyph { inline-size: .95em; block-size: .95em; }
+}
+.puzzle-mode-buttons .icon-label-button { min-inline-size: 0; gap: .3rem; }
+.puzzle-mode-buttons .icon-label-button span { overflow-wrap: anywhere; }
+.puzzle-mode-buttons .ui-glyph { inline-size: .98em; block-size: .98em; }
+:is(.academy-back, .academy-next [data-continue]) {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.square > :is(.classification-marker, .check-marker) {
+  position: absolute;
+  inset: 1px 1px auto auto;
+  inline-size: clamp(18px, 31%, 34px);
+  block-size: auto;
+  aspect-ratio: 1;
+  background: none;
+  color: inherit;
+  pointer-events: none;
+  z-index: 1;
+}
+.square > .check-marker { inline-size: clamp(15px, 28%, 28px); }
+.square:has(>.classification-marker) > .check-marker { inset: auto 1px 1px auto; }
+:is(.classification-marker, .check-marker) > svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+}
+.best-move-charm .move-medal { width: 1.48em; height: 1.48em; }
+.square .lesson-apple { inset: 15%; }
+.player-avatar .time-art { inline-size: 88%; max-inline-size: none; }

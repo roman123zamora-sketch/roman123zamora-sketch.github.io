@@ -1,3 +1,4 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
-  <path fill="#fff" stroke="#08090c" stroke-width="1.65" stroke-linejoin="round" d="m9 17-3.4-3.1-2.3.1-1.1 2.1 1.1 2.4 5 7.2L11 29h12.1l2.6-5.3 2.3-10.3-1-2.2-2.2-.3-1.4 1.6-.7 3.1.6-9.5-1-2-2.5-.1-1.1 1.6-.5 9.2-.6-11.4L16.2 2l-2.4.3-1 1.8.3 11.1-1.8-8.6-1.6-1.5-2.2.5-.9 1.9L9 17Z"/>
+  <defs><linearGradient id="glove" x1="0" y1="0" x2=".7" y2="1"><stop stop-color="#ffffff"/><stop offset=".62" stop-color="#e1f2ff"/><stop offset="1" stop-color="#a8cbe6"/></linearGradient></defs>
+  <path fill="url(#glove)" stroke="#102a43" stroke-width="1.65" stroke-linejoin="round" d="m9 17-3.4-3.1-2.3.1-1.1 2.1 1.1 2.4 5 7.2L11 29h12.1l2.6-5.3 2.3-10.3-1-2.2-2.2-.3-1.4 1.6-.7 3.1.6-9.5-1-2-2.5-.1-1.1 1.6-.5 9.2-.6-11.4L16.2 2l-2.4.3-1 1.8.3 11.1-1.8-8.6-1.6-1.5-2.2.5-.9 1.9L9 17Z"/>
 </svg>

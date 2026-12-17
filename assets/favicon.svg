@@ -10,7 +10,10 @@
 <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#827361" stop-opacity="0.48"/><stop offset="0.9" stop-color="#827361" stop-opacity="0"/></linearGradient>
 <linearGradient id="glint" x1=".15" y1="0" x2=".68" y2="1"><stop offset="0" stop-color="#fffef4" stop-opacity="0.48"/><stop offset="1" stop-color="#fffef4" stop-opacity="0"/></linearGradient>
 </defs>
-<rect x="2" y="2" width="76" height="76" rx="15" fill="#173854" stroke="#83b9da" stroke-width="2"/>
+<rect x="2" y="2" width="76" height="76" rx="15" fill="#132d46" stroke="#8bbce1" stroke-width="2"/>
+<path d="M15 7.5h50l7.5 7.5v50l-7.5 7.5H15L7.5 65V15Z" fill="#234967" stroke="#4d7fa2" stroke-width="1.25"/>
+<path d="M16 9h48l7 7v10c-13 7-48 8.5-62 0V16Z" fill="#335d7c"/>
+<path d="M16 68h48" stroke="#89b5d5" stroke-width="1.25" stroke-linecap="round"/>
 <g transform="translate(40 -14) scale(.324)" stroke="#332d27" stroke-width="4.25" stroke-linecap="round" stroke-linejoin="round">
 <path d="M-26 141 H26 C26 161 28 187 39.858 205 Q0 213 -39.858 205 C-28 187 -26 161 -26 141Z" fill="url(#stem)"/><path d="M-21 146 Q-14 142 -7 146 C-7 172 -14 193 -15 201 H-34 C-25 181 -22 167 -21 146Z" fill="url(#glint)" stroke="none"/><path d="M-24 143 H24 V160 Q0 152 -24 160Z" fill="url(#shade)" stroke="none"/><path d="M-30 128 C-41 127-46 122-47 113 L-49 87 C-49 82-47 80-42 80 H-29 Q-24 80-24 85 V98 H-12 V85 Q-12 80-7 80 H7 Q12 80 12 85 V98 H24 V85 Q24 80 29 80 H42 C47 80 49 82 49 87 L47 113 C46 122 41 127 30 128Z" fill="url(#head)"/><path d="M-43 86 H-31 V98 Q-31 103-26 103 H-11 Q-6 103-6 98 V86 H6 M16 103 H24 Q29 103 29 98 V87 H42" fill="none" stroke="#fffef4" stroke-width="2.6" opacity="0.34"/><path d="M-44 111 Q0 118 44 111 Q42 122 29 124 H-29 Q-41 122-44 111Z" fill="url(#shade)" stroke="none"/>
 <g transform="scale(0.949 1)">

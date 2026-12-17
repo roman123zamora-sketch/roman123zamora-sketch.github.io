@@ -143,7 +143,10 @@ for (const [side, palette] of Object.entries(palettes)) {
 }
 const p = palettes.white;
 await output("assets/favicon.svg", svg("0 0 80 80",
-  '<rect x="2" y="2" width="76" height="76" rx="15" fill="#173854" stroke="#83b9da" stroke-width="2"/>\n' +
+  '<rect x="2" y="2" width="76" height="76" rx="15" fill="#132d46" stroke="#8bbce1" stroke-width="2"/>\n' +
+  '<path d="M15 7.5h50l7.5 7.5v50l-7.5 7.5H15L7.5 65V15Z" fill="#234967" stroke="#4d7fa2" stroke-width="1.25"/>\n' +
+  '<path d="M16 9h48l7 7v10c-13 7-48 8.5-62 0V16Z" fill="#335d7c"/>\n' +
+  '<path d="M16 68h48" stroke="#89b5d5" stroke-width="1.25" stroke-linecap="round"/>\n' +
   artwork("r", p, "translate(40 -14) scale(.324)"), p));
 await output("assets/pieces/custom-game.svg", svg("0 0 80 80",
   artwork("r", p, "translate(43 -8) scale(.30)") +

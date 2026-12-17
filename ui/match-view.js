@@ -1,3 +1,4 @@
+import { lineIcon } from "./icon-art.js";
 import { glidePiece } from "./piece-glide.js";
 import { timeIcon } from "./time-control-art.js";
 import { addBoardFlip, bindHistoryWheel } from "./board-controls.js";
@@ -112,9 +113,9 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
           <div class="board-slot"></div>
         </div>
         <div class="action-row board-history-controls" role="group" aria-label="Board move history" hidden>
-          <button type="button" data-action="historyPrevious" aria-label="Previous move">←</button>
+          <button type="button" data-action="historyPrevious" aria-label="Previous move">${lineIcon("back")}</button>
           <output aria-live="polite"></output>
-          <button type="button" data-action="historyNext" aria-label="Next move">→</button>
+          <button type="button" data-action="historyNext" aria-label="Next move">${lineIcon("forward")}</button>
         </div>
       </section>
       <aside class="panel match-info" aria-label="Match details">
@@ -145,7 +146,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       </aside>
     </div>
     <dialog class="promotion-dialog result-dialog" aria-labelledby="match-result-title">
-      <form method="dialog"><button type="submit" class="result-close" aria-label="Close result">×</button></form>
+      <form method="dialog"><button type="submit" class="result-close" aria-label="Close result">${lineIcon("close")}</button></form>
       <h2 id="match-result-title"></h2>
       <p></p>
       <p class="result-grade help" role="status" hidden></p>

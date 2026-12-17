@@ -1,3 +1,4 @@
+import { lineIcon } from "../ui/icon-art.js";
 import { toolIcon } from "../ui/tool-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { currentAvatar, playerAvatar } from "../ui/player-avatar.js";
@@ -30,7 +31,7 @@ export function openOpening(panel, lesson, home, start) {
   panel.innerHTML = `
     <div class="learn-workspace board-layout opening-workspace">
       <header class="learn-context panel">
-        <button type="button" data-course>← Course</button>
+        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Course</span></button>
         <h1 tabindex="-1"></h1>
         <ul class="opening-variations" aria-label="Variations in this opening"></ul>
       </header>

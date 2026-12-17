@@ -1,1 +1,2 @@
-export const bestMoveCharm = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2h8v3c0 3-1.5 4.4-4 4.8-2.5-.4-4-1.8-4-4.8Zm0 2H1.8v1c0 1.5 1.1 2.7 2.9 3m7.3-4h2.2v1c0 1.5-1.1 2.7-2.9 3M8 10v3m-3 1h6" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"/></svg><small>1</small>';
+import { moveBadgeArt } from "./move-badge-art.js";
+export const bestMoveCharm = moveBadgeArt("Best Move");

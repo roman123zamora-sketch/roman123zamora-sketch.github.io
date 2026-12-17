@@ -1,3 +1,4 @@
+import { cardArt, lineIcon } from "./icon-art.js";
 import { action, changeAccount, readSetting, session, writeSetting } from "../game/session.js";
 import { createChessPiece, pieceName } from "./chess-pieces.js";
 
@@ -6,8 +7,10 @@ const choices = ["guest", ...["w", "b"].flatMap(side => [..."PNBRQK"].map(piece 
 const label = avatar => avatar === "guest" ? "Default silhouette" :
   `${avatar[0] === "w" ? "White" : "Black"} ${pieceName(avatar[1])}`;
 
-export const pencilIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 16-.8 4.8L8 20l11.6-11.6a2.8 2.8 0 0 0-4-4L4 16Zm9.6-9.6 4 4M4 16l4 4"/></svg>';
-const silhouette = '<svg viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><circle cx="24" cy="16" r="8"/><path d="M8 41v-4a16 12 0 0 1 32 0v4Z"/><path d="M14 36c1.1-3.3 3.5-5.4 6.8-6.3" fill="none" stroke="#102e46" stroke-width="1.6" stroke-linecap="round"/></svg>';
+export const pencilIcon = lineIcon("edit");
+const silhouette = cardArt('<path d="M20 3 35 9v9c0 9-6.4 14.8-15 19-8.6-4.2-15-10-15-19V9Z" fill="#78a7ca"/>' +
+  '<path d="m20 5 12.6 5.5v7.6c0 7.6-5.35 13-12.6 16.65C12.75 31.1 7.4 25.7 7.4 18.1v-7.6Z" fill="#1c3d5e" stroke="none"/>' +
+  '<circle cx="20" cy="15.5" r="4.3"/><path d="M11 26c.95-3.85 4.55-6.1 9-6.1s8.05 2.25 9 6.1c-2.5 3.3-5.45 5.38-9 7.2-3.55-1.82-6.5-3.9-9-7.2Z"/>');
 
 export function currentAvatar() {
   return (session.account ? session.account.avatar : readSetting(guestAvatarKey)) || "guest";
@@ -30,7 +33,7 @@ export function avatarEditor() {
     <span class="avatar-pencil">${pencilIcon}</span></button>
     <dialog class="panel avatar-dialog" aria-label="Choose profile picture">
       <form>
-        <header><h2>Profile picture</h2><button type="button" data-avatar-close aria-label="Close profile picture editor">×</button></header>
+        <header><h2>Profile picture</h2><button type="button" data-avatar-close aria-label="Close profile picture editor">${lineIcon("close")}</button></header>
         <div class="avatar-preview"><span></span><p>Preview <strong></strong></p></div>
         <div class="avatar-choices" role="group" aria-label="Profile picture choices"></div>
         <footer><p role="status"></p><button type="submit" class="primary">Save</button></footer>

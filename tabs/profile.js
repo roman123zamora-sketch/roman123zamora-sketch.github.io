@@ -1,3 +1,4 @@
+import { lineIcon } from "../ui/icon-art.js";
 import { profileInsights } from "../game/profile-insights.js";
 import { practiceRecommendations } from "./practice-recommendations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
@@ -230,9 +231,9 @@ export default function profile(content, resetTabOrder, shared) {
             <div class="board-slot"></div>
           </div>
           <div class="action-row replay-actions">
-            <button type="button" data-step="-1" aria-label="Previous move">←</button>
+            <button type="button" data-step="-1" aria-label="Previous move">${lineIcon("back")}</button>
             <output aria-live="polite"></output>
-            <button type="button" data-step="1" aria-label="Next move">→</button>
+            <button type="button" data-step="1" aria-label="Next move">${lineIcon("forward")}</button>
             ${bestMoveButton}
           </div>
         </section>

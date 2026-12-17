@@ -1,3 +1,4 @@
+import { lineIcon } from "../ui/icon-art.js";
 import { chessPieceAsset } from "../ui/chess-pieces.js";
 import { starDisplay } from "../ui/training-stars.js";
 import { learnPractice } from "./practice-lessons.js";
@@ -62,7 +63,7 @@ export default function learn(content) {
       <summary><span>${title}</span><span class="movement-count">${completed}/${items.length}</span></summary>
       <div class="practice-exercise-picker">
         <button type="button" class="learn-row" ${attributes}>
-          <strong>${completed === items.length ? "Replay lesson" : completed ? "Continue" : "Start lesson"}</strong><span aria-hidden="true">→</span>
+          <strong>${completed === items.length ? "Replay lesson" : completed ? "Continue" : "Start lesson"}</strong>${lineIcon("forward")}
         </button>
         <details class="academy-exercise-levels"><summary>Pick an exercise</summary>
           ${exerciseGrid(items, attributes, score)}</details>
@@ -132,17 +133,6 @@ export default function learn(content) {
       completed: lessons.reduce((sum, lesson) => sum + lesson.exercises.filter((item, step) =>
         progress[lesson.id]?.includes(item.id ?? step)).length, 0) };
   };
-  function nextLesson() {
-    if (category === "Basics") {
-      const piece = movementLessons.findIndex(item => item.exercises.some((_, step) => !pieceProgress(item, step)));
-      if (piece >= 0) return { movement: true, piece };
-    }
-    const progress = category === "Basics" ? basics : practice;
-    const pages = category === "Basics" ? basicLevels : learnPractice;
-    const next = pages.flatMap(allLessons).find(item => item.exercises.some((exercise, step) =>
-      !progress[item.id]?.includes(exercise.id ?? step)));
-    return next && (category === "Basics" ? { basic: next.id } : { practiceLesson: next.id });
-  }
   function lessonName(entry) {
     if (entry.movement) return movementLessons[entry.piece]?.name;
     return (entry.basic ? basicLevels : learnPractice).flatMap(allLessons)
@@ -198,8 +188,7 @@ export default function learn(content) {
     const selected = entries?.find(entry => entry.id === chapters[category]);
     const archived = lastLesson && (category === "Practice" ? lastLesson.practiceLesson :
       category === "Basics" ? lastLesson.basic || lastLesson.movement : false) && lessonName(lastLesson);
-    const suggested = archived ? lastLesson : entries ? nextLesson() : undefined;
-    const suggestionTitle = suggested && lessonName(suggested);
+    const resumeTitle = archived || "";
     const openingCatalog = () => `
         ${[["w", "White openings"], ["b", "Black defenses"]].map(([side, title]) => `
           <section class="learn-catalog-group opening-group">
@@ -234,16 +223,16 @@ export default function learn(content) {
       catalog.innerHTML = `<h2 id="learn-category-heading" data-chapter-heading tabindex="-1">Opening library</h2>${openingCatalog()}`;
     } else if (selected) {
       const { completed, total, lessons } = getStats(selected);
-      catalog.innerHTML = `<button type="button" class="academy-back" data-chapter="">← All ${category.toLowerCase()} chapters</button>
+      catalog.innerHTML = `<button type="button" class="academy-back" data-chapter="">${lineIcon("back")}<span>All ${category.toLowerCase()} chapters</span></button>
         <header class="academy-chapter-heading"><div><p class="section-kicker">${category} / Chapter ${entries.indexOf(selected) + 1}</p>
         <h2 id="learn-category-heading" data-chapter-heading tabindex="-1">${selected.title}</h2>
         <p>${chapterNotes[selected.id][0]}</p></div>
         <div class="academy-chapter-count">${completed} of ${total} exercises complete <span>${lessons} lessons</span></div></header>
         <div class="academy-lessons">${lessonRows(selected)}</div>`;
     } else {
-      catalog.innerHTML = `${suggestionTitle ? `<div class="academy-next">
-        <div><p class="section-kicker">${archived ? "Pick up where you left off" : "Recommended next"}</p><strong>${suggestionTitle}</strong></div>
-        <button type="button" data-continue class="primary">${archived ? "Resume lesson" : "Start lesson"} <span aria-hidden="true">→</span></button>
+      catalog.innerHTML = `${resumeTitle ? `<div class="academy-next">
+        <div><p class="section-kicker">Pick up where you left off</p><strong>${resumeTitle}</strong></div>
+        <button type="button" data-continue class="primary">Resume lesson ${lineIcon("forward")}</button>
         </div>` : ""}
         <div class="academy-list-heading"><h2 id="learn-category-heading" data-chapter-heading tabindex="-1">${category} chapters</h2>
           <span>${entries.length} chapters</span></div>
@@ -253,7 +242,7 @@ export default function learn(content) {
           return `<button class="academy-chapter" type="button" data-chapter="${entry.id}">
             <span class="academy-chapter-index">CHAPTER ${String(index + 1).padStart(2, "0")}</span>
             ${pieceArt(piece)}<strong>${entry.title}</strong><span class="academy-chapter-description">${description}</span>
-            <span class="academy-chapter-meta">${lessons} lessons <span aria-hidden="true">·</span> ${completed}/${total} exercises complete <span class="academy-chapter-arrow" aria-hidden="true">→</span></span>
+            <span class="academy-chapter-meta">${lessons} lessons <span aria-hidden="true">·</span> ${completed}/${total} exercises complete <span class="academy-chapter-arrow">${lineIcon("forward")}</span></span>
           </button>`;
         }).join("")}</div>`;
     }
@@ -266,7 +255,7 @@ export default function learn(content) {
       button.onclick = () => { chapters[category] = button.dataset.chapter || undefined; save(); renderCatalog(true); };
     }
     const resume = catalog.querySelector("[data-continue]");
-    if (resume) resume.onclick = () => openView(archived && suggested.movement ? { ...suggested, practiceStep: undefined } : suggested);
+    if (resume) resume.onclick = () => openView(lastLesson.movement ? { ...lastLesson, practiceStep: undefined } : lastLesson);
     for (const group of catalog.querySelectorAll("details[data-section]")) {
       group.ontoggle = () => { expanded[group.dataset.section] = group.open; save(); };
     }

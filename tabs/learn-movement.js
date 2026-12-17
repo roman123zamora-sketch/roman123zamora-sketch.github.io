@@ -1,3 +1,4 @@
+import { lineIcon } from "../ui/icon-art.js";
 import { starDisplay, efficiencyStars } from "../ui/training-stars.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -17,7 +18,7 @@ export function openMovement(panel, progress, save, home, firstPiece, firstStep,
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
       <header class="learn-context panel">
-        <button type="button" data-course>← Course</button>
+        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Course</span></button>
         <h1 tabindex="-1">Piece Movement</h1>
         <h2 data-piece-name></h2>
         <p data-description></p>

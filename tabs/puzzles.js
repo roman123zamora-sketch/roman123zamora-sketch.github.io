@@ -1,4 +1,4 @@
-import { heartPath, searchIcon } from "../ui/icon-art.js";
+import { brokenHeart, heartIcon, lineIcon, searchIcon } from "../ui/icon-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { addBoardFlip } from "../ui/board-controls.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -19,8 +19,7 @@ const colors = { w: "White", b: "Black" };
 
 
 function heartDisplay(hearts) {
-  return Array.from({ length: 3 }, (_, index) =>
-    `<svg viewBox="0 0 16 16" aria-hidden="true" data-filled="${index < hearts}"><path d="${heartPath}"/></svg>`).join("");
+  return Array.from({ length: 3 }, (_, index) => heartIcon(index < hearts)).join("");
 }
 
 export default function puzzles(content, { embedded = false } = {}) {
@@ -31,10 +30,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         <div class="board-and-eval">
           <div class="board-slot puzzle-board-slot"></div>
           <span class="puzzle-heart-break puzzle-heart-icons" aria-hidden="true" hidden>
-            <svg viewBox="-3 -2 22 21" data-filled="true">
-              <path d="M8 14.1 2 8.4C-1.1 5.4 3.2 1 6.2 3.7L8 5.3 6.85 7.85 9.2 8.2 7.45 10.8Z"/>
-              <path d="M8 5.3 9.8 3.7C12.8 1 17.1 5.4 14 8.4L8 14.1 7.45 10.8 9.2 8.2 6.85 7.85Z"/>
-            </svg>
+            ${brokenHeart}
           </span>
         </div>
         <div class="puzzle-game-controls">
@@ -55,7 +51,7 @@ export default function puzzles(content, { embedded = false } = {}) {
         <div class="puzzle-picker">
           <div class="puzzle-mode-buttons" role="group" aria-label="Puzzle mode">
             ${[["adaptive", "Adaptive"], ["custom", "Custom"], ["challenge", "Challenge"], ["battle", "Puzzle Battle"]].map(([id, title]) =>
-              `<button type="button" data-mode="${id}">${title}</button>`).join("")}
+              `<button class="icon-label-button" type="button" data-mode="${id}">${lineIcon(id === "custom" ? "tools" : id)}<span>${title}</span></button>`).join("")}
           </div>
           <section data-mode-panel="adaptive">
             <p class="help" data-adaptive-range></p>

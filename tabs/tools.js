@@ -1,3 +1,4 @@
+import { lineIcon } from "../ui/icon-art.js";
 import { glidePiece } from "../ui/piece-glide.js";
 import { toolIcon } from "../ui/tool-art.js";
 import { createPositionTools } from "../game/position-tools.js";
@@ -67,9 +68,9 @@ export default function tools(content, { self = false } = {}) {
             <button type="submit" class="primary">Import game</button></form>
           <ol class="move-list inset" aria-label="Move history"></ol>
           <div class="action-row" data-history>
-            <button data-step="-1" aria-label="Previous move">←</button><button data-step="1" aria-label="Next move">→</button>
+            <button data-step="-1" aria-label="Previous move">${lineIcon("back")}</button><button data-step="1" aria-label="Next move">${lineIcon("forward")}</button>
           </div>
-          <div class="action-row" data-editor hidden><button data-start>↻ Starting Position</button><button data-clear>${trash} Clear Board</button></div>
+          <div class="action-row" data-editor hidden><button data-start class="icon-label-button">${lineIcon("reset")}<span>Starting Position</span></button><button data-clear>${trash} Clear Board</button></div>
           <form class="custom-invite" data-custom hidden>
             <p class="help">Set up an untimed, unrated game. Castling is disabled in custom positions.</p>
             <label>First to move <select name="turn"><option value="w">White</option><option value="b">Black</option></select></label>

@@ -105,7 +105,7 @@ button.square:focus-visible:not(.selected, .checked, .premove-trail) {
   z-index: 4;
   pointer-events: none;
 }
-.square > :is(.check-marker, .premove-marker, .classification-marker) {
+.square > .premove-marker {
   position: absolute;
   inset: .08rem .12rem auto auto;
   color: #fff1f3;
@@ -274,27 +274,7 @@ button.square.premove-trail:focus-visible {
 .white-on-top .eval-scale-start { inset-block: auto 0; }
 .white-on-top .eval-scale-end { inset-block: 0 auto; }
 
-.square > .classification-marker { pointer-events: none; }
-.square > .classification-marker[data-color="green"] { background: #286044; }
-.square > .classification-marker[data-color="blue"] { background: #275777; }
-.square > .classification-marker[data-color="yellow"] { background: #826018; }
-
-.square > :is(.check-marker, .classification-marker) {
-  display: inline-grid;
-  place-items: center;
-  inline-size: 1.32em;
-  block-size: 1.32em;
-  padding: 0;
-}
-.classification-marker svg { display: block; inline-size: 1em; block-size: 1em; shape-rendering: geometricPrecision; }
-@media (max-resolution: 1.25dppx) {
-  .classification-marker svg { inline-size: round(nearest, 1em, 1px); block-size: round(nearest, 1em, 1px); }
-}
-.classification-marker small { position: absolute; inset: auto .08em 0 auto; font-size: .55em; }
-
 .move-grade-status { min-block-size: 1.4em; margin-block: .15rem 0; color: var(--ice); text-align: center; }
-
-.square > .classification-marker[data-color="tan"] { background: #d7b4a1; color: #302217; }
 
 .annotation-host { position: relative; }
 .board-annotations { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; }
@@ -320,16 +300,6 @@ button.icon-label-button {
 }
 button.icon-label-button[hidden] { display: none; }
 .icon-label-button svg { width: 1em; height: 1em; flex: none; }
-button[data-hint] svg { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
 button.best-move-button { background: #286044; border-color: #488163; color: #fff; }
 button.best-move-button:hover:enabled { background: #347453; }
 .best-move-charm { position: relative; display: inline-flex; }
-.best-move-charm small {
-  position: absolute;
-  right: -.1em;
-  bottom: -.12em;
-  background: #286044;
-  padding: 0 .08em;
-  font-size: .58em;
-  line-height: 1;
-}

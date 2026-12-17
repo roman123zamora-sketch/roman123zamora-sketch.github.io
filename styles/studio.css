@@ -89,7 +89,6 @@ h1, .academy-catalog h2 { font-family: var(--studio-serif); letter-spacing: -.03
 }
 .board-layout > :is(.panel, .learn-catalog):not(.board-stage) { background: var(--surface); }
 .players li .match-clock.clock-urgent { color: var(--warning-text); }
-.puzzle-stars svg[data-filled="true"] { fill: #edce83; }
 .time-card[aria-pressed="true"] small { color: #f4f7fc; }
 .puzzle-number-grid button[aria-current] { color: var(--text); background: var(--turn-surface); }
 :is(button, .puzzle-menu > summary):focus-visible { z-index: 1; }

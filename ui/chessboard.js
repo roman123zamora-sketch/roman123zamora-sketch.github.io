@@ -1,7 +1,6 @@
 import { appleIcon } from "./icon-art.js";
-import { bestMoveCharm } from "./best-move-charm.js";
+import { checkCharm, moveBadgeArt } from "./move-badge-art.js";
 import { drawBoardCues, moveCue } from "./board-cues.js";
-import { moveBadges } from "../game/winning-odds.js";
 import { chessPieceSide, createChessPiece, pieceName } from "./chess-pieces.js";
 
 const standard = "rnbqkbnr";
@@ -178,35 +177,19 @@ export function board(theme, sample = false, options = {}) {
         icon.innerHTML = appleIcon;
         square.append(icon);
       }
-      if (grade && moveBadges[grade]) {
-        const [symbol, color] = moveBadges[grade];
-        const badge = marker("classification-marker", symbol);
-        const marks = {
-          "Forced Move": "M4 4v8m0-4h8m-3-3 3 3-3 3",
-          Blunder: "M1 4q3-4 5 0 1 2-2 4v1m0 3v1M9 4q3-4 5 0 1 2-2 4v1m0 3v1",
-          Bad: "M5 4q3-4 6 0 2 3-3 5v1m0 3v1",
-          Inaccuracy: "M1 4q3-4 5 0 1 2-2 4v1m0 3v1m8-11v7m0 3v1",
-          Good: "m3 8 3 3 7-7",
-          Brilliant: "M5 3v7m0 3v1m6-11v7m0 3v1",
-          Great: "M8 3v7m0 3v1",
-          Miss: "m4 4 8 8m0-8-8 8"
-        };
-        if (marks[grade]) {
-          badge.innerHTML = `<svg viewBox="0 0 16 16" aria-hidden="true"><path d="${marks[grade]}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-        } else if (grade === "Book Move") {
-          badge.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path fill="none" stroke="#fff" stroke-width="1.4" stroke-linejoin="round" d="M8 4C6 2.5 3.8 2.5 1.5 3v9c2.4-.5 4.5-.4 6.5 1 2-1.4 4.1-1.5 6.5-1V3C12.2 2.5 10 2.5 8 4zm0 0v9"/></svg>';
-        } else if (grade === "Best Move" || grade === "Excellent") {
-          badge.innerHTML = grade === "Best Move" ? bestMoveCharm
-            : '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 7h3v8H1zm5 8V7l3-5c1.5-1 2.5 0 2 2l-.5 2H14c1 0 1.2 1 1 2l-1.3 5.5c-.2.9-.8 1.5-1.7 1.5z" fill="currentColor"/></svg>';
-        }
-        badge.dataset.color = color;
+      const gradeArt = grade ? moveBadgeArt(grade) : "";
+      if (gradeArt) {
+        const badge = marker("classification-marker");
+        badge.innerHTML = gradeArt;
         badge.title = grade;
-        badge.setAttribute("aria-label", grade);
+        square.setAttribute("aria-label", square.getAttribute("aria-label") + ", " + grade);
         square.append(badge);
       }
       if (checked) {
         square.classList.add("checked");
-        square.append(marker("check-marker", "!"));
+        const check = marker("check-marker");
+        check.innerHTML = checkCharm;
+        square.append(check);
         square.setAttribute("aria-label", square.getAttribute("aria-label") + ", in check");
       }
       if (!sample) {
