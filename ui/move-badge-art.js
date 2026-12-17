@@ -11,12 +11,16 @@ const finishes = {
 const dot = (x, y) => '<circle cx="' + x + '" cy="' + y + '" r="1.15" fill="currentColor" stroke="none"/>';
 const query = x => '<path d="M' + (x - 2.15) + ' 9a2.25 2.25 0 0 1 4.4.45c0 2.25-2.25 2-2.25 4.2"/>' + dot(x, 18.1);
 const bang = x => '<path d="M' + x + ' 6.7v7"/>' + dot(x, 18.15);
-const trophy = '<path d="M7.2 4.7h9.6v4.8c0 3.15-2.16 5.65-4.8 5.65s-4.8-2.5-4.8-5.65ZM7.2 7H3.8v1.1a4.6 4.6 0 0 0 4.25 4.6M16.8 7h3.4v1.1a4.6 4.6 0 0 1-4.25 4.6M12 15.5v4m-3.05 1h6.1"/>';
+// A solid, filled center mark stays readable down to the phone-size medal.
+const star = '<path data-symbol="star" d="M12 4.25 14.35 9l5.25.76-3.8 3.7.9 5.24L12 16.22l-4.7 2.48.9-5.24-3.8-3.7L9.65 9Z" fill="#fff2bc" stroke="#fff2bc" stroke-width="1.15"/>';
+const thumbsUp = '<g data-symbol="thumbs-up" fill="currentColor" stroke="none">' +
+  '<rect x="3.55" y="10.2" width="4.05" height="8.55" rx="1.12"/>' +
+  '<path d="M9.1 10.4c1.9-1.65 2.85-3.85 3.05-5.4.1-.8.6-1.18 1.4-1.02 1.2.23 1.7 1.37 1.55 3.08l-.24 2.13h3.68c1.47 0 2.18.9 1.98 2.2l-.85 5.32c-.22 1.33-1.14 2.02-2.43 2.02h-3.68c-1.85 0-2.9-.37-4.46-1.23Z"/></g>';
 const grades = {
   "Book Move": ["gold", '<path d="M12 7.45C9.5 5.7 7.4 5.5 4.5 6.4v10.9c2.5-.6 4.95-.25 7.5 1.35 2.55-1.6 5-1.95 7.5-1.35V6.4c-2.9-.9-5-.7-7.5 1.05Zm0 0v11.2"/>'],
   "Forced Move": ["teal", '<path d="M4.75 6.2v11.6m.4-5.8h14.3m-4.65-4.65 4.65 4.65-4.65 4.65"/>'],
-  "Best Move": ["green", trophy],
-  Excellent: ["green", '<path d="m4.7 12.5 3.2 3.15 6.85-6.85m-2.3 6.67 1.75 1.75 5.35-5.35"/>'],
+  "Best Move": ["green", star],
+  Excellent: ["green", thumbsUp],
   Good: ["green", '<path d="m5.4 12.55 4.1 4 8.95-9"/>'],
   Brilliant: ["blue", bang(9) + bang(15)],
   Great: ["blue", bang(12)],

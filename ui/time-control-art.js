@@ -2,11 +2,14 @@ import { cardArt, iconColors, lineIcon } from "./icon-art.js";
 
 const { face, accent, shade, glint } = iconColors;
 const icons = {
-  Bullet: '<path d="M9.5 24 6 20.4l3-6.9 8-1.7L25 7.4c4.2-2.2 8.5-2.5 11.5-2.5 0 3-.7 7.65-3.1 11.85l-6 8.25L26 32l-6.8 3.1-3.6-3.55Z" fill="' + accent + '"/>' +
-    '<path d="M11.8 24.1c3.25-6.9 10.15-15.6 24.3-19.15-1.95 12.25-10.35 20.5-17.25 23.25Z" fill="' + face + '"/>' +
-    '<path d="m11 27-3.1 1.65-3.5 7.15 7.75-3.1 1.65-3.4Z" fill="' + shade + '"/>' +
-    '<path d="m19.7 15.2 4.1-3.35" stroke="' + glint + '" stroke-width="2" fill="none"/>' +
-    '<circle cx="26.4" cy="15" r="3.4" fill="' + shade + '"/><path d="M25.35 14.1h1.6" stroke="' + glint + '" stroke-width="1.25"/>',
+  Bullet: '<g transform="rotate(24 20 20)">' +
+    '<path d="M13.15 19.5C8.7 21.75 7 26.1 7 30.65l7.9-3.2m11.95-7.95C31.3 21.75 33 26.1 33 30.65l-7.9-3.2" fill="' + shade + '"/>' +
+    '<path d="M20 3.3c-4.45 3.4-7.15 8.55-7.15 15.35 0 4.35.95 7.5 2.5 10.15h9.3c1.55-2.65 2.5-5.8 2.5-10.15C27.15 11.85 24.45 6.7 20 3.3Z" fill="' + face + '"/>' +
+    '<path d="M20 4.55c3.8 3.55 6.15 8.35 6.15 14.3 0 3.9-.8 6.85-2.1 8.95h-3.8c2.2-5.45 2.75-12.85-.25-23.25Z" fill="' + accent + '" stroke="none"/>' +
+    '<path d="M16.1 27.9h7.8l-.7 4.05h-6.4Z" fill="' + shade + '"/>' +
+    '<path d="M18.5 34.05c0 1.65.65 2.55 1.5 3.65.85-1.1 1.5-2 1.5-3.65" fill="#9cdbff" stroke="none"/>' +
+    '<circle cx="20" cy="16.8" r="3.95" fill="' + shade + '"/>' +
+    '<path d="M17.85 16.45c.15-.95.9-1.7 1.9-1.8" stroke="' + glint + '" stroke-width="1.15" fill="none"/></g>',
   Blitz: '<path d="M22.7 3.5 7.4 22.15H18l-1.45 14.35 16.1-20.2H22.15Z" fill="' + face + '" stroke-width="1.9"/>' +
     '<path d="M20.35 20.45h8.1L18.9 32.25Z" fill="' + accent + '" stroke="none"/>' +
     '<path d="m12.4 19.65 7.4-9.1" fill="none" stroke="' + accent + '" stroke-width="1.55"/>',

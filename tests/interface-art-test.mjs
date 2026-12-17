@@ -21,6 +21,11 @@ for (const art of charms) {
 assert.equal(moveBadgeArt("__proto__"), "");
 assert.equal(lineIcon("__proto__"), "");
 assert.equal(bestMoveCharm, moveBadgeArt("Best Move"));
+assert.match(bestMoveCharm, /data-symbol="star"/);
+assert.match(moveBadgeArt("Excellent"), /data-symbol="thumbs-up"/);
+assert.doesNotMatch(moveBadgeArt("Good"), /data-symbol=/);
+assert.match(timeIcon("Bullet"), /rotate\(24 20 20\)/);
+
 for (const art of [...charms, appleIcon, checkCharm, heartIcon(true), brokenHeart,
   ...["profile", "chess", "rankings", "learn", "tools", "settings"].map(lineIcon),
   ...["Bullet", "Blitz", "Rapid"].map(timeIcon),
