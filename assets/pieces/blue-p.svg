@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280">
+<defs>
+<radialGradient id="head" cx=".36" cy=".18" r=".78"><stop offset="0" stop-color="#9cc7ed"/><stop offset="0.48" stop-color="#70a0cf"/><stop offset="0.84" stop-color="#426e9f"/><stop offset="1" stop-color="#2b4b74"/></radialGradient>
+<radialGradient id="horse" cx=".39" cy=".33" r=".79"><stop offset="0" stop-color="#9cc7ed"/><stop offset="0.58" stop-color="#70a0cf"/><stop offset="0.89" stop-color="#426e9f"/><stop offset="1" stop-color="#2b4b74"/></radialGradient>
+<radialGradient id="ball" cx=".34" cy=".28" r=".76"><stop offset="0" stop-color="#9cc7ed"/><stop offset="0.52" stop-color="#70a0cf"/><stop offset="0.88" stop-color="#426e9f"/><stop offset="1" stop-color="#2b4b74"/></radialGradient>
+<linearGradient id="stem" x1="0" y1=".3" x2="1" y2=".5"><stop offset="0" stop-color="#426e9f"/><stop offset="0.19" stop-color="#9cc7ed"/><stop offset="0.43" stop-color="#70a0cf"/><stop offset="0.73" stop-color="#426e9f"/><stop offset="1" stop-color="#2b4b74"/></linearGradient>
+<linearGradient id="rim" x1=".34" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#426e9f"/><stop offset="0.28" stop-color="#9cc7ed"/><stop offset="0.59" stop-color="#70a0cf"/><stop offset="1" stop-color="#2b4b74"/></linearGradient>
+<linearGradient id="foot" x1=".31" y1="0" x2=".44" y2="1"><stop offset="0" stop-color="#426e9f"/><stop offset="0.27" stop-color="#70a0cf"/><stop offset="0.57" stop-color="#9cc7ed"/><stop offset="0.82" stop-color="#70a0cf"/><stop offset="1" stop-color="#426e9f"/></linearGradient>
+<linearGradient id="sole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b4b74"/><stop offset="0.2" stop-color="#426e9f"/><stop offset="0.48" stop-color="#9cc7ed"/><stop offset="0.74" stop-color="#70a0cf"/><stop offset="1" stop-color="#426e9f"/></linearGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#263d61" stop-opacity="0.48"/><stop offset="0.9" stop-color="#263d61" stop-opacity="0"/></linearGradient>
+<linearGradient id="glint" x1=".15" y1="0" x2=".68" y2="1"><stop offset="0" stop-color="#daf3ff" stop-opacity="0.48"/><stop offset="1" stop-color="#daf3ff" stop-opacity="0"/></linearGradient>
+</defs>
+<g transform="translate(140 8)" stroke="#17263a" stroke-width="4.25" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-20 161 H20 C20 181 22 192 35.868 210 Q0 218 -35.868 210 C-22 192 -20 181 -20 161Z" fill="url(#stem)"/><path d="M-15 166 Q-8 162 -1 166 C-1 184.5 -8 198 -9 206 H-28 C-19 186 -16 187 -15 166Z" fill="url(#glint)" stroke="none"/><path d="M-18 163 H18 V180 Q0 172 -18 180Z" fill="url(#shade)" stroke="none"/><circle cx="0" cy="126" r="31" fill="url(#ball)"/><path d="M-23 116 Q-19 105-9 104 Q-2 103-4 108 Q-11 113-15 120 Q-20 124-23 116Z" fill="url(#glint)" stroke="none"/>
+<g transform="scale(0.854 1)">
+<path d="M-55 242 Q-63 243-63 250 Q-63 255-56 256 C-29 258 29 258 56 256 Q63 255 63 250 Q63 243 55 242Z" fill="url(#sole)"/>
+<path d="M-41 213 H41 C43 219 50 220 56 224 C61 227 63 231 63 235 C63 241 59 243 53 244 C27 246-27 246-53 244 C-59 243-63 241-63 235 C-63 231-61 227-56 224 C-50 220-43 219-41 213Z" fill="url(#foot)"/>
+<path d="M-39 210 C-23 212 23 212 39 210 C44 207 48 208 48 213 C47 218 44 220 39 221 C19 224-19 224-39 221 C-45 220-48 217-48 213 C-48 208-44 207-39 210Z" fill="url(#rim)"/>
+<path d="M-48 232 Q-19 237 30 234" fill="none" stroke="#daf3ff" stroke-width="2.2" opacity="0.21"/>
+<path d="M-53 249 Q0 252 47 249" fill="none" stroke="#daf3ff" stroke-width="1.7" opacity="0.21"/>
+</g>
+<path d="M-24 151 Q0 149 24 151 Q32 151 32 158 Q32 166 24 166 Q0 167 -24 166 Q-32 166 -32 158 Q-32 151 -24 151Z" fill="url(#rim)"/><path d="M-23 157 Q-4.8 153 22 156" fill="none" stroke="#daf3ff" stroke-width="2.1" opacity="0.25"/>
+</g>
+</svg>

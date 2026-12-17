@@ -27,12 +27,10 @@ const icons = {
     <path d="M8.5 14h23l-2 20a2.5 2.5 0 0 1-2.5 2.5H13a2.5 2.5 0 0 1-2.5-2.5Z"/>
     <path d="M15 10V6.5A1.5 1.5 0 0 1 16.5 5h7A1.5 1.5 0 0 1 25 6.5V10Z"/>
     <rect x="5.5" y="10" width="29" height="6" rx="2" fill="${accent}"/>
-    <path d="M15 21l.7 10M20 21v10m5-10-.7 10" fill="none" stroke-width="1.7"/>`,
-  custom: `
-    <path d="M19 31h16l2 5H3l2-5Z" fill="${accent}"/>
-    <path d="M19 26c4-2 5-6 5-10a5.5 5.5 0 1 1 5 0c0 4 1 8 5 10v4H19Z" fill="${accent}"/>
-    <path d="M6 27c4-2 5-6 5-10a6 6 0 1 1 5 0c0 4 1 8 5 10v4H6Z"/>
-    <path d="M32 3v8m-4-4h8" fill="none" stroke-width="1.6"/>`
+    <path d="M15 21l.7 10M20 21v10m5-10-.7 10" fill="none" stroke-width="1.7"/>`
 };
 
-export const toolIcon = mode => cardArt(icons[mode]);
+const customArt = new URL("../assets/pieces/custom-game.svg", import.meta.url);
+export const toolIcon = mode => mode === "custom"
+  ? `<img class="time-art" src="${customArt.href}" alt="" draggable="false">`
+  : cardArt(icons[mode]);

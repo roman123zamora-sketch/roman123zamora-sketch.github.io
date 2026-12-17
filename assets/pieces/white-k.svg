@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280">
+<defs>
+<radialGradient id="head" cx=".36" cy=".18" r=".78"><stop offset="0" stop-color="#fffaf0"/><stop offset="0.48" stop-color="#eee6d6"/><stop offset="0.84" stop-color="#c4b9a7"/><stop offset="1" stop-color="#a29482"/></radialGradient>
+<radialGradient id="horse" cx=".39" cy=".33" r=".79"><stop offset="0" stop-color="#fffaf0"/><stop offset="0.58" stop-color="#eee6d6"/><stop offset="0.89" stop-color="#c4b9a7"/><stop offset="1" stop-color="#a29482"/></radialGradient>
+<radialGradient id="ball" cx=".34" cy=".28" r=".76"><stop offset="0" stop-color="#fffaf0"/><stop offset="0.52" stop-color="#eee6d6"/><stop offset="0.88" stop-color="#c4b9a7"/><stop offset="1" stop-color="#a29482"/></radialGradient>
+<linearGradient id="stem" x1="0" y1=".3" x2="1" y2=".5"><stop offset="0" stop-color="#c4b9a7"/><stop offset="0.19" stop-color="#fffaf0"/><stop offset="0.43" stop-color="#eee6d6"/><stop offset="0.73" stop-color="#c4b9a7"/><stop offset="1" stop-color="#a29482"/></linearGradient>
+<linearGradient id="rim" x1=".34" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="#c4b9a7"/><stop offset="0.28" stop-color="#fffaf0"/><stop offset="0.59" stop-color="#eee6d6"/><stop offset="1" stop-color="#a29482"/></linearGradient>
+<linearGradient id="foot" x1=".31" y1="0" x2=".44" y2="1"><stop offset="0" stop-color="#c4b9a7"/><stop offset="0.27" stop-color="#eee6d6"/><stop offset="0.57" stop-color="#fffaf0"/><stop offset="0.82" stop-color="#eee6d6"/><stop offset="1" stop-color="#c4b9a7"/></linearGradient>
+<linearGradient id="sole" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a29482"/><stop offset="0.2" stop-color="#c4b9a7"/><stop offset="0.48" stop-color="#fffaf0"/><stop offset="0.74" stop-color="#eee6d6"/><stop offset="1" stop-color="#c4b9a7"/></linearGradient>
+<linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#827361" stop-opacity="0.48"/><stop offset="0.9" stop-color="#827361" stop-opacity="0"/></linearGradient>
+<linearGradient id="glint" x1=".15" y1="0" x2=".68" y2="1"><stop offset="0" stop-color="#fffef4" stop-opacity="0.48"/><stop offset="1" stop-color="#fffef4" stop-opacity="0"/></linearGradient>
+</defs>
+<g transform="translate(140 8)" stroke="#332d27" stroke-width="4.25" stroke-linecap="round" stroke-linejoin="round">
+<path d="M-24 136 H24 C24 156 26 186 42 204 Q0 212 -42 204 C-26 186 -24 156 -24 136Z" fill="url(#stem)"/><path d="M-19 141 Q-12 137 -5 141 C-5 169 -12 192 -13 200 H-32 C-23 180 -20 162 -19 141Z" fill="url(#glint)" stroke="none"/><path d="M-22 138 H22 V155 Q0 147 -22 155Z" fill="url(#shade)" stroke="none"/><path d="M-12 64 C-11 57-8 53-7 47 C-12 46-16 50-21 49 C-25 48-25 43-25 39 C-25 34-24 29-20 30 L-8 33 C-7 30-9 26-10 22 C-12 16-8 14 0 14 C8 14 12 16 10 22 C9 26 7 30 8 33 L20 30 C24 29 25 34 25 39 C25 43 25 48 21 49 C16 50 12 46 7 47 C8 53 11 57 12 64Z" fill="url(#head)"/><path d="M-19 37 C-14 36-10 39-5 38 M-5 20 Q0 17 5 20" fill="none" stroke="#fffef4" stroke-width="2" opacity="0.25"/><path d="M-31 125 C-35 117-47 102-49 87 C-52 76-41 70-28 67 C-13 63 13 63 28 67 C41 70 52 76 49 87 C47 102 35 117 31 125Z" fill="url(#head)"/><path d="M-39 77 C-23 68 23 68 39 77 C39 80 27 82 1 82 C-24 82-39 80-39 77Z" fill="url(#glint)" stroke="none"/>
+<g transform="scale(1 1)">
+<path d="M-55 242 Q-63 243-63 250 Q-63 255-56 256 C-29 258 29 258 56 256 Q63 255 63 250 Q63 243 55 242Z" fill="url(#sole)"/>
+<path d="M-41 207 H41 C43 213 50 220 56 224 C61 227 63 231 63 235 C63 241 59 243 53 244 C27 246-27 246-53 244 C-59 243-63 241-63 235 C-63 231-61 227-56 224 C-50 220-43 213-41 207Z" fill="url(#foot)"/>
+<path d="M-39 204 C-23 206 23 206 39 204 C44 201 48 202 48 207 C47 212 44 214 39 215 C19 218-19 218-39 215 C-45 214-48 211-48 207 C-48 202-44 201-39 204Z" fill="url(#rim)"/>
+<path d="M-48 232 Q-19 237 30 234" fill="none" stroke="#fffef4" stroke-width="2.2" opacity="0.21"/>
+<path d="M-53 249 Q0 252 47 249" fill="none" stroke="#fffef4" stroke-width="1.7" opacity="0.21"/>
+</g>
+<path d="M-31 124 Q0 122 31 124 Q39 124 39 131 Q39 139 31 139 Q0 140 -31 139 Q-39 139 -39 131 Q-39 124 -31 124Z" fill="url(#rim)"/><path d="M-30 130 Q-5.85 126 29 129" fill="none" stroke="#fffef4" stroke-width="2.1" opacity="0.25"/>
+</g>
+</svg>

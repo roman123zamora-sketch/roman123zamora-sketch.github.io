@@ -1,4 +1,5 @@
 import { cardArt, iconColors } from "../ui/icon-art.js";
+import { chessPieceAsset } from "../ui/chess-pieces.js";
 import { board } from "../ui/chessboard.js";
 import { getTheme } from "../ui/board-themes.js";
 import { starDisplay } from "../ui/training-stars.js";
@@ -14,11 +15,7 @@ import { movementExerciseId, openMovement } from "./learn-movement.js";
 const progressKey = "exalted-chess-learn-v2";
 
 const categoryArt = {
-  Basics: `
-    <path d="M11 27c5-3 6-8 6-12h6c0 4 1 9 6 12v3H11Z"/>
-    <circle cx="20" cy="10" r="6"/>
-    <path d="M10 29h20l3 6H7Z" fill="${iconColors.accent}"/>
-    <path d="M14 22h12" fill="none"/>`,
+  Basics: null,
   Practice: `
     <circle cx="18" cy="22" r="14"/>
     <circle cx="18" cy="22" r="9" fill="${iconColors.accent}"/>
@@ -97,7 +94,7 @@ export default function learn(content) {
         <nav class="learn-switcher panel" aria-label="Learn sections">
           <div class="time-category-grid">
           ${Object.entries(categoryArt).map(([name, art]) => `<button type="button" class="time-card" data-category="${name}" aria-pressed="${name === category}" aria-controls="learn-catalog">
-            <strong>${name}</strong>${cardArt(art)}
+            <strong>${name}</strong>${art ? cardArt(art) : `<img class="time-art" src="${chessPieceAsset("p", "white")}" alt="" draggable="false">`}
           </button>`).join("")}
           </div>
         </nav>

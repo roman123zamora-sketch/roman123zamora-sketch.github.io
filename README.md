@@ -29,7 +29,8 @@ engine and a configurable conversion from evaluation.
 ```text
 index.html                     GitHub Pages entry point and shared navigation markup
 assets/
-  favicon.svg                  Browser tab icon
+  favicon.svg                  Browser tab and header brand (Staunton rook)
+  pieces/                      Shared SVG artwork and additional army palettes
 styles/
   site.css                     Stylesheet entry point
   base.css                     Shared colors, layouts, navigation, and controls
@@ -87,6 +88,10 @@ tests/
 reference/
   roblox-client.luau           Original Roblox client retained for reference
 ```
+
+## Piece artwork
+
+The board, lessons, puzzles, analysis, promotions, captured pieces, avatars, and drag ghosts use the assets in `assets/pieces/`. All SVGs share a canvas and baseline. Edit the hand-drawn paths or palettes in `scripts/build-piece-art.mjs` and run `node scripts/build-piece-art.mjs` to regenerate the pieces and matching rook emblem. The renderer recognizes the four historical army colors and gray, but the current web game only offers standard chess.
 
 ## Run locally
 
