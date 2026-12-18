@@ -1,0 +1,198 @@
+/* Shared rhythm for navigation, workspace controls and browse pages. */
+:root {
+  --radius: .5rem;
+  --panel-radius: .75rem;
+  --space: clamp(.75rem, 2.15vw, 1.75rem);
+  --panel-padding: clamp(.75rem, 1.45vw, 1.125rem);
+  --section-gap: clamp(1rem, 2.1vw, 1.5rem);
+  --gap-stack: .75rem;
+}
+.topbar { z-index: 2; }
+.topbar nav { align-items: stretch; }
+.topbar nav a { min-block-size: var(--control-size); border-radius: var(--radius); }
+.section-title { margin-block: 0 var(--gap-stack); }
+.section-kicker + .section-title { margin-block-start: var(--gap-tight); }
+.section-title::after { display: none; }
+
+:where(.panel, dialog, .board-action-groups) :where(fieldset, label, .action-row, .inset) {
+  min-inline-size: 0;
+}
+:where(dialog, .panel, .board-action-bar) :where(button:not(.square), select, input, textarea) {
+  max-inline-size: 100%;
+}
+:where(dialog, .panel) :where(select, textarea) { min-inline-size: 0; }
+.dialog-backdrop { overscroll-behavior: contain; }
+:is(.settings-dialog, .promotion-dialog, .result-dialog, .review-loader) {
+  max-inline-size: min(calc(100% - 2 * var(--dialog-inset)), 36rem);
+  max-block-size: calc(100dvh - 2 * var(--dialog-inset));
+  border-radius: var(--panel-radius);
+}
+:is(.settings-heading, .result-dialog .action-row, .board-action-bar) { gap: var(--gap-control); }
+.board-action-bar button { max-inline-size: 100%; }
+:is(.move-list, .opening-moves) { scroll-padding-block: var(--gap-control); }
+:is(.clock, .board-status, .review-analysis, .learn-feedback) { border-radius: var(--radius); }
+:is(.profile-columns, .profile-summary, .profile-insights) { gap: var(--section-gap); }
+.profile-stats > div { border-radius: var(--radius); }
+
+@media (width > 70rem), (width > 49rem) and (pointer: fine) {
+  body:not(.signed-out) > main:has(.board-layout) {
+    --board-gap: clamp(2.875rem, 4vw, 3.5rem);
+    max-inline-size: 108rem;
+    padding-inline: var(--panel-padding);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--stroke) transparent;
+  }
+  .board-layout > :is(.panel, .learn-switcher, .learn-catalog):not(.board-stage) {
+    margin-block-start: var(--board-caption);
+    block-size: auto;
+    max-block-size: max(12rem, calc(var(--workspace-height) - var(--board-caption) - var(--gap-stack)));
+    border: 1px solid var(--stroke);
+    background-image: none;
+  }
+}
+@media (width <= 37rem) {
+  .topbar { row-gap: var(--gap-tight); }
+  .topbar nav a { min-block-size: var(--control-size); }
+  .board-layout .board-stage { --board-caption: 2.75rem; }
+  .board-layout .board-action-bar { margin-block-start: var(--gap-stack); }
+  .profile-stats { gap: var(--gap-control); }
+}
+@media (max-height: 32rem) and (min-width: 50rem) {
+  .board-layout .board-action-bar { margin-block-start: var(--gap-control); }
+}
+
+/* Learn: click any card to play; browse numbered drills only when you want to. */
+.learn-academy {
+  padding-block: 0 var(--section-gap);
+}
+.academy-masthead {
+  min-block-size: 0;
+  padding: clamp(.85rem, 2.1vw, 1.5rem);
+  border: 1px solid var(--stroke);
+  border-radius: var(--panel-radius);
+}
+.academy-masthead h1 { font-size: clamp(1.85rem, 1.25rem + 2.2vw, 2.9rem); }
+.academy-illustration { max-inline-size: 8rem; justify-self: center; }
+.academy-tracks { gap: var(--gap-control); margin-block: var(--gap-stack) var(--section-gap); }
+.academy-next { padding: var(--gap-stack); margin-block-end: var(--gap-stack); border-radius: var(--panel-radius); }
+.exercise-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  align-items: end;
+  gap: var(--gap-stack);
+}
+.exercise-filters label {
+  display: grid;
+  min-inline-size: 0;
+  gap: var(--gap-tight);
+  color: var(--muted);
+  font-size: .8rem;
+  font-weight: 650;
+}
+.exercise-filters :is(input, select) { inline-size: 100%; }
+.exercise-status { margin-block: var(--gap-stack) var(--gap-control); color: var(--muted); font-size: .8rem; }
+.exercise-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: var(--gap-stack);
+  align-items: start;
+}
+.exercise-results > .empty-state { grid-column: 1 / -1; }
+.exercise-card {
+  min-inline-size: 0;
+  border: 1px solid var(--stroke);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.exercise-launch {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--gap-control);
+  min-block-size: 5.2rem;
+  padding: var(--gap-stack);
+  border: 0;
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  text-align: start;
+}
+.exercise-card-label { min-inline-size: 0; overflow-wrap: anywhere; }
+.exercise-card-label strong, .exercise-card-label small { display: block; }
+.exercise-card-label strong { font-size: 1rem; }
+.exercise-card-label small { margin-block-start: var(--gap-tight); color: var(--muted); font-weight: 500; }
+.exercise-card-arrow { display: grid; place-items: center; color: var(--ice); }
+.exercise-picker { border-block-start: 1px solid var(--stroke); }
+.exercise-picker summary {
+  min-block-size: var(--control-size);
+  padding-inline: var(--gap-stack);
+  align-content: center;
+  cursor: pointer;
+  border-radius: 0 0 var(--panel-radius) var(--panel-radius);
+  color: var(--ice);
+  font-size: .84rem;
+}
+@media (hover: hover) {
+  .exercise-picker summary:hover { background: var(--button-hover); }
+}
+.exercise-picker .puzzle-number-grid {
+  padding: 0 var(--gap-stack) var(--gap-stack);
+  grid-template-columns: repeat(auto-fill, minmax(2.8rem, 1fr));
+}
+.exercise-more { margin-block-start: var(--gap-stack); }
+@media (width <= 37rem) {
+  .learn-academy { padding-inline: .25rem; }
+  .academy-tracks button { min-block-size: 3.35rem; }
+  .academy-tracks button img { inline-size: 1.65rem; }
+  .academy-masthead p { font-size: .85rem; }
+  .exercise-filters { gap: var(--gap-control); }
+  .exercise-launch { min-block-size: 3.65rem; }
+}
+
+/* A narrow panel is not a narrow screen: keep icon labels intact wherever it docks. */
+.puzzle-picker { container-type: inline-size; }
+.puzzle-mode-buttons { grid-auto-rows: 1fr; }
+.puzzle-mode-buttons .icon-label-button { padding-inline: var(--gap-tight); }
+.puzzle-mode-buttons .icon-label-button span { overflow-wrap: normal; }
+@container (width < 14rem) {
+  .puzzle-mode-buttons .icon-label-button {
+    flex-direction: column;
+    gap: var(--gap-tight);
+    min-block-size: 3.25rem;
+  }
+}
+@container (width < 10rem) {
+  .puzzle-mode-buttons { grid-template-columns: minmax(0, 1fr); }
+  .puzzle-mode-buttons .icon-label-button { flex-direction: row; }
+}
+.puzzle-battle label:has(input[type="checkbox"]) {
+  justify-content: flex-start;
+  min-block-size: var(--control-size);
+}
+@media (width > 37rem) {
+  .board-layout.puzzle-battle {
+    max-inline-size: 72rem;
+    margin-inline: auto;
+    --battle-side: max(12rem, min(18rem, 26%));
+    grid-template-columns: minmax(0, var(--board-width)) var(--battle-side);
+    grid-template-areas: "board right";
+    justify-content: center;
+    align-items: start;
+  }
+  .puzzle-battle .board-stage {
+    inline-size: 100%;
+    padding-inline: 0;
+  }
+  .puzzle-battle { --board-width: min(44rem, max(17rem, calc(100svh - 8.5rem)), calc(100% - var(--battle-side) - var(--layout-gap))); }
+}
+@media (width <= 37rem) {
+  .topbar nav a { flex-direction: column; gap: .12rem; line-height: 1.15; }
+  .topbar nav a .ui-glyph { inline-size: .95rem; block-size: .95rem; }
+}
+@media (37rem < width <= 49rem), (37rem < width <= 70rem) and (pointer: coarse) {
+  main:has(.board-layout) { --board-gap: 2.75rem; }
+}
+@media (width > 37rem) {
+  .puzzle-battle > .puzzle-library-panel { margin-block-start: var(--board-caption); }
+}

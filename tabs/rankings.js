@@ -77,7 +77,7 @@ export default function rankings(content) {
     return () => { generation++; };
   }
 
-  panel.innerHTML = `<p class="section-kicker">Community</p><h1 class="section-title">Rankings</h1>
+  panel.innerHTML = `<h1 class="section-title">Rankings</h1>
     <div class="ranking-categories" aria-label="Time control">${categories.map(type =>
       `<button type="button" data-category="${type}">${title(type)}</button>`).join("")}</div>
     <form class="rank-search" role="search"><label>Search by username <input name="q" maxlength="24" type="search"></label>

@@ -31,7 +31,7 @@ export function openOpening(panel, lesson, home, start) {
   panel.innerHTML = `
     <div class="learn-workspace board-layout opening-workspace">
       <header class="learn-context panel">
-        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Course</span></button>
+        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Back to exercises</span></button>
         <h1 tabindex="-1"></h1>
         <ul class="opening-variations" aria-label="Variations in this opening"></ul>
       </header>
@@ -55,7 +55,7 @@ export function openOpening(panel, lesson, home, start) {
           <button type="button" data-back>Back</button>
           <button type="button" data-replay>Replay</button>
           <button type="button" data-decision hidden>Back to decision</button>
-          <button type="button" data-return hidden>Return to lesson</button>
+          <button type="button" data-return hidden>Return to opening</button>
           <button type="button" data-explore hidden>Explore position</button>
         </div>
       </section>
@@ -192,7 +192,7 @@ export function openOpening(panel, lesson, home, start) {
     feedback.textContent = notice || (pending ? "That move is outside this line." :
       viewedPly !== undefined ? "Viewing move history." :
       exploring !== null ? "Explore any legal move." :
-      !options.length ? "Line complete. Replay it or return to the course." : "");
+      !options.length ? "Line complete. Replay it or return to Learn." : "");
     drawMoveList($(".opening-moves"), frames.slice(1).map((entry, index) => ({
       ...entry.move, san: entry.san, color: frames[index].state.turn, number: frames[index].state.fullmove
     })), viewedPly ?? ply(), viewPly);

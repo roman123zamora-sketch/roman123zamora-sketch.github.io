@@ -37,6 +37,7 @@ assert.equal((starDisplay(2).match(/data-filled="true"/g) ?? []).length, 2);
 assert.match(heartIcon(false), /data-filled="false"/);
 const source = await readFile(new URL("../tabs/learn.js", import.meta.url), "utf8");
 assert.doesNotMatch(source, /Recommended next|function nextLesson/);
-assert.match(source, /Resume lesson/);
+assert.match(source, /data-continue[^>]*>Resume/);
+assert.doesNotMatch(source, /data-chapter|Exalted Chess \/ Training/);
 execFileSync(process.execPath, [new URL("../scripts/build-interface-art.mjs", import.meta.url).pathname, "--check"]);
 console.log("All 11 original move medals and shared SVGs verified; Learn keeps Resume without recommendations.");

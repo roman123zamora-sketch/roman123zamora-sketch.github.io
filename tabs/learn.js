@@ -18,16 +18,6 @@ const tracks = {
   Openings: { piece: "b", description: "Explore opening plans and playable lines for both colors." },
 };
 
-const chapterNotes = {
-  movement: ["How each piece moves, from pawns to kings.", "n"],
-  fundamentals: ["Capture, protect your pieces, and learn what makes a checkmate.", "r"],
-  intermediate: ["Set up the board, castle, and learn the special rules.", "k"],
-  advanced: ["Think ahead: weigh trades and find short checkmates.", "q"],
-  checkmates: ["Finish with the right pieces or spot a familiar mating pattern.", "q"],
-  tactics: ["Find pins, forks, and other ways to win material.", "n"],
-  endgames: ["Promote pawns, convert winning positions, and hold difficult draws.", "k"],
-};
-
 export default function learn(content) {
   const key = accountStorageKey(progressKey);
   let saved;
@@ -41,14 +31,19 @@ export default function learn(content) {
   let closeExercise;
   let view;
   let lastLesson = saved.lastLesson ?? (saved.view?.opening ? undefined : saved.view);
-  const chapters = saved.chapters ?? {};
+  let filter = "";
+  let search = "";
+  let shown = 12;
+  let returnKey;
+  let returnScroll;
+  let returnWindow;
   let category = location.hash.startsWith("#learn/practice") ? "Practice" : saved.category ?? "Basics";
   if (!Object.hasOwn(tracks, category)) category = "Basics";
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(key, JSON.stringify({ ...saved, learnMenuVersion: 1, expanded, movement, basics, practice, view, lastLesson, chapters, category }));
+  const save = () => writeSetting(key, JSON.stringify({ ...saved, learnMenuVersion: 1, expanded, movement, basics, practice, view, lastLesson, category }));
 
   function exerciseGrid(items, attributes, score) {
     return `<div class="puzzle-number-grid">${items.map((item, index) => {
@@ -58,62 +53,13 @@ export default function learn(content) {
     }).join("")}</div>`;
   }
 
-  function exerciseTopic(title, completed, items, attributes, score) {
-    return `<details class="learn-practice-topic puzzle-menu" name="learn-topic">
-      <summary><span>${title}</span><span class="movement-count">${completed}/${items.length}</span></summary>
-      <div class="practice-exercise-picker">
-        <button type="button" class="learn-row" ${attributes}>
-          <strong>${completed === items.length ? "Replay lesson" : completed ? "Continue" : "Start lesson"}</strong>${lineIcon("forward")}
-        </button>
-        <details class="academy-exercise-levels"><summary>Pick an exercise</summary>
-          ${exerciseGrid(items, attributes, score)}</details>
-      </div>
-    </details>`;
-  }
-
-  function practiceRows(lessons) {
-    return lessons.map(lesson => exerciseTopic(lesson.title,
-      lesson.exercises.filter(exercise => practice[lesson.id]?.includes(exercise.id)).length,
-      lesson.exercises, `data-practice-lesson="${lesson.id}"`,
-      (exercise, index) => practice.scores?.[lesson.id]?.[exercise.id ?? index])).join("");
-  }
-
-  function practiceGroup(group) {
-    if (group.id === "endgames") return practiceRows(allLessons(group));
-    const lists = [];
-    function sortTopics(lessons, sets, other) {
-      const used = new Set();
-      for (const [title, keys] of sets) {
-        const topics = lessons.filter(lesson => keys.includes(lesson.id.slice(9)));
-        topics.forEach(topic => used.add(topic.id));
-        if (topics.length) lists.push([title, topics]);
-      }
-      const rest = lessons.filter(lesson => !used.has(lesson.id));
-      if (rest.length) lists.push([other, rest]);
-    }
-    if (group.id === "checkmates") {
-      for (const section of group.groups ?? []) {
-        if (section.id !== "patterns") { lists.push([section.title, allLessons(section)]); continue; }
-        sortTopics(allLessons(section), [
-          ["Mates along ranks & files", ["back-rank", "pattern-diagonal-corridor", "pattern-h-file", "pattern-lawnmower", "corridor", "epaulette"]],
-          ["Mates in corners & tight spaces", ["pattern-smothered", "pattern-corner", "pattern-smothered-sacrifice", "pattern-kill-box", "pattern-triangle", "dovetail", "swallows-tail", "arabian"]],
-          ["Mates from special moves & checks", ["pattern-promotion", "pattern-discovered-check", "pattern-double-check", "castling-mate", "en-passant-mate"]],
-        ], "Classic named mates");
-      }
-    } else {
-      sortTopics(allLessons(group), [
-        ["Direct attacks", ["pins", "skewers", "forks", "discovered-attacks", "double-check", "x-ray"]],
-        ["Setting up a tactic", ["underpromotion", "clearance", "deflection", "zwischenzug"]],
-      ], "Defense & mixed tactics");
-    }
-    return lists.map(([title, lessons]) => `<details class="academy-topic-group" name="practice-group">
-      <summary><strong>${title}</strong><span>${lessons.length} lessons</span></summary>${practiceRows(lessons)}</details>`).join("");
-  }
   const exitExercise = () => {
     view = undefined;
     save();
-    if (location.hash !== "#learn") location.hash = "#learn";
-    else home(true);
+    if (location.hash !== "#learn") history.replaceState(history.state, "", "#learn");
+    home(true);
+    panel.closest("main").scrollTop = returnScroll ?? 0;
+    window.scrollTo(0, returnWindow ?? 0);
   };
 
   const practicePages = learnPractice.flatMap(function lessonPages(group) {
@@ -121,18 +67,42 @@ export default function learn(content) {
   });
   const allLessons = group => [...(group.lessons ?? []), ...(group.groups ?? []).flatMap(allLessons)];
   const pieceProgress = (piece, step) => movement.completed?.includes(movementExerciseId(piece, step));
-  const getStats = (entry) => {
-    if (entry.id === "movement") {
-      return { lessons: movementLessons.length,
-        total: movementLessons.reduce((sum, piece) => sum + piece.exercises.length, 0),
-        completed: movementLessons.reduce((sum, piece) => sum + piece.exercises.filter((_, step) => pieceProgress(piece, step)).length, 0) };
-    }
-    const lessons = allLessons(entry);
-    const progress = category === "Basics" ? basics : practice;
-    return { lessons: lessons.length, total: lessons.reduce((sum, lesson) => sum + lesson.exercises.length, 0),
-      completed: lessons.reduce((sum, lesson) => sum + lesson.exercises.filter((item, step) =>
-        progress[lesson.id]?.includes(item.id ?? step)).length, 0) };
+  const makeTopic = (lesson, group, type) => {
+    const items = lesson.exercises;
+    const id = lesson.id;
+    const progress = type === "basic" ? basics : practice;
+    return {
+      title: lesson.title, group, items, key: id,
+      attributes: `data-${type}="${id}"`,
+      done: items.filter((item, step) => progress[id]?.includes(item.id ?? step)).length,
+      score: (item, step) => progress.scores?.[id]?.[item.id ?? step],
+    };
   };
+  function topics() {
+    if (category === "Practice") return learnPractice.flatMap(group =>
+      allLessons(group).map(lesson => makeTopic(lesson, group.title, "practice-lesson")));
+    return [
+      ...movementLessons.map((piece, index) => ({
+        title: piece.name, group: "Piece movement", items: piece.exercises,
+        key: `piece-${index}`, attributes: `data-movement="${index}"`,
+        done: piece.exercises.filter((_, step) => pieceProgress(piece, step)).length,
+        score: (_, step) => movement.scores?.[movementExerciseId(piece, step)],
+      })),
+      ...basicLevels.flatMap(level => allLessons(level).map(lesson => makeTopic(lesson, level.title, "basic"))),
+    ];
+  }
+  function topicCard({title, group, items, key, attributes, done, score}) {
+    return `<article class="exercise-card">
+      <button type="button" class="exercise-launch" ${attributes} data-focus-key="${key}" aria-label="${done && done < items.length ? "Continue" : "Play"}: ${title}">
+        <span class="exercise-card-label"><strong>${title}</strong><small>${group} · ${done}/${items.length} complete</small></span>
+        <span class="exercise-card-arrow">${lineIcon("forward")}</span>
+      </button>
+      <details class="exercise-picker" name="exercise-picker"><summary>Pick an exercise</summary>
+        ${exerciseGrid(items, attributes, score)}
+      </details>
+    </article>`;
+  }
+
   function lessonName(entry) {
     if (entry.movement) return movementLessons[entry.piece]?.name;
     return (entry.basic ? basicLevels : learnPractice).flatMap(allLessons)
@@ -149,7 +119,7 @@ export default function learn(content) {
     panel.innerHTML = `
       <div class="learn-academy">
         <header class="academy-masthead">
-          <div><p class="section-kicker">Exalted Chess / Training</p>
+          <div>
           <h1 tabindex="-1">Learn chess</h1>
           <p>Start with the rules, build a skill, or study an opening.</p></div>
           <div class="academy-illustration" aria-hidden="true">${pieceArt("n")}${pieceArt("k")}${pieceArt("p")}</div>
@@ -166,7 +136,7 @@ export default function learn(content) {
     for (const button of panel.querySelectorAll("[data-category]")) {
       button.onclick = () => {
         category = button.dataset.category;
-        chapters[category] = undefined;
+        filter = ""; search = ""; shown = 12;
         save();
         for (const option of panel.querySelectorAll("[data-category]")) {
           option.setAttribute("aria-pressed", String(option === button));
@@ -175,20 +145,16 @@ export default function learn(content) {
       };
     }
     renderCatalog();
-    if (focus) (panel.querySelector("[data-chapter-heading]") ?? panel.querySelector("h1")).focus();
+    if (focus) {
+      const origin = [...panel.querySelectorAll("[data-focus-key]")].find(button => button.dataset.focusKey === returnKey);
+      (origin ?? panel.querySelector("h1")).focus({preventScroll: true});
+    }
   }
 
-  function renderCatalog(shiftFocus = false) {
+  function renderCatalog() {
     const catalog = panel.querySelector(".learn-catalog-content");
-    const groups = {
-      Basics: [{ id: "movement", title: "Piece Movement" }, ...basicLevels],
-      Practice: learnPractice,
-    };
-    const entries = groups[category];
-    const selected = entries?.find(entry => entry.id === chapters[category]);
     const archived = lastLesson && (category === "Practice" ? lastLesson.practiceLesson :
       category === "Basics" ? lastLesson.basic || lastLesson.movement : false) && lessonName(lastLesson);
-    const resumeTitle = archived || "";
     const openingCatalog = () => `
         ${[["w", "White openings"], ["b", "Black defenses"]].map(([side, title]) => `
           <section class="learn-catalog-group opening-group">
@@ -212,60 +178,68 @@ export default function learn(content) {
               </details>`).join("")}
           </section>`).join("")}
       `;
-    const lessonRows = entry => category === "Practice" ? practiceGroup(entry) :
-      entry.id === "movement" ? movementLessons.map((piece, index) => exerciseTopic(piece.name,
-        piece.exercises.filter((_, step) => pieceProgress(piece, step)).length,
-        piece.exercises, `data-movement="${index}"`, (_, step) => movement.scores?.[movementExerciseId(piece, step)])).join("") :
-      entry.lessons.map(lesson => exerciseTopic(lesson.title,
-        lesson.exercises.filter((item, step) => basics[lesson.id]?.includes(item.id ?? step)).length,
-        lesson.exercises, `data-basic="${lesson.id}"`, (item, index) => basics.scores?.[lesson.id]?.[item.id ?? index])).join("");
-    if (!entries) {
-      catalog.innerHTML = `<h2 id="learn-category-heading" data-chapter-heading tabindex="-1">Opening library</h2>${openingCatalog()}`;
-    } else if (selected) {
-      const { completed, total, lessons } = getStats(selected);
-      catalog.innerHTML = `<button type="button" class="academy-back" data-chapter="">${lineIcon("back")}<span>All ${category.toLowerCase()} chapters</span></button>
-        <header class="academy-chapter-heading"><div><p class="section-kicker">${category} / Chapter ${entries.indexOf(selected) + 1}</p>
-        <h2 id="learn-category-heading" data-chapter-heading tabindex="-1">${selected.title}</h2>
-        <p>${chapterNotes[selected.id][0]}</p></div>
-        <div class="academy-chapter-count">${completed} of ${total} exercises complete <span>${lessons} lessons</span></div></header>
-        <div class="academy-lessons">${lessonRows(selected)}</div>`;
+    if (category === "Openings") {
+      catalog.innerHTML = `<h2 id="learn-category-heading">Opening library</h2>${openingCatalog()}`;
     } else {
-      catalog.innerHTML = `${resumeTitle ? `<div class="academy-next">
-        <div><p class="section-kicker">Pick up where you left off</p><strong>${resumeTitle}</strong></div>
-        <button type="button" data-continue class="primary">Resume lesson ${lineIcon("forward")}</button>
+      const choices = topics();
+      const options = [...new Set(choices.map(topic => topic.group))];
+      catalog.innerHTML = `${archived ? `<div class="academy-next">
+        <strong>${archived}</strong>
+        <button type="button" data-continue data-focus-key="resume" class="primary">Resume ${lineIcon("forward")}</button>
         </div>` : ""}
-        <div class="academy-list-heading"><h2 id="learn-category-heading" data-chapter-heading tabindex="-1">${category} chapters</h2>
-          <span>${entries.length} chapters</span></div>
-        <div class="academy-chapters">${entries.map((entry, index) => {
-          const { lessons, total, completed } = getStats(entry);
-          const [description, piece] = chapterNotes[entry.id];
-          return `<button class="academy-chapter" type="button" data-chapter="${entry.id}">
-            <span class="academy-chapter-index">CHAPTER ${String(index + 1).padStart(2, "0")}</span>
-            ${pieceArt(piece)}<strong>${entry.title}</strong><span class="academy-chapter-description">${description}</span>
-            <span class="academy-chapter-meta">${lessons} lessons <span aria-hidden="true">·</span> ${completed}/${total} exercises complete <span class="academy-chapter-arrow">${lineIcon("forward")}</span></span>
-          </button>`;
-        }).join("")}</div>`;
+        <div class="academy-list-heading"><h2 id="learn-category-heading">${category} exercises</h2></div>
+        <div class="exercise-filters">
+          <label>Find an exercise<input type="search" data-exercise-search placeholder="${category === "Practice" ? "Try forks or endgames" : "Try pawn or castling"}" autocomplete="off"></label>
+          <label>Topic<select data-exercise-filter><option value="">All topics</option>${options.map(name =>
+            `<option>${name}</option>`).join("")}</select></label>
+        </div>
+        <p class="exercise-status" role="status"></p>
+        <div class="exercise-results"></div>
+        <button type="button" class="exercise-more" hidden>Show more exercises</button>`;
+      const input = catalog.querySelector("[data-exercise-search]");
+      const select = catalog.querySelector("[data-exercise-filter]");
+      const results = catalog.querySelector(".exercise-results");
+      const more = catalog.querySelector(".exercise-more");
+      function update(moveFocus = false) {
+        const words = search.trim().toLowerCase().split(/\s+/);
+        const matches = choices.filter(topic => (!filter || topic.group === filter) &&
+          words.every(word => `${topic.title} ${topic.group}`.toLowerCase().includes(word)));
+        const previous = results.children.length;
+        results.innerHTML = matches.slice(0, shown).map(topicCard).join("") ||
+          '<p class="empty-state">No matches. Try another search or choose All topics.</p>';
+        catalog.querySelector(".exercise-status").textContent = matches.length
+          ? `Showing ${Math.min(shown, matches.length)} of ${matches.length} topics`
+          : "0 topics";
+        more.hidden = matches.length <= shown;
+        if (moveFocus) results.children[previous]?.querySelector(".exercise-launch")?.focus();
+      }
+      input.value = search;
+      select.value = filter;
+      input.oninput = () => { search = input.value; shown = 12; update(); };
+      select.onchange = () => { filter = select.value; shown = 12; update(); };
+      more.onclick = () => { shown += 12; update(true); };
+      update();
     }
-    const main = panel.closest("main");
-    if (shiftFocus) {
-      main.scrollTop = 0;
-      catalog.querySelector("[data-chapter-heading]")?.focus();
-    }
-    for (const button of catalog.querySelectorAll("[data-chapter]")) {
-      button.onclick = () => { chapters[category] = button.dataset.chapter || undefined; save(); renderCatalog(true); };
-    }
-    const resume = catalog.querySelector("[data-continue]");
-    if (resume) resume.onclick = () => openView(lastLesson.movement ? { ...lastLesson, practiceStep: undefined } : lastLesson);
     for (const group of catalog.querySelectorAll("details[data-section]")) {
       group.ontoggle = () => { expanded[group.dataset.section] = group.open; save(); };
     }
-    for (const button of catalog.querySelectorAll("[data-opening], [data-basic], [data-practice-lesson], [data-movement]")) {
-      button.onclick = () => {
+    catalog.onclick = event => {
+      const button = event.target.closest("button");
+      if (!button || !button.matches("[data-continue], [data-opening], [data-basic], [data-practice-lesson], [data-movement]")) return;
+      returnKey = button.dataset.focusKey ?? button.closest(".exercise-card")?.querySelector(".exercise-launch")?.dataset.focusKey;
+      returnScroll = panel.closest("main").scrollTop;
+      returnWindow = window.scrollY;
+      if (button.hasAttribute("data-continue")) openView(lastLesson);
+      else {
         const { opening, basic, practiceLesson, step, movement: piece, start } = button.dataset;
         openView(opening ? { opening } : basic ? { basic, practiceStep: step } :
           practiceLesson ? { practiceLesson, practiceStep: step } : { movement: true, piece: Number(piece), practiceStep: step }, start);
-      };
-    }
+      }
+      panel.closest("main").scrollTop = 0;
+      window.scrollTo(0, 0);
+      panel.querySelector("h1")?.setAttribute("tabindex", "-1");
+      panel.querySelector("h1")?.focus({preventScroll: true});
+    };
   }
 
   function openView(next, start) {

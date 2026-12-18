@@ -17,23 +17,23 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
       <header class="learn-context panel">
-        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Course</span></button>
+        <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Back to exercises</span></button>
         <h1 tabindex="-1"></h1><p data-description></p>
       </header>
-      <section class="learn-position board-stage" aria-label="Lesson board">
+      <section class="learn-position board-stage" aria-label="Exercise board">
         <div class="puzzle-caption"><p class="learn-turn" data-turn></p><span class="puzzle-stars" data-stars role="img"></span></div><div class="board-slot" aria-busy="true"></div>
       </section>
-      <section class="learn-practice panel" aria-label="Lesson exercises">
+      <section class="learn-practice panel" aria-label="Exercises">
         <div class="movement-exercise">
           <h2 data-number></h2><p data-instruction></p>
           <p class="learn-feedback" role="status"></p>
           <div class="action-row">
             <button type="button" data-retry hidden>Try again</button>
             <button type="button" data-replay-decision hidden>Replay last decision</button>
-            <button type="button" class="primary" data-replay hidden>Replay lesson</button>
+            <button type="button" class="primary" data-replay hidden>Replay exercise</button>
           </div>
         </div>
-        <details class="academy-exercise-browser"><summary>Browse lessons &amp; exercises</summary><div class="movement-list" role="group" aria-label="${level.title} lessons"></div></details>
+        <details class="academy-exercise-browser"><summary>Pick an exercise</summary><div class="movement-list" role="group" aria-label="${level.title} exercises"></div></details>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece">
