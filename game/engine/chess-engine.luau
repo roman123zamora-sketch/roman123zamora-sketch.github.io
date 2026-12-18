@@ -160,8 +160,14 @@ end
 
 local function standardVisit(engine,state,depth,alpha,beta,search,ply,qPly,key)
  if not admitNode(search) then return nil end
- local inCheck=engine.inCheck(state,state.turn)
  local count=repetitions(search,key)
+ -- An exact cached score already established that the position is not terminal.
+ -- Only reuse it in the same full/reduced search mode and without draw history.
+ local entry=depth>0 and search.table[key] or nil
+ if entry and state.halfmove==0 and count<3 and entry.depth>=depth and entry.score
+   and (entry.flag=="exact" or (entry.flag=="lower" and entry.score>=beta)
+    or (entry.flag=="upper" and entry.score<=alpha)) then return entry.score end
+ local inCheck=engine.inCheck(state,state.turn)
  local quietLeaf=depth<=0 and not inCheck
  local moves
  if not quietLeaf then
@@ -183,25 +189,29 @@ local function standardVisit(engine,state,depth,alpha,beta,search,ply,qPly,key)
  if best>=beta then return best end
  alpha=math.max(alpha,best)
 
- -- Reversible history affects draw claims. Reuse scores only immediately
- -- after an irreversible move; elsewhere a cached move is only an ordering hint.
- local entry=depth>0 and search.table[key] or nil
- if entry and state.halfmove==0 and entry.depth>=depth and entry.score then
-  if entry.flag=="exact" or (entry.flag=="lower" and entry.score>=beta)
-   or (entry.flag=="upper" and entry.score<=alpha) then return entry.score end
- end
  orderMoves(state,moves,entry and entry.move,search,ply)
 
  local bestMove
- for _,move in ipairs(moves) do
+ for moveIndex,move in ipairs(moves) do
   local child=engine.searchApply(state,move)
   local childKey=engine.positionKey(child)
   search.path[childKey]=(search.path[childKey] or 0)+1
   local reply
   if bestMove and depth>=3 and alpha+1<beta then
-   reply=standardVisit(engine,child,depth-1,-alpha-1,-alpha,search,ply+1,0,childKey)
-   if reply~=nil and -reply>alpha and -reply<beta then
-    reply=standardVisit(engine,child,depth-1,-beta,-alpha,search,ply+1,0,childKey)
+   -- Only elite Teacher uses late-move reductions. Never reduce a capture,
+   -- pawn move, check, evasion, castle, killer, or a potential draw claim.
+   -- A move that could improve alpha always gets its full-depth search.
+   local reduce=search.lateQuiet and depth>=4 and moveIndex>=5 and not inCheck
+    and math.abs(alpha)<500 and state.halfmove<94 and repetitions(search,childKey)<3
+    and not move.special and not move.promotion and not state.board[move.to]
+    and state.board[move.from]:sub(2,2)~="P" and move.searchId~=search.killers[ply]
+    and not engine.inCheck(child,child.turn)
+   if reduce then reply=standardVisit(engine,child,depth-2,-alpha-1,-alpha,search,ply+1,0,childKey) end
+   if not reduce or (reply~=nil and -reply>alpha) then
+    reply=standardVisit(engine,child,depth-1,-alpha-1,-alpha,search,ply+1,0,childKey)
+    if reply~=nil and -reply>alpha and -reply<beta then
+     reply=standardVisit(engine,child,depth-1,-beta,-alpha,search,ply+1,0,childKey)
+    end
    end
   else
    reply=standardVisit(engine,child,depth-1,-beta,-alpha,search,ply+1,depth<=0 and qPly+1 or 0,childKey)
@@ -244,13 +254,13 @@ local profiles={
  [1200]={depth=3,timeMs=185,nodes=8500,sight=.09,spread=29,loss=250,localFocus=17},
  [1400]={depth=4,timeMs=215,nodes=11500,sight=.05,spread=22,loss=155,localFocus=10},
  [1600]={depth=4,timeMs=260,nodes=15500,sight=.02,spread=15,loss=90,localFocus=6},
- [1800]={depth=5,timeMs=300,nodes=21000},
- [2000]={depth=5,timeMs=350,nodes=26000},
- [2200]={depth=6,timeMs=420,nodes=34000},
- [2400]={depth=7,timeMs=500,nodes=44000},
- [2600]={depth=8,timeMs=670,nodes=66000,quietTolerance=12},
- [2800]={depth=9,timeMs=860,nodes=85000,quietTolerance=8},
- [3000]={depth=10,timeMs=1080,nodes=110000,quietTolerance=5},
+ [1800]={depth=5,timeMs=420,nodes=27000},
+ [2000]={depth=6,timeMs=465,nodes=33000},
+ [2200]={depth=7,timeMs=500,nodes=42000},
+ [2400]={depth=8,timeMs=690,nodes=62000,elite=true,tableLimit=8192},
+ [2600]={depth=9,timeMs=900,nodes=86000,elite=true,tableLimit=12288},
+ [2800]={depth=10,timeMs=1130,nodes=114000,elite=true,tableLimit=16384},
+ [3000]={depth=11,timeMs=1400,nodes=150000,elite=true,tableLimit=24576},
  Max={depth=12,timeMs=1850,nodes=220000,tableLimit=16384}
 }
 
@@ -326,12 +336,13 @@ function Bot.choose(engine,state,rating,options)
  if rating=="Max" then profile=profiles.Max
  elseif options.gameplay then profile=profiles[math.floor((rating+100)/200)*200]
  end
+ local elite=profile and profile.elite
  local effort=profile and 0 or math.clamp((rating-400)/2000,0,1)
  local limits=Bot.limits
  local maxDepth=math.floor(math.clamp(options.depth or (profile and profile.depth or 2+effort*(limits.depth-2)),1,12))
  local search={deadline=clock()+(options.timeMs or (profile and profile.timeMs or limits.timeMs))/1000,clock=clock,
   checkpoint=options.checkpoint,lastYield=clock(),maxNodes=options.nodes or (profile and profile.nodes or math.floor(3200+effort*(limits.nodes-3200))),
-  nodes=0,entries=0,tableLimit=profile and profile.tableLimit or 4096,table={},history={},killers={},path={},
+  nodes=0,entries=0,lateQuiet=elite and not options.lines,tableLimit=profile and profile.tableLimit or 4096,table={},history={},killers={},path={},
   rootPositions=state.positions or {}}
  local moves=options.rootMoves or engine.allLegal(state)
  if #moves==0 then return nil end
@@ -342,14 +353,7 @@ function Bot.choose(engine,state,rating,options)
  local best=moves[1]
  local completed,completedScore=0,nil
  local candidates, tiedMoves
- local varyTies=profile and not profile.sight and rating~="Max"
- -- A narrow, exact score window permits small stylistic differences only in
- -- balanced positions with quiet alternatives and enough completed search.
- local tolerance=profile and profile.quietTolerance or 0
- if tolerance>0 and engine.inCheck(state,state.turn) then tolerance=0 end
- local function quiet(move)
-  return not (state.board[move.to] or move.promotion or move.special=="enpassant")
- end
+ local varyTies=profile and not profile.sight and not elite and rating~="Max"
  local function rootLine(move,score,depth)
   local line={move=move,score=score}
   if not options.variations then return line end
@@ -377,7 +381,6 @@ function Bot.choose(engine,state,rating,options)
    local score
    -- Search one point below alpha so an equal score is exact, rather than an upper bound.
    local margin=varyTies and 1 or 0
-   if depth>=3 and iterationBest and quiet(iterationBest) and quiet(move) and math.abs(alpha)<100 then margin+=tolerance end
    local lower=collect and -MATE or math.max(-MATE,alpha-margin)
    local child=engine.searchApply(state,move)
    local key=engine.positionKey(child)
@@ -397,7 +400,7 @@ function Bot.choose(engine,state,rating,options)
     alpha=score
     iterationBest=move
     if varyTies then iterationTies={{move=move,score=score}} end
-   elseif varyTies and (score==alpha or (margin>1 and score>lower)) then
+   elseif varyTies and score==alpha then
     table.insert(iterationTies,{move=move,score=score})
    end
   end
@@ -428,18 +431,26 @@ end
 function Bot.teacherMove(engine,state,rating,book,options)
  options=options or {}
  rating=Bot.clampRating(rating)
+ options=table.clone(options)
  options.gameplay=true
  local random=options.random or math.random
  local position=engine.positionKey(state)
- local moves=book[position]
- local familiarity=rating=="Max" and 1 or math.clamp((rating-200)/1800,0,1)
- if moves and state.halfmove<100 and ((state.positions or {})[position] or 0)<3 and random()<.23+.77*familiarity then
+ local elite=rating=="Max" or rating>=2400
+ -- The Learn book includes instructional branches. Elite Teacher can use
+ -- only independently checked moves from a separate allowlist.
+ local library=elite and options.verifiedBook or (not elite and book or nil)
+ local moves=library and library[position]
+ local familiarity=elite and 1 or math.clamp((rating-200)/1800,0,1)
+ if moves and state.halfmove<100 and ((state.positions or {})[position] or 0)<3
+  and (elite or random()<.23+.77*familiarity) then
   local matching={}
   for _,move in ipairs(engine.allLegal(state)) do
    if table.find(moves,move.from..move.to..(move.promotion or "")) then table.insert(matching,move) end
   end
   if #matching>0 then
-   return matching[math.min(#matching,1+math.floor(random()*#matching))],{depth=0,book=true}
+   local pick=elite and 1 or math.min(#matching,1+math.floor(random()*#matching))
+   if elite then table.sort(matching,function(a,b) return moveId(a)<moveId(b) end) end
+   return matching[pick],{depth=0,book=true,verifiedBook=elite or nil}
   end
  end
  return Bot.choose(engine,state,rating,options)

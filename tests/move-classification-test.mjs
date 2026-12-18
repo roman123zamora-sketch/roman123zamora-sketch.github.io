@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRuntime } from "../game/luau-runtime.js";
 import { gradeLoss } from "../game/winning-odds.js";
-import { assessMove, lossGrade, reviewClassification } from "../game/move-review.js";
+import { analyzeReviewMove, assessMove, lossGrade, reviewClassification } from "../game/move-review.js";
 
 const run = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
 const call = (op, data) => run(op, 1, 1, data);
@@ -29,7 +29,7 @@ assert.deepEqual([black.result.mateReply.from, black.result.mateReply.to], ["d1"
 const forced = await grade(state({ a1: "wK", a8: "bR", c3: "bK" }, "w"), { from: "a1", to: "b1" }, "w");
 assert.equal(forced.label, "Forced Move");
 const allMated = await grade(state({ e8: "wK", a7: "bQ", h4: "bR", h1: "bK" }, "w"), { from: "e8", to: "f8" }, "w");
-assert.equal(allMated.label, "Best Move");
+assert.equal(allMated.label, "Forced Move");
 assert.equal(allMated.result.unavoidableMate, true);
 assert.deepEqual(assessMove(allMated.result, { side: "w" }).tags, ["Unavoidable Mate"]);
 assert(allMated.result.mateReply);
@@ -162,3 +162,26 @@ const forwardPlies = [];
 await prepareReviewGrades(replayTools, uniqueFrames, moves, reviewMatch,
   (_done, _total, ply) => forwardPlies.push(ply), { focus: () => 2 });
 assert.deepEqual(forwardPlies, [2, 3, 1], "Review prepares the next move before returning to earlier positions");
+
+
+const neutral = { ...choices, bestScore: cp(130), playedScore: draw };
+const neutralA = assessMove(neutral, { side: "w", rating: 2800, opponent: 400, pace: "bullet" });
+const neutralB = assessMove({ ...neutral, bestScore: cp(-130) }, { side: "b", rating: 1200, opponent: 2400 });
+assert.equal(neutralA.badge, neutralB.badge);
+assert.equal(neutralA.odds.loss, neutralB.odds.loss);
+const openingInaccuracy = { ...choices, bestScore: cp(0), playedScore: cp(-40), depth: 4 };
+assert.equal(assessMove(openingInaccuracy, { side: "w" }, { book: true }).badge, "Inaccuracy");
+assert.equal(assessMove({ ...openingInaccuracy, depth: 1 }, { side: "w" }).badge, null);
+assert.equal(assessMove({ ...openingInaccuracy, playedScore: { ...cp(-40), depth: 0 } }, { side: "w" }).badge, null);
+
+let retried = 0;
+const uncertain = { ...choices, bestScore: cp(0), playedScore: cp(-36), depth: 3 };
+const exact = { ...choices, bestScore: cp(40), playedScore: cp(20), depth: 4 };
+const crossingTools = { async run(_op, payload) { retried++; return payload.refine ? exact : uncertain; } };
+const gradePayload = { state: { turn: "w" }, move: choices.move };
+assert.equal((await analyzeReviewMove(crossingTools, { ...gradePayload, live: true })).provisional, true);
+assert.equal(retried, 1);
+assert.equal(await analyzeReviewMove(crossingTools, gradePayload, uncertain), exact);
+assert.equal(retried, 2);
+assert.equal(assessMove({ ...choices, playedScore: loss, bestScore: loss, unavoidableMate: true }, { side: "w" }).baseGrade, null);
+console.log("Draw symmetry, shaky live grades, deeper full review, and inaccurate book moves verified.");

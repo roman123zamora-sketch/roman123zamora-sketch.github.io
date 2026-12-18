@@ -123,7 +123,7 @@
 
 .result-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; font-size: 1.25rem; }
 
-.match-hint { margin-block-start: .75rem; }
+:is(.match-hint, .teacher-eval-toggle) { margin-block-start: .75rem; }
 
 .players li.turn {
   box-shadow: inset .18rem 0 var(--turn-border);

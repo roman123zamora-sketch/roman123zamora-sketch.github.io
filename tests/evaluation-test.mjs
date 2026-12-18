@@ -111,8 +111,44 @@ bar.close();
 console.log("Obsolete scores, staged refinement, orientation and terminal display passed.");
 
 
-const { whiteFill } = await import("../game/evaluation-calculator.js");
+const { createEvaluationCalculator, terminalScore, whiteFill } = await import("../game/evaluation-calculator.js");
 for (const [value, percent] of [[-1000, 0], [-300, 35], [0, 50], [200, 60], [300, 65], [1000, 100]]) {
   assert.equal(whiteFill({ kind: "cp", value }), percent);
 }
 assert.equal(whiteFill({ kind: "mate", side: "b" }), 0);
+
+
+assert.equal(terminalScore({ status: "playing" }, "*", "w"), undefined);
+const teacher = { ...match, botMode: "play", matchId: "teacher" };
+const beforeTeacher = workers.length;
+bar.update(teacher);
+assert(element.hidden);
+bar.update(teacher, null, null, null, { teacherEval: true });
+await tick();
+assert.equal(element.hidden, false);
+assert.equal(workers.length, beforeTeacher + 1);
+bar.update({ ...teacher, mode: "online" }, null, null, null, { teacherEval: true });
+assert(element.hidden);
+assert(workers.at(-1).terminated);
+bar.close();
+
+const depthRuns = [];
+const shallow = { kind: "cp", value: 5, depth: 1 };
+const quickScore = { kind: "cp", value: 25, depth: 3 };
+const deepScore = { kind: "cp", value: 40, depth: 4 };
+let deepRuns = 0;
+const calculator = createEvaluationCalculator(() => ({
+  async run(op) {
+    depthRuns.push(op);
+    return op === "analysisDeep" ? (++deepRuns === 1 ? shallow : deepScore) : quickScore;
+  },
+  close() {}
+}));
+const readout = [], publish = score => { if (score) readout.push(score); };
+await calculator.evaluate(state, publish, assert.fail);
+await calculator.evaluate(state, publish, assert.fail);
+await calculator.evaluate(state, publish, assert.fail);
+assert.deepEqual(readout, [quickScore, quickScore, quickScore, deepScore, deepScore]);
+assert.deepEqual(depthRuns, ["analysis", "analysisDeep", "analysisDeep"]);
+calculator.close();
+console.log("Teacher opt-in, ranked exclusion, unknown result handling, and deeper cache retries passed.");

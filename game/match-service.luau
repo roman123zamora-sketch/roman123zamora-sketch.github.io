@@ -79,7 +79,7 @@ end
 local function pair(m,recipient,terminal)
  if not recipient then m.revision=(m.revision or 0)+1 end
  local state=Chess.public(m.state); local players,ratings,avatars=matchPlayersPayload(m)
- if m.botMode=="guided" or m.mode=="guidedOnline" or m.features and (m.features.eval or m.features.grades) then
+ if m.mode=="bot" or m.mode=="guidedOnline" or m.features and (m.features.eval or m.features.grades) then
   state.openingKey=Chess.positionKey(m.state)
   state.analysis={castling=m.state.castling,ep=m.state.ep,positions=m.state.positions}
  end
@@ -306,7 +306,7 @@ end
 
 local function searchBot(m,engine,generation,rating)
  local position=m.state
- local options={gameplay=true}
+ local options={gameplay=true,verifiedBook=modules.TeacherBook}
  if task.cooperativeSearch then
   options.checkpoint=function()
    task.wait(0)

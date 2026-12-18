@@ -283,7 +283,7 @@ return function(op, time, id, first, second)
    return seed/4294967296
   end
   local move,details=modules.BotEngine.teacherMove(engine,state,first.rating,
-   first.useBook==false and {} or modules.OpeningBook,{random=random,nodes=first.nodes})
+   first.useBook==false and {} or modules.OpeningBook,{random=random,nodes=first.nodes,verifiedBook=first.useBook~=false and modules.TeacherBook or nil})
   return {move=move,details=details}
  end
  if op=="lessonMateProof" or op=="lessonEndgameProof" then

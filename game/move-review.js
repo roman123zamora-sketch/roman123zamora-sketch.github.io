@@ -1,6 +1,6 @@
 import { gradeLoss, winningOdds } from "./winning-odds.js";
 
-export const reviewVersion = 5;
+export const reviewVersion = 6;
 export const sameMove = (a, b) => Boolean(a && b && a.from === b.from && a.to === b.to &&
   (a.promotion || null) === (b.promotion || null));
 
@@ -21,7 +21,13 @@ export function reviewOdds(report, context) {
   const bestWin = estimatedWinChance(report.bestScore, context.side);
   const playedWin = estimatedWinChance(report.playedScore, context.side);
   const winLoss = bestWin == null || playedWin == null ? 0 : Math.max(0, bestWin - playedWin);
-  const expectedLoss = best && played ? gradeLoss(best, played) : 0;
+  // Draw-sensitive grades should not change when ratings, time controls or
+  // board color are changed in the UI. Use neutral expected points there.
+  const neutral = { side: context.side, colorBonus: false };
+  const bestPosition = exactDraw && winningOdds(report.bestScore, neutral);
+  const playedPosition = exactDraw && winningOdds(report.playedScore, neutral);
+  const expectedLoss = bestPosition && playedPosition ? gradeLoss(bestPosition, playedPosition) :
+    best && played ? gradeLoss(best, played) : 0;
   return { best, played, second, bestWin, playedWin, winLoss, exactDraw, expectedLoss,
     loss: exactDraw ? expectedLoss : winLoss };
 }
@@ -41,13 +47,16 @@ function sameScore(a, b) {
 
 export async function analyzeReviewMove(tools, payload, cached) {
   const report = cached ?? await tools.run("reviewMove", { ...payload, classification: true, deep: true });
-  if (!report || report.avoidableMate || report.unavoidableMate || report.missedMate ||
+  if (!report || report.avoidableMate || report.unavoidableMate ||
       report.forced || report.depth == null) return report;
   const { loss } = reviewOdds(report, { side: payload.state.turn });
   const nearCutoff = [2, 5, 10, 20].some(points => Math.abs(loss * 100 - points) < .75);
-  const stable = report.depth >= 3 && !nearCutoff || report.depth >= 4;
-  if (payload.live ? stable : report.depth >= 4 ||
-      report.depth >= 3 && !nearCutoff && !report.brilliant && loss < .10) return report;
+  const stable = report.depth >= 3 && !nearCutoff && !report.brilliant && loss < .10;
+  if (report.depth >= 4 || stable) return report;
+  // Live play should not delay the next turn for an uncertain grade; full
+  // review can retry with a larger budget. Exact tactical proofs are above.
+  if (payload.live) return report.depth < 2 || nearCutoff
+    ? { ...report, provisional: true } : report;
   const refined = await tools.run("reviewMove", { ...payload, classification: true, deep: true, refine: true });
   const strongest = refined && (refined.depth ?? 0) >= report.depth ? refined : report;
   return strongest.depth < 2 ? { ...strongest, provisional: true } : strongest;
@@ -59,13 +68,14 @@ export function assessMove(report, context, { book = false, prior } = {}) {
   const ideal = report.bestScore;
   const actual = report.playedScore;
   const immediate = actual?.kind === "mate" && actual.side === context.side && actual.moves === 1;
-  const verified = !report.provisional && ideal?.depth !== 0;
-  const isBest = Boolean(verified && best && played &&
+  const verified = !report.provisional && ideal?.depth !== 0 && actual?.depth !== 0 &&
+    (report.depth == null || report.depth >= 2);
+  const isBest = Boolean(verified && best && played && !report.unavoidableMate &&
     (sameMove(report.best, report.move) || sameScore(ideal, actual)));
   const materialError = verified && report.materialError;
   const ordinaryGrade = lossGrade(loss * 100);
-  const quality = report.avoidableMate ? "Blunder" : immediate || isBest ? "Best Move" :
-    best && played && (verified || report.unavoidableMate) ? ordinaryGrade : null;
+  const quality = report.avoidableMate ? "Blunder" : report.unavoidableMate ? null :
+    immediate || isBest ? "Best Move" : best && played && verified ? ordinaryGrade : null;
   const tags = [
     report.unavoidableMate && "Unavoidable Mate",
     report.missedMate && "Missed Mate in One",
@@ -85,8 +95,8 @@ export function assessMove(report, context, { book = false, prior } = {}) {
   const brilliant = verified && !materialError && played && loss <= .02 && report.brilliant &&
     played.expected >= .46 && !report.simpleWin;
   const badge = immediate ? "Best Move" : report.avoidableMate ? "Blunder" :
-    report.forced ? "Forced Move" : miss ? "Miss" :
-      book && verified && !materialError && loss < .10 && !report.missedMate ? "Book Move" :
+    report.forced || report.unavoidableMate ? "Forced Move" : miss ? "Miss" :
+      book && verified && !materialError && loss < .05 && !report.missedMate ? "Book Move" :
         brilliant ? "Brilliant" : isBest && important && !report.missedMate ? "Great" : quality;
   return { badge, baseGrade: quality === "Bad" ? "Mistake" : quality, tags, odds, verified };
 }

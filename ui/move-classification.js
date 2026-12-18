@@ -16,7 +16,7 @@ const context = side => ({ side });
 
 function gradeReport(move, report, previous, prior, book) {
   if (!report) return;
-  const priorOdds = prior && !prior.provisional && previous && reviewOdds(prior, context(previous.color));
+  const priorOdds = prior && !prior.provisional && (prior.depth == null || prior.depth >= 2) && previous && reviewOdds(prior, context(previous.color));
   const { badge, baseGrade, tags, odds } = assessMove({ ...report, move }, context(move.color), { book, prior: priorOdds });
   if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags, confidence: report.confidence ?? (report.provisional ? "provisional" : undefined), best: report.best, played: move, bestEval: report.bestScore, playedEval: report.playedScore,
     odds: { ...odds, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
@@ -30,14 +30,14 @@ const positionKeys = new WeakMap();
 function analysisKey(position, move) {
   let key = positionKeys.get(position);
   if (!key) {
-    key = JSON.stringify([position.board, position.turn, position.halfmove, position.analysis], orderedKeys);
+    key = JSON.stringify([position.board, position.turn, position.halfmove, position.fullmove, position.analysis], orderedKeys);
     positionKeys.set(position, key);
   }
   return key + "/" + moveKey(move);
 }
 
 function remember(key, report, reviewed = false) {
-  if (!report || report.provisional) return;
+  if (!report || report.provisional || (report.depth != null && report.depth < 2)) return;
   const previous = reports.get(key);
   reports.delete(key);
   reports.set(key, {
@@ -61,7 +61,7 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
     if (!report && frame?.analysis) {
       const key = analysisKey(frame, move);
       const cached = reports.get(key);
-      report = cached?.review ?? await analyzeReviewMove(worker, { state: frame, move, live: true }, cached?.live);
+      report = cached?.review ?? await analyzeReviewMove(worker, { state: frame, move }, cached?.live);
       remember(key, report, true);
     }
     return report;
@@ -165,7 +165,7 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     const warm = reports.get(key);
     if (warm?.review || warm?.live) return warm.review ?? warm.live;
     const tools = worker ??= createPositionTools();
-    const job = tools.run("reviewMove", { state: position, move, deep: true, classification: true, live: true })
+    const job = analyzeReviewMove(tools, { state: position, move, live: true })
       .then(report => {
         if (report && worker === tools) {
           remember(key, report);

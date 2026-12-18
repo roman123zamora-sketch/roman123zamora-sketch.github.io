@@ -106,7 +106,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         <p class="match-review-turn board-turn-label" role="status" hidden></p>
         <button class="quick-play primary" type="button" data-action="setup">Play Teacher</button>
         <div class="board-and-eval">
-          <div class="bot-eval" hidden aria-label="Engine estimate, in pawns" title="Engine estimate, in pawns">
+          <div id="teacher-eval-bar" class="bot-eval" hidden aria-label="Engine estimate, in pawns" title="Engine estimate, in pawns">
             <div class="eval-meter" aria-hidden="true"><div class="eval-white"></div></div>
             <output></output>
           </div>
@@ -141,6 +141,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
           </div>
           <div class="match-actions"></div>
           <button type="button" class="match-hint" hidden>Hint</button>
+          <button type="button" class="teacher-eval-toggle" aria-controls="teacher-eval-bar" aria-pressed="false" hidden>Evaluation bar</button>
           <p class="help best-move-status match-hint-status" role="status"></p>
         </div>
       </aside>
@@ -171,6 +172,12 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   const slot = content.querySelector(".board-slot");
   const boardSide = addBoardFlip(slot, drawBoard);
   const evaluation = createEvaluationBar(content.querySelector(".bot-eval"));
+  const teacherEvalButton = content.querySelector(".teacher-eval-toggle");
+  let teacherEval = false;
+  teacherEvalButton.addEventListener("click", () => {
+    teacherEval = !teacherEval;
+    drawBoard();
+  });
   const status = content.querySelector(".board-status");
   const quickPlay = content.querySelector(".quick-play");
   const dialog = content.querySelector('dialog[aria-labelledby="match-promotion-title"]');
@@ -471,9 +478,12 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const data = match();
     hint.update(!browsing && !dialog.open && boardAcceptsInput() && hasLiveCoaching(data) && data.state.turn === data.side
       ? data.state : undefined, variant);
+    teacherEvalButton.hidden = data?.mode !== "bot" || hasLiveCoaching(data) || !active() || !!review;
+    teacherEvalButton.setAttribute("aria-pressed", String(teacherEval));
     evaluation.update(data, review, null, historyPly === null ? null : { state: historical }, {
       outcome: !browsing || review?.ply === review?.positions.length - 1 ? result()?.result : undefined,
       orientation: boardSide(data?.side),
+      teacherEval: teacherEval && !teacherEvalButton.hidden,
       projected: Boolean(!browsing && preview.board && preview.board !== data?.state.board)
     });
     const canDrag = !review && boardAcceptsInput();
@@ -865,7 +875,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       <span class="bot-emblem" aria-hidden="true"></span>
       <label class="rating-choice">Teacher strength
         <select data-teacher-rating>
-          ${teacherRatings.map(rating => `<option value="${rating}"${rating === preferences.teacherRating ? " selected" : ""}>${rating} Elo</option>`).join("")}
+          ${teacherRatings.map(rating => `<option value="${rating}"${rating === preferences.teacherRating ? " selected" : ""}>${rating} Elo target</option>`).join("")}
         </select>
       </label>
     </div>
@@ -917,7 +927,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       : active()
         ? '<div class="action-stack"><button type="button" data-action="leave">Leave match</button></div>'
         : `
-          ${botMode ? '<p class="help">Games against Teacher are untimed.</p>' : `
+          ${botMode ? '<p class="help">Teacher ratings are difficulty targets, not verified player ratings. Games are untimed.</p>' : `
             <div class="online-actions">
               <button type="button" data-action="${session.queue || queued ? "cancelQueue" : "queue"}">${session.queue || queued ? "Cancel search" : showTimeControlPrompt ? "Select Time Control" : "Play online"}</button>
               <button type="button" data-action="createInvite"${creatingInvite ? ' disabled aria-busy="true"' : ""}>Challenge</button>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { teacherRatings } from "../game/teacher.js";
+import { teacherBook, vettedTeacherBook } from "../game/teacher-book.js";
 import { openingBook } from "../game/opening-book.js";
 import { buildOpeningTree } from "../tabs/opening-tree.js";
 import { createRuntime } from "../game/luau-runtime.js";
@@ -35,6 +36,23 @@ for (const [key, node] of positions) {
   if (!node.edges.size) continue;
   assert.deepEqual(new Set(openingBook.get(key)), new Set(node.edges.keys()));
 }
+// The audited book is a strict subset of the curriculum, not a replacement.
+const countMoves = book => [...book.values()].reduce((sum, moves) => sum + moves.length, 0);
+assert(countMoves(teacherBook) > 400);
+assert(countMoves(teacherBook) < countMoves(openingBook));
+for (const [key, moves] of teacherBook) {
+  assert(moves.every(move => openingBook.get(key).includes(move)));
+}
+const changedBook = new Map(openingBook);
+const first = changedBook.keys().next().value;
+changedBook.set(first, [...changedBook.get(first), "a1a2"]);
+assert.equal(vettedTeacherBook(changedBook).size, 0, "Stale audit must fail closed");
+const [start] = await dispatch("review", 0, 0, { variant: "chess", moves: [] });
+const eliteStart = await dispatch("botPreview", 0, 0, { rating: 3000, state: start });
+const openingUci = eliteStart.move.from + eliteStart.move.to + (eliteStart.move.promotion ?? "");
+assert(teacherBook.get(start.openingKey).includes(openingUci));
+assert.equal(eliteStart.details.verifiedBook, true);
+
 const mate = { board: { f6: "wK", f7: "wQ", h8: "bK" }, positions: {}, castling: {},
   turn: "w", halfmove: 0, fullmove: 20, history: [] };
 const counts = [];

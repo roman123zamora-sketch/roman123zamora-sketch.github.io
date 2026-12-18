@@ -19,7 +19,7 @@ export function terminalScore(state, outcome, playerSide) {
   if ((outcome === "win" || outcome === "loss") && (playerSide === "w" || playerSide === "b")) {
     return { kind: "result", side: outcome === "win" ? playerSide : playerSide === "w" ? "b" : "w", terminal: true };
   }
-  if (outcome || state?.terminal) return { kind: "ended", terminal: true };
+  if ((outcome && outcome !== "*") || state?.terminal) return { kind: "ended", terminal: true };
 }
 
 const orderedEntries = object => Object.entries(object ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
@@ -88,8 +88,8 @@ export function createEvaluationCalculator(createTools = createPositionTools) {
         if (!refined && !score?.terminal) {
           const deeper = await search(state, key, true, current);
           if (deeper) {
-            if (!score || deeper.depth >= score.depth) score = deeper;
-            remember(key, { score, refined: deeper.depth > 0 || deeper.terminal });
+            if (!score || deeper.terminal || (!score.terminal && (deeper.depth ?? 0) >= (score.depth ?? 0))) score = deeper;
+            remember(key, { score, refined: !!deeper.terminal || score === deeper && (deeper.depth ?? 0) > 0 });
           }
           if (current !== generation) return;
           if (deeper) publish(score);
@@ -98,9 +98,13 @@ export function createEvaluationCalculator(createTools = createPositionTools) {
         if (!score) { onError(); return; }
         if (previousState?.analysis && onChange) {
           const previousKey = positionKey(previousState);
-          const previous = cache.get(previousKey)?.score ?? await search(previousState, previousKey, true, current);
+          const saved = cache.get(previousKey);
+          const upgraded = saved?.refined ? undefined : await search(previousState, previousKey, true, current);
+          const useUpgrade = upgraded && (!saved?.score || upgraded.terminal ||
+            (upgraded.depth ?? 0) >= (saved.score.depth ?? 0));
+          const previous = useUpgrade ? upgraded : saved?.score;
           if (current !== generation || !previous) return;
-          if (!cache.has(previousKey)) remember(previousKey, { score: previous, refined: true });
+          if (useUpgrade) remember(previousKey, { score: previous, refined: !!previous.terminal || previous.depth > 0 });
           onChange(score, previous);
         }
       } catch {

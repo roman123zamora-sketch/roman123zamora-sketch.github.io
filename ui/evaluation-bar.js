@@ -51,17 +51,17 @@ export function createEvaluationBar(element) {
       });
       if (odds) {
         const percent = value => Math.round(value * 100) + "%";
-        label.title += ` · Estimated win ${percent(odds.win)}, draw ${percent(odds.draw)}, loss ${percent(odds.loss)}.`;
+        label.title += ` · Model estimate: win ${percent(odds.win)}, draw ${percent(odds.draw)}, loss ${percent(odds.loss)}.`;
       }
       label.setAttribute("aria-label", label.title);
     }
   }
 
   return {
-    update(match, review, onChange, history = null, { outcome, projected = false, orientation = match?.side } = {}) {
+    update(match, review, onChange, history = null, { outcome, projected = false, orientation = match?.side, teacherEval = false } = {}) {
       const state = history ? history.state : review?.positions[review.ply] ?? match?.state;
       const eligible = Boolean(match?.variant === "chess" && (!match.guidedChallenge?.hidden || (review && match.setup)) &&
-        (review || hasLiveCoaching(match) || match.mode === "guidedOnline" || match.setup && match.guidedChallenge?.features?.eval));
+        (review || hasLiveCoaching(match) || (teacherEval && match.mode === "bot") || match.mode === "guidedOnline" || match.setup && match.guidedChallenge?.features?.eval));
       element.hidden = !eligible;
       if (!eligible) {
         if (context !== undefined) calculator.close();

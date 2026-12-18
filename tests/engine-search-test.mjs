@@ -55,6 +55,12 @@ for index,rating in ipairs(ladder) do
  assert(info.maxDepth>=lastDepth and info.maxNodes>lastNodes)
  lastDepth,lastNodes=info.maxDepth,info.maxNodes
 end
+-- A legal-but-unvetted lesson move must not bypass a decisive elite move.
+local dubiousBook={[Chess.positionKey(mate)]={"f7b7"}}
+local elite=Bot.teacherMove(Chess,mate,3000,dubiousBook,{timeMs=400,depth=2})
+assert(Chess.status(Chess.apply(mate,elite))=="checkmate")
+local weakest=Bot.teacherMove(Chess,mate,200,dubiousBook,{random=fixedRandom})
+assert(weakest.from=="f7" and weakest.to=="b7")
 local exact=Bot.choose(Chess,mate,"Max",{depth=2,timeMs=400,random=function() error("Max should never sample moves") end})
 assert(Chess.status(Chess.apply(mate,exact))=="checkmate")
 
