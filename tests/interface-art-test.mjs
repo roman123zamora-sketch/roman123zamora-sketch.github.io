@@ -10,7 +10,7 @@ import { toolIcon } from "../ui/tool-art.js";
 import { starDisplay } from "../ui/training-stars.js";
 
 const grades = Object.keys(moveBadges);
-assert.equal(grades.length, 11);
+assert.equal(grades.length, 12);
 const charms = grades.map(moveBadgeArt);
 assert.equal(new Set(charms).size, grades.length);
 for (const art of charms) {
@@ -22,6 +22,7 @@ assert.equal(moveBadgeArt("__proto__"), "");
 assert.equal(lineIcon("__proto__"), "");
 assert.equal(bestMoveCharm, moveBadgeArt("Best Move"));
 assert.match(bestMoveCharm, /data-symbol="star"/);
+assert.match(moveBadgeArt("Tricky"), /data-symbol="forked-path"/);
 assert.match(moveBadgeArt("Excellent"), /data-symbol="thumbs-up"/);
 assert.doesNotMatch(moveBadgeArt("Good"), /data-symbol=/);
 assert.match(timeIcon("Bullet"), /rotate\(24 20 20\)/);
@@ -40,4 +41,4 @@ assert.doesNotMatch(source, /Recommended next|function nextLesson/);
 assert.match(source, /data-continue[^>]*>Resume/);
 assert.doesNotMatch(source, /data-chapter|Exalted Chess \/ Training/);
 execFileSync(process.execPath, [new URL("../scripts/build-interface-art.mjs", import.meta.url).pathname, "--check"]);
-console.log("All 11 original move medals and shared SVGs verified; Learn keeps Resume without recommendations.");
+console.log("All 12 original move medals and shared SVGs verified; Learn keeps Resume without recommendations.");

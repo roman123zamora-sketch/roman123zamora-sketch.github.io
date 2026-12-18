@@ -34,7 +34,7 @@ const events = {
 };
 const badges = {
   "forced-move": 515, "book-move": 635, blunder: 295, bad: 353, inaccuracy: 455,
-  good: 660, excellent: 761, "best-move": 874, brilliant: 1047, great: 940, miss: 415
+  good: 660, excellent: 761, "best-move": 874, brilliant: 1047, great: 940, tricky: 826, miss: 415
 };
 for (const [name, pitch] of Object.entries(badges)) {
   events["grade-" + name] = [[0, tone(pitch, .10, 36)]];

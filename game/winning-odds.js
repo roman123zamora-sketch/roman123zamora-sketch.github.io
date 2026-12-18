@@ -21,7 +21,7 @@ export const hasLiveCoaching = match => match?.variant === "chess" && match.mode
 export const moveBadges = {
   "Book Move": ["", "tan"], "Forced Move": ["↦", "tan"], Blunder: ["??", "red"], Bad: ["?", "red"], Inaccuracy: ["?!", "yellow"], Good: ["✓", "green"],
   Excellent: ["👍︎", "green"], "Best Move": ["🏆︎₁", "green"], Brilliant: ["!!", "blue"],
-  Great: ["!", "blue"], Miss: ["✕", "red"]
+  Great: ["!", "blue"], Tricky: ["⑂", "violet"], Miss: ["✕", "red"]
 };
 
 // A draw is worth half a point, so a saved draw and a lost draw are distinct.

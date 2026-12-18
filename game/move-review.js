@@ -62,6 +62,21 @@ export async function analyzeReviewMove(tools, payload, cached) {
   return strongest.depth < 2 ? { ...strongest, provisional: true } : strongest;
 }
 
+// A practical label must never change the underlying objective grade.
+export function eligibleForTricky(report, move, context, book = false) {
+  if (!report || book || report.provisional || report.depth < 3 || !Number.isFinite(report.depth) ||
+      report.bestScore?.kind !== "cp" || report.playedScore?.kind !== "cp" ||
+      report.bestScore.depth === 0 || report.playedScore.depth === 0 || !report.best ||
+      sameMove(report.best, move) || report.forced || report.unavoidableMate ||
+      report.avoidableMate || report.missedMate || report.materialError) return false;
+  const side = context.side === "b" ? -1 : 1;
+  // Exclude already-decided positions and shallow grades near an eligibility cutoff.
+  const value = report.playedScore.value * side;
+  if (!Number.isFinite(value) || value < -230 || value > 330) return false;
+  const { loss } = reviewOdds(report, context);
+  return loss >= .023 && loss < .095;
+}
+
 export function assessMove(report, context, { book = false, prior } = {}) {
   const odds = reviewOdds(report, context);
   const { best, played, second, loss } = odds;
@@ -94,11 +109,14 @@ export function assessMove(report, context, { book = false, prior } = {}) {
       best.expected >= .48 && second.expected < .40);
   const brilliant = verified && !materialError && played && loss <= .02 && report.brilliant &&
     played.expected >= .46 && !report.simpleWin;
+  const tricky = ["Good", "Inaccuracy"].includes(quality) &&
+    eligibleForTricky(report, report.move, context, book) &&
+    ["mate", "fork", "sacrifice"].includes(report.tricky?.kind);
   const badge = immediate ? "Best Move" : report.avoidableMate ? "Blunder" :
     report.forced || report.unavoidableMate ? "Forced Move" : miss ? "Miss" :
       book && verified && !materialError && loss < .05 && !report.missedMate ? "Book Move" :
-        brilliant ? "Brilliant" : isBest && important && !report.missedMate ? "Great" : quality;
-  return { badge, baseGrade: quality === "Bad" ? "Mistake" : quality, tags, odds, verified };
+        brilliant ? "Brilliant" : isBest && important && !report.missedMate ? "Great" : tricky ? "Tricky" : quality;
+  return { badge, baseGrade: quality === "Bad" ? "Mistake" : quality, tags, odds, verified, tricky: tricky ? report.tricky : undefined };
 }
 
 export function reviewClassification(report, context, previous) {

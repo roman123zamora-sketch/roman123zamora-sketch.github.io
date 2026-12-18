@@ -1,6 +1,7 @@
 // The rim and enamel give the charms depth; the glyphs remain bold and
 // recognizable at board size without requiring players to distinguish colors.
 const finishes = {
+  violet: ["#dfc9ff", "#685098", "#422c73", "#fff0ff"],
   gold: ["#ffe5a5", "#936a30", "#724b24", "#fff4cf"],
   red: ["#ffb0bc", "#a13d56", "#7a2b44", "#fff0f2"],
   amber: ["#ffd889", "#986322", "#744818", "#fff2d2"],
@@ -23,6 +24,7 @@ const grades = {
   Excellent: ["green", thumbsUp],
   Good: ["green", '<path d="m5.4 12.55 4.1 4 8.95-9"/>'],
   Brilliant: ["blue", bang(9) + bang(15)],
+  Tricky: ["violet", '<path data-symbol="forked-path" d="M12 20v-4.2c0-2.2-1.25-3.35-3.15-4.5L6 9.55V5.8m0 0L3.35 8.45M6 5.8l2.65 2.65m3.35 7.35c0-2.2 1.25-3.35 3.15-4.5L18 9.55V5.8m0 0-2.65 2.65M18 5.8l2.65 2.65"/>'],
   Great: ["blue", bang(12)],
   Miss: ["red", '<path d="m7.1 7.1 9.8 9.8m0-9.8-9.8 9.8"/>'],
   Blunder: ["red", query(8.7) + query(15.3)],

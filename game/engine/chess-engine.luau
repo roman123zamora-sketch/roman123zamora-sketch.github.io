@@ -487,6 +487,111 @@ local function mateInOne(engine,state)
  end
 end
 
+-- Practical difficulty is separate from the objective score. This conservative
+-- verifier runs only on eligible Game Review moves, never in the live clock path.
+function Bot.trickyMove(engine,state,played,best)
+ if not played or not best then return nil end
+ if engine.inCheck(state,state.turn) or state.halfmove>=95 or state.fullmove<4 then return nil end
+ local legal=engine.allLegal(state)
+ local choice,optimal
+ for _,m in ipairs(legal) do
+  if moveId(m)==moveId(played) then choice=m end
+  if moveId(m)==moveId(best) then optimal=m end
+ end
+ if not choice or not optimal or choice==optimal or choice.promotion then return nil end
+ local last=state.lastMove
+ if last and choice.to==last.to and state.board[choice.to] then return nil end
+ local mover=state.turn
+ local materialBefore=material(state,mover)
+ local checks=engine.checkingMoveTester(state)
+ local function threats(move,comparingBest)
+  local position=engine.apply(state,move)
+  local replies=engine.allLegal(position)
+  local pass=table.clone(position)
+  pass.turn=mover; pass.ep=nil
+  local result={position=position,replies=replies,targets={},accept={}}
+  -- A pass is an inspection of the proposed threat, not a legal game move.
+  -- When already checking, prove tactical forks/sacrifices instead.
+  if not checks(move) or comparingBest then result.mate=mateInOne(engine,pass)~=nil end
+  for _,followup in ipairs(engine.legalMoves(pass,move.to)) do
+   local victim=pass.board[followup.to]
+   if victim and (materialValue[victim:sub(2,2)] or 0)>=300 then
+    result.targets[followup.to]=victim
+   end
+  end
+  local oldTargets={}
+  for _,option in ipairs(engine.legalMoves(state,move.from)) do
+   if state.board[option.to] then oldTargets[option.to]=true end
+  end
+  local targetCount,newTarget=0,false
+  for square in pairs(result.targets) do
+   targetCount+=1
+   if not oldTargets[square] then newTarget=true end
+  end
+  result.fork=targetCount>=2 and newTarget or targetCount>=1 and checks(move)
+  for _,reply in ipairs(replies) do
+   if reply.to==move.to and material(engine.searchApply(position,reply),mover)<=materialBefore-240 then
+    result.accept[moveId(reply)]=true
+   end
+  end
+  result.sacrifice=next(result.accept)~=nil
+  return result
+ end
+ local trap=threats(choice)
+ local count=#trap.replies
+ if count<3 or count>42 or engine.claimReason(trap.position) or not (trap.mate or trap.fork or trap.sacrifice) then return nil end
+ local alternative=threats(optimal,true)
+ if trap.mate and not alternative.mate then
+  local safe=0
+  local refutation
+  for _,reply in ipairs(trap.replies) do
+   local continuation=engine.apply(trap.position,reply)
+   local winning=not engine.claimReason(trap.position,reply) and mateInOne(engine,continuation)
+   if winning then refutation=refutation or winning else safe+=1 end
+   if safe>2 then break end
+  end
+  if safe>=1 and safe<=2 and safe/count<=.4 and count-safe>=2 then
+   return {kind="mate",adequate=safe,total=count,punish=refutation}
+  end
+ end
+ local fork=trap.fork and not alternative.fork
+ local sacrifice=trap.sacrifice and not alternative.sacrifice
+ if not (fork or sacrifice) then return nil end
+ -- Match root search budgets for every defense. Incomplete comparisons are
+ -- not evidence of difficulty. Defender-relative scores must not be flipped.
+ local _,details=Bot.choose(engine,trap.position,1000,{lines=true,rootMoves=trap.replies,depth=4,nodes=26000,timeMs=340})
+ if not details or details.depth<3 or not details.lines or #details.lines~=count
+  or math.abs(details.score)>430 then return nil end
+ local safe=0
+ local forkProof,sacProof
+ local harsh=0
+ for _,entry in ipairs(details.lines) do
+  local gap=details.score-entry.score
+  if gap<=55 then safe+=1 end
+  if gap>=170 then
+   harsh+=1
+   if sacrifice and trap.accept[moveId(entry.move)] then sacProof=entry.move end
+   if fork then
+    local continuation=engine.searchApply(trap.position,entry.move)
+    for _,capture in ipairs(engine.legalMoves(continuation,choice.to)) do
+     if trap.targets[capture.to] and continuation.board[capture.to]==trap.targets[capture.to] then
+      local won=engine.searchApply(continuation,capture)
+      local net=material(won,mover)
+      -- A capture immediately lost to a recapture does not prove the fork.
+      for _,answer in ipairs(engine.tacticalMoves(won)) do
+       if answer.to==capture.to then net=math.min(net,material(engine.searchApply(won,answer),mover)) end
+      end
+      if net>=materialBefore+240 then forkProof=capture; break end
+     end
+    end
+   end
+  end
+ end
+ if safe<1 or safe>2 or safe/count>.4 or harsh<2 then return nil end
+ if forkProof then return {kind="fork",adequate=safe,total=count,punish=forkProof} end
+ if sacProof then return {kind="sacrifice",adequate=safe,total=count,temptation=sacProof} end
+end
+
 local function reviewRoot(engine,state,deep,practice,live,refine,legal)
  local options={lines=true,rootMoves=legal}
  if refine then

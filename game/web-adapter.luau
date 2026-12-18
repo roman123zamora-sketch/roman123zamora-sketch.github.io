@@ -102,7 +102,7 @@ return function(op, time, id, first, second)
  if op == "catalog" then return boardCatalog end
  if op == "puzzle" then return modules.PuzzleSearch.generate(modules.ChessEngine,modules.BotEngine,first) end
  if op == "analysis" or op == "analysisDeep" then return modules.BotEngine.analyze(modules.ChessEngine,first,op=="analysisDeep") end
- if op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" or op=="workbenchMove" or op=="basicLessonMove" then
+ if op=="trickyMove" or op=="reviewMove" or op=="practiceMove" or op=="practicePosition" or op=="practiceKey" or op=="workbenchMove" or op=="basicLessonMove" then
   local engine=modules.ChessEngine
   local state=first.state
   local analysis=state.analysis
@@ -121,6 +121,7 @@ return function(op, time, id, first, second)
   local legal=active and engine.allLegal(state) or {}
   if op=="practicePosition" then return legal end
   if not active then return nil end
+  if op=="trickyMove" then return modules.BotEngine.trickyMove(engine,state,first.move,first.best) end
   if op=="reviewMove" then return modules.BotEngine.reviewMove(engine,state,first.move,first.deep,first.classification,false,first.practice,first.live,first.refine) end
   for _,move in ipairs(legal) do
    if move.from==first.move.from and move.to==first.move.to and move.promotion==first.move.promotion then

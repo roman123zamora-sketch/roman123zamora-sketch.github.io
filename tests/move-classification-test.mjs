@@ -185,3 +185,40 @@ assert.equal(await analyzeReviewMove(crossingTools, gradePayload, uncertain), ex
 assert.equal(retried, 2);
 assert.equal(assessMove({ ...choices, playedScore: loss, bestScore: loss, unavoidableMate: true }, { side: "w" }).baseGrade, null);
 console.log("Draw symmetry, shaky live grades, deeper full review, and inaccurate book moves verified.");
+
+const trickyMove = { from: "f3", to: "g5", color: "w" };
+const trickyReport = {
+  best: { from: "a2", to: "a3" }, move: trickyMove, bestScore: cp(30), playedScore: cp(3), depth: 4,
+  tricky: { kind: "mate", adequate: 1, total: 6 }
+};
+const practical = assessMove(trickyReport, { side: "w" });
+assert.equal(practical.badge, "Tricky");
+assert.equal(practical.baseGrade, "Good");
+assert.equal(assessMove({ ...trickyReport, playedScore: cp(-18) }, { side: "w" }).baseGrade, "Inaccuracy");
+assert.equal(assessMove({ ...trickyReport, playedScore: cp(-18) }, { side: "w" }).badge, "Tricky");
+for (const change of [
+  { playedScore: cp(28) }, { playedScore: cp(-200) }, { playedScore: cp(-400) },
+  { best: trickyMove }, { depth: 2 }, { provisional: true }, { tricky: undefined },
+  { missedMate: true }, { materialError: { reply: played } }, { forced: true },
+]) assert.notEqual(assessMove({ ...trickyReport, ...change }, { side: "w" }).badge, "Tricky");
+assert.notEqual(assessMove(trickyReport, { side: "w" }, { book: true }).badge, "Tricky");
+const opposite = { ...trickyReport, bestScore: cp(-30), playedScore: cp(-3) };
+assert.equal(assessMove(opposite, { side: "b" }).badge, "Tricky");
+
+const trickyFrames = [{ turn: "w", board: {}, halfmove: 88, fullmove: 49, analysis: {} }, {}];
+const operations = [];
+const trickyTools = {
+  async run(op) {
+    operations.push(op);
+    if (op === "trickyMove") return trickyReport.tricky;
+    return { ...trickyReport, tricky: undefined };
+  }
+};
+const trickyGrades = await prepareReviewGrades(trickyTools, trickyFrames, [trickyMove], reviewMatch);
+assert.equal(trickyGrades[1].grade.name, "Tricky");
+assert.equal(trickyGrades[1].grade.square, "g5");
+assert.equal(trickyGrades[1].baseGrade, "Good");
+assert.deepEqual(operations, ["reviewMove", "trickyMove"]);
+await prepareReviewGrades(trickyTools, trickyFrames, [trickyMove], reviewMatch);
+assert.equal(operations.length, 2, "Reopening Review must reuse the tactical proof.");
+console.log("Tricky stays within Good/Inaccuracy, preserves base grade, and verifies only once in Review.");

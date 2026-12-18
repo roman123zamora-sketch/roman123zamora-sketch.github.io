@@ -1,7 +1,7 @@
 import { openingBook } from "../game/opening-book.js";
 import { playSound } from "../game/session.js";
 import { createPositionTools } from "../game/position-tools.js";
-import { analyzeReviewMove, assessMove, reviewOdds, reviewVersion } from "../game/move-review.js";
+import { analyzeReviewMove, assessMove, eligibleForTricky, reviewOdds, reviewVersion } from "../game/move-review.js";
 
 function orderedKeys(_key, value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return value;
@@ -14,12 +14,12 @@ const isBook = (position, move) => position?.openingKey ? openingBook.get(positi
 // Move quality is an assessment of the position, independent of player ratings and clocks.
 const context = side => ({ side });
 
-function gradeReport(move, report, previous, prior, book) {
+function gradeReport(move, report, previous, prior, book, practical = false) {
   if (!report) return;
   const priorOdds = prior && !prior.provisional && (prior.depth == null || prior.depth >= 2) && previous && reviewOdds(prior, context(previous.color));
-  const { badge, baseGrade, tags, odds } = assessMove({ ...report, move }, context(move.color), { book, prior: priorOdds });
+  const { badge, baseGrade, tags, odds, tricky } = assessMove({ ...report, move, tricky: practical ? report.tricky : undefined }, context(move.color), { book, prior: priorOdds });
   if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags, confidence: report.confidence ?? (report.provisional ? "provisional" : undefined), best: report.best, played: move, bestEval: report.bestScore, playedEval: report.playedScore,
-    odds: { ...odds, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
+    odds: { ...odds, tricky, baseGrade, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
       unavoidableMate: report.unavoidableMate, missedMate: report.missedMate, provisional: report.provisional } };
 }
 
@@ -30,7 +30,7 @@ const positionKeys = new WeakMap();
 function analysisKey(position, move) {
   let key = positionKeys.get(position);
   if (!key) {
-    key = JSON.stringify([position.board, position.turn, position.halfmove, position.fullmove, position.analysis], orderedKeys);
+    key = JSON.stringify([position.board, position.turn, position.halfmove, position.fullmove, position.lastMove, position.analysis], orderedKeys);
     positionKeys.set(position, key);
   }
   return key + "/" + moveKey(move);
@@ -47,6 +47,18 @@ function remember(key, report, reviewed = false) {
   if (reports.size > 512) reports.delete(reports.keys().next().value);
 }
 
+async function practicalReview(worker, frame, move, report, isCurrent) {
+  if (!isCurrent() || report?.trickyChecked ||
+      !eligibleForTricky(report, move, context(move.color), isBook(frame, move))) return report;
+  try {
+    const tricky = await worker.run("trickyMove", { state: frame, move, best: report.best });
+    return { ...report, tricky, trickyChecked: true };
+  } catch {
+    // A failed optional proof must not discard the objective grade.
+    return report;
+  }
+}
+
 export async function prepareReviewGrades(tools, positions, moves, match, onProgress = () => {},
   { grades = [], focus = () => 1, isCurrent = () => true } = {}) {
   if (match.variant !== "chess") return grades;
@@ -58,11 +70,12 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
     const move = moves[index];
     const frame = positions[index];
     let report = verifiedReport(move);
-    if (!report && frame?.analysis) {
+    if (frame?.analysis) {
       const key = analysisKey(frame, move);
       const cached = reports.get(key);
-      report = cached?.review ?? await analyzeReviewMove(worker, { state: frame, move }, cached?.live);
-      remember(key, report, true);
+      report ??= cached?.review ?? await analyzeReviewMove(worker, { state: frame, move }, cached?.live);
+      report = await practicalReview(worker, frame, move, report, isCurrent);
+      if (isCurrent()) remember(key, report, true);
     }
     return report;
   }
@@ -91,7 +104,7 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
       odds.best?.expected >= .65 && odds.played && odds.loss >= .10;
     const prior = needsPrior ? await reportAt(worker, index - 1) : undefined;
     if (!isCurrent()) return;
-    grades[index + 1] = gradeReport(move, report, moves[index - 1], prior, isBook(positions[index], move));
+    grades[index + 1] = gradeReport(move, report, moves[index - 1], prior, isBook(positions[index], move), true);
     onProgress(++completed, moves.length, index + 1);
   }
 
@@ -153,23 +166,30 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     inFlight = undefined;
   }
 
-  async function analyze(position, move, current) {
+  async function analyze(position, move, current, live = true) {
     const recorded = verifiedReport(move);
-    if (recorded) return recorded;
     const key = analysisKey(position, move);
-    const cached = reports.get(key);
-    if (cached?.review || cached?.live) return cached.review ?? cached.live;
+    const shouldProve = report => !live && !report.trickyChecked &&
+      eligibleForTricky(report, move, context(move.color), isBook(position, move));
+    const reusable = () => {
+      const cached = reports.get(key);
+      if (live) return cached?.review ?? cached?.live ?? recorded;
+      const saved = cached?.review ?? recorded;
+      return saved && !shouldProve(saved) ? saved : undefined;
+    };
+    const cached = reusable();
+    if (cached) return cached;
     // Let the running search finish, and only queue the newest visible position.
     while (inFlight && current === request) await inFlight;
     if (current !== request) return;
-    const warm = reports.get(key);
-    if (warm?.review || warm?.live) return warm.review ?? warm.live;
+    const warm = reusable();
+    if (warm) return warm;
     const tools = worker ??= createPositionTools();
-    const job = analyzeReviewMove(tools, { state: position, move, live: true })
-      .then(report => {
-        if (report && worker === tools) {
-          remember(key, report);
-        }
+    const previous = live ? undefined : reports.get(key)?.review ?? reports.get(key)?.live ?? recorded;
+    const job = analyzeReviewMove(tools, { state: position, move, live }, previous)
+      .then(async report => {
+        if (!live) report = await practicalReview(tools, position, move, report, () => current === request);
+        if (report && worker === tools) remember(key, report, !live);
         return report;
       }).catch(error => {
         if (worker === tools) {
@@ -185,7 +205,7 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
   }
 
   let lastAudibleGrade;
-  function update(positions, moves, ply, match, { sound = false, onPending = () => {}, prepared } = {}) {
+  function update(positions, moves, ply, match, { sound = false, onPending = () => {}, prepared, live = true } = {}) {
     const current = ++request;
     if (match?.variant !== "chess" || !ply) {
       lastAudibleGrade = undefined;
@@ -213,12 +233,12 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
     }
     const book = isBook(position, move);
     const recorded = gradeReport(move, verifiedReport(move), opponentMove, verifiedReport(opponentMove), book);
-    if (recorded) { present(recorded); return; }
+    if (live && recorded) { present(recorded); return; }
     if (!position?.analysis) return;
     const cached = reports.get(analysisKey(position, move));
     if (!cached?.review && !cached?.live) onPending();
     (async () => {
-      const report = await analyze(position, move, current);
+      const report = await analyze(position, move, current, live);
       if (current !== request) return;
       if (!report) { onUnavailable(); return; }
       let prior = verifiedReport(opponentMove);
@@ -228,7 +248,7 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
         prior = await analyze(priorPosition, opponentMove, current);
       }
       if (current !== request) return;
-      const result = gradeReport(move, report, opponentMove, prior, book);
+      const result = gradeReport(move, report, opponentMove, prior, book, !live);
       if (result) present(result);
       else onUnavailable();
     })().catch(() => {
@@ -240,6 +260,13 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
 }
 
 export function describeGrade(name, odds) {
+  if (name === "Tricky" && odds?.tricky) {
+    const { kind, adequate, total } = odds.tricky;
+    const danger = ({ mate: "Threatens checkmate", fork: "Sets up a fork", sacrifice: "Offers a tempting sacrifice" })[kind];
+    const response = kind === "mate" ? (adequate === 1 ? "avoids immediate mate" : "avoid immediate mate") :
+      (adequate === 1 ? "holds up in analysis" : "hold up in analysis");
+    return `Tricky · ${odds.baseGrade}. ${danger}; ${adequate} of ${total} legal replies ${response}.`;
+  }
   if (odds?.avoidableMate) return `Blunder · Allows immediate checkmate with ${odds.mateReply.from}–${odds.mateReply.to}. Another legal move avoids it.`;
   if (odds?.materialError) {
     const { reply } = odds.materialError;
