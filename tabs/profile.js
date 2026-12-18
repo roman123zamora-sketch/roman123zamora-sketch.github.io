@@ -74,14 +74,19 @@ export default function profile(content, resetTabOrder, shared) {
     const records = Object.values(data.history ?? {}).filter(record => !record.v || record.v === "chess");
     const hasBotHistory = records.some(record => record.mode === "bot");
     panel.innerHTML = `
-      <p class="section-kicker">Your account</p><h1 class="section-title">Profile</h1>
-      <dl class="profile-stats">
+      <header class="profile-summary">
+        <div class="profile-identity">
+          <p class="section-kicker">Your account</p>
+          <h1 class="section-title">Profile</h1>
+        </div>
+        <dl class="profile-stats" aria-label="Ratings and game statistics">
         <div><dt>Bullet Elo</dt><dd>${data.ranked?.bullet?.rating ?? startingElo}</dd></div>
         <div><dt>Blitz Elo</dt><dd>${data.ranked?.blitz?.rating ?? startingElo}</dd></div>
         <div><dt>Rapid Elo</dt><dd>${data.ranked?.rapid?.rating ?? startingElo}</dd></div>
         <div><dt>Puzzle Elo</dt><dd data-puzzle-elo>Unrated</dd></div>
         <div><dt>All-time pieces captured</dt><dd>${Number(data.allTimeCaptures ?? 0).toLocaleString()}</dd></div>
-      </dl>
+        </dl>
+      </header>
       <div class="profile-columns">
         <section class="profile-history" aria-label="Game history">
           <div class="replay-heading">
@@ -100,7 +105,7 @@ export default function profile(content, resetTabOrder, shared) {
         </section>
       </div>`;
     panel.querySelector("[data-reset-tabs]").addEventListener("click", resetTabOrder);
-    addAccountControls(panel);
+    addAccountControls(panel.querySelector(".profile-identity"));
     showInsights();
     const puzzleRating = panel.querySelector("[data-puzzle-elo]");
     void libraryEntries().then(entries => {

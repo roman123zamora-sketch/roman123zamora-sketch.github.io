@@ -1,24 +1,53 @@
 .page { max-inline-size: 83rem; margin-inline: auto; padding: clamp(1rem, 2.6vw, 2.25rem); }
 .page h1 { margin-block-end: .55rem; }
 .page > p { max-inline-size: 62ch; color: var(--muted); }
+.profile-summary {
+  display: grid;
+  grid-template-columns: minmax(12rem, 20%) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(.9rem, 2vw, 1.65rem);
+  margin-block-end: 1.4rem;
+}
+.profile-identity {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.profile-identity .section-kicker { margin-block-end: .35rem; }
+.profile-identity .account-controls { margin: 0; }
+.profile-identity .account-heading { margin-block: .15rem .65rem; }
+.profile-identity:has(> .avatar-editor) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: .8rem;
+}
+.profile-identity > .section-kicker { grid-column: 1 / -1; }
+.profile-identity > h1 { margin: 0; }
 .profile-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
-  gap: var(--gap-stack);
-  margin: 1rem 0 1.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: stretch;
+  gap: clamp(.45rem, 1vw, .75rem);
+  margin: 0;
 }
-.profile-stats div { min-inline-size: 0; overflow-wrap: anywhere; padding: var(--gap-stack); border: 1px solid var(--stroke); border-radius: var(--radius); background: var(--recess); }
+.profile-stats div { min-inline-size: 0; overflow-wrap: anywhere; padding: clamp(.55rem, 1vw, .85rem); border: 1px solid var(--stroke); border-radius: var(--radius); background: var(--recess); }
 .profile-stats dt { font-size: .8rem; }
-.profile-stats dd { margin-block-start: .25rem; color: var(--ice); font-size: 1.3rem; }
+.profile-stats dd { margin-block-start: .25rem; color: var(--ice); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+@media (max-width: 66rem) {
+  .profile-summary { grid-template-columns: minmax(10rem, 24%) minmax(0, 1fr); }
+  .profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profile-stats div:last-child { grid-column: span 2; }
+}
+@media (max-width: 44rem) {
+  .profile-summary { grid-template-columns: minmax(0, 1fr); }
+  .profile-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .game-history { display: grid; gap: .55rem; margin-block-start: .65rem; }
 .game-history button { text-align: start; overflow-wrap: anywhere; }
 .game-history .inset { color: var(--muted); }
 .replay-actions { justify-content: center; margin-block-start: .85rem; }
 .replay-actions output { text-align: center; min-inline-size: 7ch; color: var(--ice); font-variant-numeric: tabular-nums; }
 
-@media (max-width: 35rem) {
-  .profile-stats { grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr)); }
-}
 .replay-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .65rem; }
 .replay-heading :is(h1, button) { margin: 0; }
 
@@ -99,12 +128,13 @@
 @media (width > 70rem), (width > 49rem) and (pointer: fine) {
   .profile-overview {
     display: grid;
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
   }
 
-  .profile-overview > .account-controls {
-    max-block-size: 34dvh;
+  .profile-identity > .account-controls {
+    max-block-size: clamp(8rem, 45dvh, 24rem);
     overflow: auto;
+    scrollbar-gutter: stable;
   }
 
   .profile-columns {
@@ -122,4 +152,11 @@
     border: 1px solid var(--stroke);
     background: var(--recess);
   }
+}
+
+/* On short desktop windows, scroll the page instead of compressing game history to nothing. */
+@media (min-width: 49rem) and (max-height: 35rem) {
+  body:not(.signed-out) > main:has(.profile-overview) { overflow-y: auto; }
+  main > .profile-overview.page:not(:has(.board-layout)) { block-size: auto; }
+  .profile-columns > section { max-block-size: 60dvh; }
 }
