@@ -73,14 +73,68 @@ try{
  await click('[data-bank-play]');
  await click('.learn-back-home');
  assert.match(await text('[data-bank-count]'),/71 exercises/);
- await click('[data-category=Openings]');
- assert.match(await text('[data-bank-count]'),/50 lines/);
- await click('[data-section="Black defenses"]');
- assert.match(await text('.bank-list li small'),/Black defenses/);
- await click('.bank-launch');
- assert(await ev(q('.opening-workspace')+'?.offsetWidth'));
+ assert.match(await text('[data-bank-count]'),/18 lessons/);
+ const setSearch=async value=>ev(`(()=>{const input=document.querySelector('[data-bank-search]');input.value=${JSON.stringify(value)};input.dispatchEvent(new Event('input',{bubbles:true}));})()`);
+ const activeAction=()=>ev('document.activeElement.dataset.catalogAction');
+ const validateAll=async (action,total)=>{
+  await ev(`document.querySelectorAll('[data-group-toggle][aria-expanded=false]').forEach(button=>button.click())`);
+  const ids=await ev(`[...document.querySelectorAll('[data-catalog-action="${action}"]')].filter(node=>node.getClientRects().length).map(node=>node.dataset.bankEntry)`);
+  assert.equal(ids.length,total);
+  assert.equal(new Set(ids).size,total);
+ };
+ await validateAll("exercise",71);
+ await click('[data-section="Piece movement"]');
+ await click('[data-catalog-action=lesson][data-bank-entry^="piece-"]');
+ await wait(q('.learn-workspace .square')+'?.offsetWidth');
  await click('[data-course]');
- assert.match(await text('.bank-list li small'),/Black defenses/);
+ assert.equal(await activeAction(),'lesson');
+ assert.match(await text('[data-bank-count]'),/20 exercises/);
+ await click('[data-section="Intermediate"]');
+ await setSearch("castling");
+ assert.match(await text('.catalog-card h4'),/Castling/);
+ const secondCastling='[data-catalog-action=exercise][data-bank-entry^="castling/"]';
+ assert(await ev(`document.querySelectorAll('${secondCastling}').length>1`));
+ const exercise=await ev(`[...document.querySelectorAll('${secondCastling}')][1].dataset.bankEntry`);
+ await click('[data-catalog-action=exercise][data-bank-entry="'+exercise+'"]');
+ await wait(q('.learn-workspace .square')+'?.offsetWidth');
+ await click('[data-course]');
+ assert.equal(await activeAction(),'exercise');
+ assert.equal(await ev('document.activeElement.dataset.bankEntry'),exercise);
+
+ await click('[data-category=Openings]');
+ assert.match(await text('[data-bank-count]'),/10 opening families · 50 lines/);
+ await validateAll("overview",10);
+ await validateAll("start",40);
+ await click('[data-section="Black defenses"]');
+ assert.match(await text('[data-bank-count]'),/5 opening families · 25 lines/);
+ await setSearch("najdorf");
+ assert.match(await text('[data-bank-count]'),/1 opening family · 1 line/);
+ assert.match(await text('.catalog-card h4'),/Sicilian/);
+ const branch='[data-catalog-action=decision]';
+ await click(branch);
+ await wait(q('.opening-workspace .board-slot')+'?.getAttribute("aria-busy")==="false"');
+ assert.match(await text('.opening-workspace h1'),/Sicilian/);
+ assert.match(await text('.opening-variations [aria-current]'),/Najdorf/);
+ assert(await ev(q('.opening-moves')+'.children.length>1'));
+ await click('[data-course]');
+ assert.equal(await activeAction(),'decision');
+ assert.equal(await ev(q('[data-bank-search]')+'.value'),"najdorf");
+ await click('[data-catalog-action=start]');
+ await wait(q('.opening-workspace .board-slot')+'?.getAttribute("aria-busy")==="false"');
+ assert.equal(await ev(q('.opening-moves .move-history-entry')+'===null'),true);
+ await ev(`[...document.querySelectorAll('.opening-variations button')].find(e=>e.textContent==='Opening overview').click()`);
+ assert.equal(await text('.opening-variations [aria-current]'),'Opening overview');
+ await click('[data-course]');
+ assert.equal(await activeAction(),'start');
+ await setSearch("samisch");
+ assert.match(await text('.catalog-card h4'),/Indian/);
+ assert.match(await text('.catalog-detail-row strong'),/Sämisch/);
+ await setSearch("not-a-real-opening");
+ assert.match(await text('.catalog-results'),/No matches/);
+ await go("#learn/basics");
+ assert.match(await text('#catalog-title'),/^Basics$/);
+ await go("#learn/openings");
+ assert.match(await text('#catalog-title'),/Opening library/);
 
  const snapshots=process.env.EXALTED_QA_SCREENSHOTS;
  const capture=async label=> {
@@ -121,7 +175,16 @@ try{
    assert(await ev('document.documentElement.scrollWidth<=innerWidth'),category+' at '+width);
    const geometry=await ev(`Array.from(document.querySelectorAll('.academy-tracks button')).map(e=>e.getBoundingClientRect().width)`);
    assert(Math.max(...geometry)-Math.min(...geometry)<.2,'Equal-width Learn tabs at '+width);
-   if([390,1366].includes(width)) { await sleep(175); await capture('learn-'+category+'-'+width); }
+   if (category !== "Practice") {
+    assert(await ev(`[...document.querySelectorAll('.catalog-card')].every(c=>{
+     const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;
+    })`),category+' card width at '+width);
+    await click('[data-group-toggle][aria-expanded=false]');
+    assert(await ev(`[...document.querySelectorAll('.catalog-detail:not([hidden]) button')].every(c=>{
+     const r=c.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth+1;
+    })`),category+' detail width at '+width);
+   }
+   if([390,1366].includes(width)) { await sleep(175); await capture('learn-catalog-'+category+'-'+width); }
   }
  }
 

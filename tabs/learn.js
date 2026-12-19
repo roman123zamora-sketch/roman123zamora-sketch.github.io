@@ -7,7 +7,7 @@ import { openBasics } from "./learn-basics.js";
 import { accountStorageKey, readSetting, writeSetting } from "../game/session.js";
 import { movementLessons } from "../game/piece-movement.js";
 import { openingFamilies } from "./opening-lines.js";
-import { openOpening, openingLineColors } from "./learn-openings.js";
+import { openOpening } from "./learn-openings.js";
 import { movementExerciseId, openMovement } from "./learn-movement.js";
 
 const progressKey = "exalted-chess-learn-v2";
@@ -40,10 +40,27 @@ const basicBank = [
   ...makeLessons(basicLevels, "Basic"),
 ];
 const practiceBank = makeLessons(learnPractice, "Practice");
-const openingsBank = openingFamilies.flatMap(family => family.lines.map(line => ({
-  id: line.id, type: "Opening", title: line.title, topic: family.title,
-  section: family.side === "w" ? "White openings" : "Black defenses", line,
+const openingsBank = openingFamilies.flatMap(family => family.lines.map((line, index) => ({
+  id: line.id, type: "Opening", title: line.title, topic: family.title, family, overview: index === 0,
+  section: family.side === "w" ? "White openings" : "Black defenses", line: { ...line, family: family.id },
 })));
+const basicGroups = new Map([
+  ["Piece movement", { label: "Piece movement", description: "Get comfortable with how each piece moves and captures." }],
+  ["Fundamentals", { label: "Core skills", description: "Learn to capture safely, spot check, and finish with checkmate." }],
+  ["Intermediate", { label: "Game rules", description: "Set up the board and practice castling, en passant, and stalemate." }],
+  ["Advanced", { label: "Next steps", description: "Compare piece values and practice checkmates in two or three moves." }],
+]);
+const normalize = value => String(value).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+  .replace(/[’']/g, "").replace(/[‐‑–—-]/g, " ").trim();
+const countLabel = (number, noun) => number.toLocaleString() + " " + noun + (number === 1 ? "" : "s");
+const catalogRoute = { Basics: "#learn/basics", Practice: "#learn/practice", Openings: "#learn/openings" };
+function openingNotation(edges, offset = 0) {
+  return edges.map(({ san }, index) => {
+    const ply = index + offset;
+    const number = Math.floor(ply / 2) + 1;
+    return ply % 2 ? (index === 0 ? number + "…" + san : san) : number + ". " + san;
+  }).join(" ");
+}
 const banks = { Basics: basicBank, Practice: practiceBank, Openings: openingsBank };
 const practiceGroups = new Map();
 for (const { section, topic } of practiceBank) {
@@ -72,11 +89,13 @@ export default function learn(content) {
   const practice = saved.practice ?? {};
   if (movement.completed) movement.completed = movement.completed.filter(id => !["P-2", "P-3", "P-5"].includes(id));
   let lastLesson = saved.lastLesson ?? (saved.view?.opening ? undefined : saved.view);
-  let category = location.hash.startsWith("#learn/practice") ? "Practice" : saved.category ?? "Basics";
+  let category = Object.keys(catalogRoute).find(name => location.hash === catalogRoute[name] ||
+    location.hash.startsWith(catalogRoute[name] + "/")) ?? saved.category ?? "Basics";
   if (!Object.hasOwn(tracks, category)) category = "Basics";
-  let section = "", search = "", page = 0, practicePage = 0, practiceBrowseOpen = false;
+  let section = "", search = "", practicePage = 0, practiceBrowseOpen = false;
+  const expanded = new Set();
   const selectedTopics = new Set((Array.isArray(saved.practiceTopics) ? saved.practiceTopics : []).filter(name => practiceTopics.has(name)));
-  let closeExercise, returnId, returnScroll = 0, returnWindow = 0;
+  let closeExercise, returnId, returnControl, returnScroll = 0, returnWindow = 0;
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
@@ -96,17 +115,17 @@ export default function learn(content) {
       entry.type === "Basic" && entry.lesson.id === last.basic ||
       entry.type === "Practice" && entry.lesson.id === last.practiceLesson));
   };
-  const sections = () => [...new Set(banks[category].map(entry => entry.section))];
   function matches() {
     if (category === "Practice") {
       const eligible = practiceBank.filter(entry => selectedTopics.has(entry.topic));
       return selectedTopics.size === 1 ? eligible : mixTopics(eligible);
     }
-    const terms = search.trim().toLowerCase().split(/\s+/);
+    const terms = normalize(search).split(/\s+/).filter(Boolean);
     return banks[category].filter(entry => (!section || entry.section === section) &&
-      terms.every(term => `${entry.title} ${entry.topic} ${entry.section}`.toLowerCase().includes(term)));
+      terms.every(term => normalize([entry.title, entry.topic, entry.section, basicGroups.get(entry.section)?.label ?? "",
+        entry.type === "Opening" ? openingNotation(entry.line.edges) : ""].join(" ")).includes(term)));
   }
-  function resetFilters() { section = search = ""; page = 0; }
+  function resetFilters() { section = search = ""; expanded.clear(); }
   const body = () => panel.querySelector(".learn-bank-body");
   const back = (reset = false) => {
     closeExercise?.();
@@ -114,14 +133,15 @@ export default function learn(content) {
     if (reset) {
       category = "Basics";
       resetFilters();
-      returnId = null;
+      returnId = returnControl = null;
       returnScroll = returnWindow = 0;
     }
     save();
-    if (location.hash !== "#learn") history.replaceState(history.state, "", "#learn");
+    const route = reset ? "#learn" : catalogRoute[category];
+    if (location.hash !== route) history.replaceState(history.state, "", route);
     home();
     const origin = returnId === "@play" ? panel.querySelector("[data-bank-play]") :
-      [...panel.querySelectorAll("[data-bank-entry]")].find(control => control.dataset.bankEntry === returnId && control.getClientRects().length);
+      [...panel.querySelectorAll("[data-bank-entry]")].find(control => control.dataset.bankEntry === returnId && control.dataset.catalogAction === returnControl && control.getClientRects().length);
     (origin ?? panel.querySelector("h1")).focus({ preventScroll: true });
     panel.closest("main").scrollTop = returnScroll;
     window.scrollTo(0, returnWindow);
@@ -147,8 +167,9 @@ export default function learn(content) {
       button.onclick = () => {
         if (category === button.dataset.category) return;
         category = button.dataset.category;
+        history.replaceState(history.state, "", catalogRoute[category]);
         resetFilters();
-        returnId = null;
+        returnId = returnControl = null;
         save();
         for (const peer of panel.querySelectorAll("[data-category]")) {
           peer.setAttribute("aria-pressed", String(peer === button));
@@ -163,33 +184,31 @@ export default function learn(content) {
   }
 
   function row(entry) {
-    const isOpening = entry.type === "Opening";
-    const numbered = entry.type !== "Opening" && entry.title === entry.topic ? ` · ${entry.step + 1}` : "";
-    const details = isOpening ? entry.section : entry.title !== entry.topic ? `${entry.topic} · ${entry.section}` : entry.section;
+    const numbered = entry.title === entry.topic ? ` · ${entry.step + 1}` : "";
+    const details = entry.title !== entry.topic ? `${entry.topic} · ${entry.section}` : entry.section;
     const label = safe(entry.title + numbered);
     const badge = completed(entry) ? "Complete" : "";
-    const legacyMotion = entry.type === "Movement" ? `data-movement="${entry.piece}"` : "";
-    return `<li class="bank-row${isOpening ? " bank-opening-row" : ""}"${isOpening ? ` style="--line-color:${openingLineColors.get(entry.line.id)}"` : ""}>
-      <button type="button" class="exercise-launch bank-launch" data-bank-entry="${safe(entry.id)}" ${legacyMotion} aria-label="Play ${label}">
+    return `<li class="bank-row">
+      <button type="button" class="exercise-launch bank-launch" data-bank-entry="${safe(entry.id)}" aria-label="Play ${label}">
         <span class="bank-entry-title"><strong>${label}</strong><small>${safe(details)}</small></span>
-        ${!isOpening && stars(entry) ? `<span class="puzzle-stars" aria-label="${stars(entry)} of 3 stars">${starDisplay(stars(entry))}</span>` : ""}
-        ${!isOpening && !stars(entry) && badge ? `<small>${badge}</small>` : ""}
+        ${stars(entry) ? `<span class="puzzle-stars" aria-label="${stars(entry)} of 3 stars">${starDisplay(stars(entry))}</span>` : ""}
+        ${!stars(entry) && badge ? `<small>${badge}</small>` : ""}
         <span class="bank-play">${lineIcon("forward")}</span>
       </button>
-      ${isOpening && entry.line.jump > 0 ? `<button type="button" class="bank-decision" data-bank-entry="${safe(entry.id)}" data-decision aria-label="Go to decision: ${label}">Decision</button>` : ""}
     </li>`;
   }
 
   function launch(entry, list, button, start) {
     if (!entry) return;
-    returnId = button?.hasAttribute("data-bank-play") ? "@play" : entry.id;
+    returnId = button?.dataset.bankEntry ?? (button?.hasAttribute("data-bank-play") ? "@play" : entry.id);
+    returnControl = button?.dataset.catalogAction;
     returnScroll = panel.closest("main").scrollTop;
     returnWindow = window.scrollY;
     open(entry, start, list);
   }
 
   function updateRows(area, list, pageIndex) {
-    const units = category === "Openings" ? "lines" : "exercises";
+    const units = "exercises";
     const pages = Math.max(1, Math.ceil(list.length / pageSize));
     pageIndex = Math.max(0, Math.min(pageIndex, pages - 1));
     const part = list.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
@@ -312,51 +331,159 @@ export default function learn(content) {
     update();
   }
 
+  function catalogButton(entry, label, action, accessibleLabel, primary = false) {
+    return `<button type="button" class="catalog-action${primary ? " primary" : ""}" data-bank-entry="${safe(entry.id)}" data-catalog-action="${action}" aria-label="${safe(accessibleLabel)}">${safe(label)}</button>`;
+  }
+
+  function catalogToggle(id, label, title, open) {
+    return `<button type="button" class="catalog-action catalog-toggle" data-group-toggle="${safe(id)}" aria-controls="${safe(id)}" aria-expanded="${open}" aria-label="${safe(label + " for " + title)}"><span>${safe(label)}</span><span class="catalog-chevron" aria-hidden="true"></span></button>`;
+  }
+
+  function openingCard(entries, searching) {
+    const { family } = entries[0];
+    const overview = openingsBank.find(entry => entry.family === family && entry.overview);
+    const variants = entries.filter(entry => !entry.overview);
+    const id = "opening-" + family.id;
+    const show = searching || expanded.has(id);
+    return `<article class="catalog-card" aria-labelledby="${id}-title">
+      <header class="catalog-card-header">
+        <span class="catalog-emblem" aria-hidden="true">${pieceArt(family.side === "w" ? "b" : "n")}</span>
+        <div class="catalog-card-copy">
+          <h4 id="${id}-title">${safe(family.title)}</h4>
+          <p class="catalog-notation" aria-label="Opening moves">${safe(openingNotation(overview.line.edges))}</p>
+        </div>
+        <div class="catalog-card-actions">
+          ${catalogButton(overview, "Play overview", "overview", "Play " + family.title + " overview", true)}
+          ${variants.length ? catalogToggle(id, countLabel(variants.length, "variant"), family.title, show) : ""}
+        </div>
+      </header>
+      ${variants.length ? `<div class="catalog-detail" id="${id}"${show ? "" : " hidden"}>
+        <h5>Variants</h5>
+        <ol class="catalog-detail-list">
+          ${variants.map(entry => {
+            const { line } = entry;
+            const keyMove = openingNotation(line.edges.slice(line.jump, line.jump + 1), line.jump);
+            return `<li class="catalog-detail-row">
+              <div><strong>${safe(entry.title)}</strong><small>${keyMove ? "Branch move: " + safe(keyMove) : "Starts from move one"}</small></div>
+              <div class="catalog-card-actions">
+                ${catalogButton(entry, "From start", "start", "Play " + entry.title + " from the start")}
+                ${line.jump > 0 ? catalogButton(entry, "Jump to branch", "decision", "Play " + entry.title + " at its branch", true) : ""}
+              </div>
+            </li>`;
+          }).join("")}
+        </ol>
+      </div>` : ""}
+    </article>`;
+  }
+
+  function basicCard(entries, searching) {
+    const entry = entries[0];
+    const movementLesson = entry.type === "Movement" ? movementLessons[entry.piece] : undefined;
+    const all = basicBank.filter(item => item.section === entry.section && item.topic === entry.topic);
+    const done = all.filter(completed).length;
+    const id = "basics-" + (movementLesson ? "piece-" + movementLesson.type.toLowerCase() : entry.lesson.id);
+    const show = searching || expanded.has(id);
+    const next = entries.find(item => !completed(item)) ?? entry;
+    const verb = searching ? "Play match" : !done ? "Start lesson" : done < all.length ? "Continue" : "Review";
+    return `<article class="catalog-card" aria-labelledby="${id}-title">
+      <header class="catalog-card-header">
+        <span class="catalog-emblem" aria-hidden="true">${pieceArt(movementLesson?.type.toLowerCase() ?? ({ Fundamentals: "r", Intermediate: "k", Advanced: "q" })[entry.section] ?? "p")}</span>
+        <div class="catalog-card-copy">
+          <h4 id="${id}-title">${safe(entry.topic)}</h4>
+          <p>${countLabel(all.length, "exercise")} · ${done === all.length ? "Complete" : done + " complete"}</p>
+        </div>
+        <div class="catalog-card-actions">
+          ${catalogButton(next, verb, "lesson", verb + ": " + entry.topic, true)}
+          ${catalogToggle(id, "Exercises", entry.topic, show)}
+        </div>
+      </header>
+      <div class="catalog-detail" id="${id}"${show ? "" : " hidden"}>
+        <p class="catalog-description">${safe(movementLesson?.description ?? entry.lesson.description)}</p>
+        <ol class="catalog-detail-list">
+          ${entries.map(item => `<li class="catalog-detail-row catalog-exercise-row">
+            <div class="catalog-exercise-name">
+              <span class="catalog-step" aria-label="Exercise ${item.step + 1}">${item.step + 1}</span>
+              <div><strong>${safe(item.title)}</strong>
+                ${stars(item) ? `<span class="puzzle-stars" aria-label="${stars(item)} of 3 stars">${starDisplay(stars(item))}</span>` : completed(item) ? "<small>Complete</small>" : ""}
+              </div>
+            </div>
+            ${catalogButton(item, "Play", "exercise", "Play " + item.topic + " exercise " + (item.step + 1) + ": " + item.title)}
+          </li>`).join("")}
+        </ol>
+      </div>
+    </article>`;
+  }
+
   function renderBank() {
     if (category === "Practice") { renderPractice(); return; }
     const recent = recentEntry();
     const opening = category === "Openings";
-    body().innerHTML = `<section class="panel bank-library">
+    const groups = opening ? new Map([
+      ["White openings", { label: "White openings", description: "Choose a family to learn its setup and explore its variations." }],
+      ["Black defenses", { label: "Black defenses", description: "Explore replies to White’s first moves and where they branch." }],
+    ]) : basicGroups;
+    const filters = opening ? [["", "Both sides"], ["White openings", "White openings"], ["Black defenses", "Black defenses"]] :
+      [["", "All topics"], ...[...groups].map(([name, data]) => [name, data.label])];
+    body().innerHTML = `<section class="panel bank-library learn-catalog-library" aria-labelledby="catalog-title">
       <header class="bank-section-head">
-        <h2 tabindex="-1">${opening ? "Opening library" : "Basics"}</h2>
-        <p>${opening ? "Choose a line to play from the start or jump to a decision." : "Choose an exercise and go straight to the board."}</p>
+        <h2 id="catalog-title" tabindex="-1">${opening ? "Opening library" : "Basics"}</h2>
+        <p>${opening ? "Play an opening from move one, or jump straight to where a variant branches." : "Start a lesson right away, or open its exercise list to choose a position."}</p>
       </header>
-      <div class="bank-toolbar">
-        <div class="bank-sections" role="group" aria-label="Exercise sections">
-          ${["", ...sections()].map(name => `<button type="button" data-section="${safe(name)}" aria-pressed="${name === section}">${safe(name || (opening ? "Both sides" : "All topics"))}</button>`).join("")}
-        </div>
-        <label class="bank-search"><span>Search ${opening ? "openings" : "Basics"}</span><input type="search" data-bank-search placeholder="${opening ? "Italian, Sicilian…" : "Pawn, castling…"}" autocomplete="off"></label>
+      <div class="catalog-toolbar">
+        <label class="bank-search"><span>Search ${opening ? "openings and variants" : "lessons and exercises"}</span><input type="search" data-bank-search placeholder="${opening ? "Italian, Najdorf, Caro-Kann…" : "Pawn, castling, checkmate…"}" autocomplete="off"></label>
+        ${recent ? catalogButton(recent, "Resume " + recent.topic, "resume", "Resume: " + recent.title) : ""}
       </div>
-      <div class="bank-list-hud">
-        <p data-bank-count role="status"></p>
-        ${recent ? `<button type="button" data-continue title="${safe(recent.title)}">Resume</button>` : ""}
+      <div class="catalog-filters" role="group" aria-label="${opening ? "Opening side" : "Basics topic"}">
+        ${filters.map(([name, label]) => `<button type="button" data-section="${safe(name)}" aria-pressed="${name === section}">${safe(label)}</button>`).join("")}
       </div>
-      ${rowsHtml}
+      <div class="bank-list-hud"><p data-bank-count role="status"></p></div>
+      <div class="catalog-results"></div>
     </section>`;
     const area = body();
     const field = area.querySelector("[data-bank-search]");
     field.value = search;
-    function update() { page = updateRows(area, matches(), page); }
-    field.oninput = () => { search = field.value; page = 0; update(); };
+    function update() {
+      const list = matches();
+      const counts = new Set(list.map(entry => opening ? entry.family.id : entry.topic));
+      area.querySelector("[data-bank-count]").textContent = opening
+        ? `${counts.size} opening ${counts.size === 1 ? "family" : "families"}` + " · " + countLabel(list.length, "line")
+        : countLabel(counts.size, "lesson") + " · " + countLabel(list.length, "exercise");
+      const searching = Boolean(normalize(search));
+      area.querySelector(".catalog-results").innerHTML = list.length ? [...groups].map(([sectionName, data]) => {
+        const cards = new Map();
+        for (const entry of list.filter(item => item.section === sectionName)) {
+          const name = opening ? entry.family.id : entry.topic;
+          if (!cards.has(name)) cards.set(name, []);
+          cards.get(name).push(entry);
+        }
+        if (!cards.size) return "";
+        return `<section class="catalog-group">
+          <header class="catalog-group-heading"><h3>${safe(data.label)}</h3><p>${safe(data.description)}</p></header>
+          ${[...cards.values()].map(entries => opening ? openingCard(entries, searching) : basicCard(entries, searching)).join("")}
+        </section>`;
+      }).join("") : '<p class="empty-state">No matches. Try another search or choose a different filter.</p>';
+    }
+    field.oninput = () => { search = field.value; update(); };
     area.onclick = event => {
       const button = event.target.closest("button");
       if (!button) return;
       if (button.hasAttribute("data-section")) {
         section = button.dataset.section;
-        page = 0;
         for (const chip of area.querySelectorAll("[data-section]")) chip.setAttribute("aria-pressed", String(chip === button));
         update(); return;
       }
-      if (button.hasAttribute("data-bank-page")) {
-        page += Number(button.dataset.bankPage);
-        update();
-        area.querySelector(".bank-section-head h2").focus();
+      if (button.hasAttribute("data-group-toggle")) {
+        const id = button.dataset.groupToggle;
+        const show = button.getAttribute("aria-expanded") !== "true";
+        button.setAttribute("aria-expanded", String(show));
+        area.querySelector("#" + id).hidden = !show;
+        if (show) expanded.add(id); else expanded.delete(id);
         return;
       }
-      const list = matches();
-      const choice = button.hasAttribute("data-continue") ? recent :
-        list.find(entry => entry.id === button.dataset.bankEntry);
-      launch(choice, list, button, button.hasAttribute("data-decision") ? "decision" : undefined);
+      const choice = banks[category].find(entry => entry.id === button.dataset.bankEntry);
+      if (!choice) return;
+      const list = opening ? undefined : basicBank.filter(entry => entry.section === choice.section && entry.topic === choice.topic);
+      launch(choice, list, button, button.dataset.catalogAction === "decision" ? "decision" : undefined);
     };
     update();
   }

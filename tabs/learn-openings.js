@@ -33,7 +33,10 @@ export function openOpening(panel, lesson, home, start) {
       <header class="learn-context panel">
         <button type="button" class="icon-label-button" data-course>${lineIcon("back")}<span>Back to exercises</span></button>
         <h1 tabindex="-1"></h1>
-        <ul class="opening-variations" aria-label="Variations in this opening"></ul>
+        <div class="opening-line-picker">
+          <h2 id="opening-line-picker-label">Lines in this family</h2>
+          <ul class="opening-variations" aria-labelledby="opening-line-picker-label"></ul>
+        </div>
       </header>
       <section class="learn-position board-stage" aria-label="Opening board">
         <p class="learn-turn" aria-live="polite"></p>
