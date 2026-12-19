@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createRuntime } from "../game/luau-runtime.js";
 import { basicLevels, lessonResult, moveOptions } from "../tabs/basic-lessons.js";
+import { additionalPracticeMates } from "../tabs/practice-extra-mates.js";
 import { learnPractice } from "../tabs/practice-lessons.js";
 
 const runtime = await createRuntime(path => readFile(new URL("../game/" + path, import.meta.url), "utf8"));
@@ -27,7 +28,7 @@ const pieceSets = groups.find(group => group.id === "piece-checkmates").lessons;
 assert.equal(pieceSets.length, 5);
 let exercises = 0;
 for (const group of groups) for (const lesson of group.lessons) {
-  assert.equal(lesson.exercises.length, 25, lesson.id);
+  assert.equal(lesson.exercises.length, 25 + (additionalPracticeMates[lesson.id]?.length ?? 0), lesson.id);
   assert.equal(new Set(lesson.exercises.map(exercise => exercise.id)).size, lesson.exercises.length, lesson.id);
   const positions = new Set();
   for (const exercise of lesson.exercises) {
@@ -44,6 +45,12 @@ for (const group of groups) for (const lesson of group.lessons) {
       assert.equal(frames.length, exercise.sequence.length + 1, exercise.id);
       assert.equal(exercise.sequence.length % 2, 1, exercise.id);
       if (exercise.mate) assert.equal(frames.at(-1).state.status, "checkmate", exercise.id);
+      if (exercise.id.startsWith("extra-mate-")) {
+        assert.equal(frames.length, 2 * exercise.mate, exercise.id);
+        const proof = await run("lessonMateProof", { ...exercise.setup, mate: exercise.mate });
+        assert.equal(proof?.mate, exercise.mate, exercise.id);
+        assert.equal(exercise.rating, undefined);
+      }
       continue;
     }
     if (exercise.playout) {
@@ -97,4 +104,5 @@ for (const p of ["R","Q"]) {
   assert.notEqual(result.state.status,"stalemate");
   assert.ok(!Object.values(result.legal).some(move => move.to==="a8"));
 }
+assert.equal(exercises, 1412);
 console.log(`Replayed ${exercises} Practice setups, verified exact mate lengths, tactics, the Protection trade, and both safe promotions.`);

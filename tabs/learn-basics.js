@@ -12,7 +12,7 @@ import { board } from "../ui/chessboard.js";
 import { showPromotionChoices } from "../ui/chess-pieces.js";
 import { lessonResult, moveOptions } from "./basic-lessons.js";
 
-export function openBasics(panel, level, chosen, progress, save, home, firstStep, onStep) {
+export function openBasics(panel, level, chosen, progress, save, home, firstStep, onStep, bank = {}) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
@@ -31,9 +31,10 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
             <button type="button" data-retry hidden>Try again</button>
             <button type="button" data-replay-decision hidden>Replay last decision</button>
             <button type="button" class="primary" data-replay hidden>Replay exercise</button>
+            ${bank.practice && bank.next ? '<button type="button" data-next-practice>Skip exercise</button>' : ""}
           </div>
         </div>
-        <details class="academy-exercise-browser"><summary>Pick an exercise</summary><div class="movement-list" role="group" aria-label="${level.title} exercises"></div></details>
+        ${bank.bank ? "" : `<details class="academy-exercise-browser"><summary>Browse exercises</summary><div class="movement-list" role="group" aria-label="${level.title} exercises"></div></details>`}
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece">
@@ -50,6 +51,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   const retry = $("[data-retry]");
   const replayDecision = $("[data-replay-decision]");
   const replay = $("[data-replay]");
+  const nextPractice = $("[data-next-practice]");
   const tools = createPositionTools();
   const boardSide = addBoardFlip(slot, draw);
   let lesson, index, exercise, frame, selected, placement, remaining, mate, promotion, tacticalReply, lastDecision;
@@ -63,7 +65,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
   const rows = new Map();
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 
-  for (const entry of level.lessons) {
+  for (const entry of bank.bank ? [] : level.lessons) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "basics-lesson-row";
@@ -99,7 +101,7 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     const stars = $("[data-stars]");
     stars.innerHTML = starDisplay(best(lesson, index));
     stars.setAttribute("aria-label", `Personal best: ${best(lesson, index)} of 3 stars`);
-    for (const entry of level.lessons) {
+    for (const entry of bank.bank ? [] : level.lessons) {
       const { button: row, group, steps } = rows.get(entry.id);
       if (entry === lesson && !group.parentElement.querySelector("details[open]")) group.open = true;
       [...steps.children].forEach((button, step) => {
@@ -174,6 +176,10 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     finished = false;
     frame = selected = placement = null;
     retry.hidden = replay.hidden = replayDecision.hidden = true;
+    if (nextPractice) {
+      nextPractice.textContent = "Skip exercise";
+      nextPractice.classList.remove("primary");
+    }
     lastDecision = undefined;
     slot.replaceChildren();
     slot.setAttribute("aria-busy", "true");
@@ -238,7 +244,15 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     updateRows();
     report(text, "correct");
     draw();
-    if (index + 1 < lesson.exercises.length) {
+    if (bank.practice) {
+      replay.hidden = false;
+      replay.classList.toggle("primary", !nextPractice);
+      if (nextPractice) {
+        nextPractice.textContent = "Next exercise";
+        nextPractice.classList.add("primary");
+        nextPractice.focus({ preventScroll: true });
+      } else replay.focus({ preventScroll: true });
+    } else if (index + 1 < lesson.exercises.length) {
       advanceTimer = setTimeout(() => start(lesson, index + 1), 1600);
     } else {
       replay.hidden = false;
@@ -565,7 +579,8 @@ export function openBasics(panel, level, chosen, progress, save, home, firstStep
     draw();
     slot.querySelector("button")?.focus({ preventScroll: true });
   };
-  replay.onclick = () => start(lesson, 0);
+  if (nextPractice) nextPractice.onclick = bank.next;
+  replay.onclick = () => start(lesson, bank.bank ? index : 0);
   start(chosen, firstStep);
   $("h1").focus();
 

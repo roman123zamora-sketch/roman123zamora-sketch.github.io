@@ -91,9 +91,8 @@ export function bindBoardDrag(board, { begin, end: finish, drop, captureIntent }
       artTheme: piece?.dataset.artTheme, intent: captureIntent?.(),
       x: event.clientX, y: event.clientY, size: rect?.width ?? 0,
       targetX: event.clientX, targetY: event.clientY,
-      offsetX: touch || !rect ? 0 : rect.left + rect.width / 2 - event.clientX,
-      offsetY: touch ? -Math.min(24, (rect?.height ?? 0) * .28) :
-        rect ? rect.top + rect.height / 2 - event.clientY : 0
+      offsetX: 0,
+      offsetY: touch ? -Math.min(24, (rect?.height ?? 0) * .28) : 0
     };
   }, options);
 

@@ -13,7 +13,7 @@ export function movementExerciseId(piece, index) {
   return piece.type + "-" + (piece.type === "P" ? [1, 4, 6, 7][index] : index + 1);
 }
 
-export function openMovement(panel, progress, save, home, firstPiece, firstStep, onStep) {
+export function openMovement(panel, progress, save, home, firstPiece, firstStep, onStep, options = {}) {
   panel.classList.add("learn-in-lesson");
   panel.innerHTML = `
     <div class="learn-workspace board-layout movement-workspace">
@@ -34,7 +34,7 @@ export function openMovement(panel, progress, save, home, firstPiece, firstStep,
           <p class="learn-feedback" role="status"></p><button type="button" data-retry hidden>Try again</button>
 
         </div>
-        <details class="academy-exercise-browser"><summary>Browse piece exercises</summary><div class="movement-list" role="group" aria-label="Piece exercise list"></div></details>
+        <details class="academy-exercise-browser" ${options.bank ? "hidden" : ""}><summary>Browse piece exercises</summary><div class="movement-list" role="group" aria-label="Piece exercise list"></div></details>
       </section>
     </div>
     <dialog class="promotion-dialog" aria-label="Choose a promotion piece">

@@ -1,3 +1,4 @@
+import { additionalPracticeMates } from "./practice-extra-mates.js";
 import { practiceArchive } from "./practice-archive.js";
 import { practiceProgression } from "./practice-progression.js";
 import { pinExercises } from "./pin-lessons.js";
@@ -187,7 +188,7 @@ function expandGroup(group) {
         topic === "back-rank" ? [...lesson.exercises, backRankDefense] :
         topic.startsWith("bare-") ? [lesson.exercises[0], lesson.exercises.find(item => item.playout)].filter(Boolean) :
         lesson.exercises.slice(0, 1);
-      return { ...lesson, exercises: practiceProgression(topic, starters, archive, fallback) };
+      return { ...lesson, exercises: [...practiceProgression(topic, starters, archive, fallback), ...(additionalPracticeMates[lesson.id] ?? [])] };
     })
   };
 }

@@ -40,6 +40,7 @@
     max-inline-size: 108rem;
     padding-inline: var(--panel-padding);
     overflow: auto;
+    scrollbar-gutter: stable both-edges;
     scrollbar-width: thin;
     scrollbar-color: var(--stroke) transparent;
   }

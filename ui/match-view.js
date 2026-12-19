@@ -1017,7 +1017,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       if (group && !group[1].includes(preferences.control)) preferences.control = group[1][0];
       reportTimePresence();
       drawControls();
-      controls.querySelector(`[data-time-group="${button.dataset.timeGroup}"]`)?.focus();
+      controls.querySelector(`[data-time-group="${button.dataset.timeGroup}"]`)?.focus({ preventScroll: true });
       return;
     }
     if (button.dataset.time) {

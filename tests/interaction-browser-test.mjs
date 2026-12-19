@@ -63,7 +63,8 @@ try {
   await wait(has("e2", "p-white"));
   await wait(sel(sq("e2") + ".drag-enabled") + "?.matches('button')");
 
-  const from = await target(sq("e2"));
+  const center = await target(sq("e2"));
+  const from = { x: center.x + 16, y: center.y - 14 };
   const to = await target(sq("e4"));
   await pointerIn(from);
   await mouseDown(from);
