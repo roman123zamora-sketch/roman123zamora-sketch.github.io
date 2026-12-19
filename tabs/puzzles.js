@@ -686,10 +686,11 @@ export default function puzzles(content, { embedded = false } = {}) {
   const drag = bindBoardDrag(slot, {
     begin(from) {
       if (!canMove()) return false;
-      slot.querySelector(`[data-square="${from}"]`)?.classList.add("drag-source");
+      selected = from;
+      render();
       return true;
     },
-    end() { slot.querySelector(".drag-source")?.classList.remove("drag-source"); },
+    end() {},
     drop: choose
   });
   hint.addEventListener("click", () => {

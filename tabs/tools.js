@@ -160,6 +160,7 @@ export default function tools(content, { self = false } = {}) {
     turn.dataset.side = state?.turn ?? "";
     turn.textContent = state?.turn ? `${sideName(state.turn)} to move` : "";
     for (const palette of stage.querySelectorAll("[data-palette]")) {
+      if (editing()) for (const button of palette.querySelectorAll("button")) button.disabled = !editor;
       palette.dataset.tray = palette.dataset.palette === orientation ? "bottom" : "top";
       if (palette.dataset.tray === "top") stage.prepend(palette);
       else stage.querySelector(".board-action-bar").prepend(palette);
@@ -286,7 +287,13 @@ export default function tools(content, { self = false } = {}) {
     draw();
   }
   const drag = bindBoardDrag(slot, {
-    begin: square => editing() ? Boolean(editor?.[square]) : playable() && frames[ply].state.board[square]?.[0] === frames[ply].state.turn,
+    begin(square) {
+      if (editing()) return Boolean(editor?.[square]);
+      if (!playable() || frames[ply].state.board[square]?.[0] !== frames[ply].state.turn) return false;
+      selected = square;
+      draw();
+      return true;
+    },
     drop: (from, to) => drop(from, to, true), end() {}
   });
   bindHistoryWheel(slot, direction => !editing() && !busy && (direction < 0 ? ply > 0 : ply < frames.length - 1),
@@ -296,7 +303,21 @@ export default function tools(content, { self = false } = {}) {
     });
   for (const button of content.querySelectorAll("[data-step]")) button.onclick = () => goto(ply + Number(button.dataset.step));
 
-  function clearDrag() { dragPiece?.ghost?.remove(); dragPiece = undefined; }
+  let paletteFrame = 0;
+  let editorOrigin;
+  function clearDrag() {
+    if (paletteFrame) cancelAnimationFrame(paletteFrame);
+    paletteFrame = 0;
+    dragPiece?.ghost?.remove();
+    dragPiece = undefined;
+    editorOrigin = undefined;
+  }
+  function paintPalette() {
+    paletteFrame = 0;
+    if (!dragPiece) return;
+    const { x, y, lift, ghost } = dragPiece;
+    ghost.style.translate = `calc(${x}px - 50%) calc(${y - lift}px - 50%)`;
+  }
   for (const palette of content.querySelectorAll("[data-palette]")) {
     const side = palette.dataset.palette;
     for (const type of "KQRBNP") {
@@ -306,16 +327,17 @@ export default function tools(content, { self = false } = {}) {
       button.append(createChessPiece(type, sideName(side).toLowerCase(), getTheme().id));
       button.onclick = () => { paletteSelection = side + type; selected = undefined; draw(); };
       button.onpointerdown = event => {
-        if (event.button !== 0 || !event.isPrimary) return;
+        if (!editor || event.button !== 0 || !event.isPrimary) return;
         clearDrag();
         event.preventDefault();
         const ghost = createChessPiece(type, sideName(side).toLowerCase(), getTheme().id);
-        ghost.classList.add("pointer-piece");
+        ghost.classList.add("pointer-piece", "drag-ghost");
         const width = slot.querySelector("[data-square]")?.getBoundingClientRect().width ?? 44;
         ghost.style.inlineSize = ghost.style.blockSize = width + "px";
         document.body.append(ghost);
-        dragPiece = { piece: side + type, id: event.pointerId, ghost };
-        ghost.style.translate = `calc(${event.clientX}px - 50%) calc(${event.clientY}px - 50%)`;
+        dragPiece = { piece: side + type, id: event.pointerId, ghost, x: event.clientX, y: event.clientY,
+          lift: event.pointerType === "touch" ? Math.min(22, width * .26) : 0 };
+        paintPalette();
       };
       palette.append(button);
     }
@@ -327,28 +349,30 @@ export default function tools(content, { self = false } = {}) {
     discard.onclick = () => { if (selected) { delete editor[selected]; selected = undefined; draw(); } };
     palette.append(discard);
   }
-  let editorOrigin;
   slot.addEventListener("pointerdown", event => {
     if (!editing() || event.button !== 0) return;
     const square = event.target.closest("[data-square]")?.dataset.square;
     editorOrigin = editor?.[square] ? { square, id: event.pointerId } : undefined;
   }, { signal: events.signal });
   window.addEventListener("pointermove", event => {
-    if (event.pointerId === dragPiece?.id) dragPiece.ghost.style.translate =
-      `calc(${event.clientX}px - 50%) calc(${event.clientY}px - 50%)`;
+    if (event.pointerId !== dragPiece?.id) return;
+    dragPiece.x = event.clientX;
+    dragPiece.y = event.clientY;
+    if (!paletteFrame) paletteFrame = requestAnimationFrame(paintPalette);
   }, { signal: events.signal });
   window.addEventListener("pointerup", event => {
     if (!editing()) return;
     const hit = document.elementFromPoint(event.clientX, event.clientY);
     const square = hit?.closest("[data-square]");
     if (event.pointerId === dragPiece?.id) {
-      if (square && slot.contains(square)) {
-        editor[square.dataset.square] = dragPiece.piece;
-        paletteSelection = undefined;
-      } else if (hit?.closest("button")?.closest("[data-palette]") && !hit?.closest("[data-trash]")) {
-        paletteSelection = dragPiece.piece;
-      }
+      const { piece } = dragPiece;
       clearDrag();
+      if (editor && square && slot.contains(square)) {
+        editor[square.dataset.square] = piece;
+        paletteSelection = undefined;
+      } else if (editor && hit?.closest("button")?.closest("[data-palette]") && !hit?.closest("[data-trash]")) {
+        paletteSelection = piece;
+      }
       draw();
     } else if (event.pointerId === editorOrigin?.id && hit?.closest("[data-trash]")) {
       delete editor[editorOrigin.square];
@@ -359,11 +383,14 @@ export default function tools(content, { self = false } = {}) {
   }, { signal: events.signal });
   window.addEventListener("pointercancel", clearDrag, { signal: events.signal });
   window.addEventListener("blur", clearDrag, { signal: events.signal });
+  window.addEventListener("keydown", event => { if (event.key === "Escape") clearDrag(); }, { signal: events.signal });
   $("[data-start]").onclick = () => { editor = { ...initial?.state.board }; selected = undefined; draw(); };
   $("[data-clear]").onclick = () => { editor = {}; selected = undefined; draw(); };
 
   function switchMode(next) {
     generation++;
+    clearDrag();
+    drag.cancel();
     if (dialog.open) dialog.close();
     if (editing()) layouts[mode] = editor;
     else if (!self && mode) separate[mode] = { frames, ply };

@@ -322,7 +322,7 @@ dialog[open] { animation: dialog-appear var(--control-transition); }
   .cursor-board-pressed, .cursor-board-pressed body, .cursor-board-pressed body * { cursor: var(--cursor-fist) !important; }
 }
 @media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .cursor-control-pressed :is(button:not(:disabled), a[href], summary, select, input[type="checkbox"], input[type="radio"], [role="button"]):hover {
+  [data-cursor-pressed]:hover, [data-cursor-pressed]:hover > * {
     cursor: url("../assets/cursor-press.svg?v=glove") 12 2, pointer;
   }
 }

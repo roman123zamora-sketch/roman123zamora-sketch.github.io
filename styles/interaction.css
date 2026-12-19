@@ -1,0 +1,80 @@
+/* A shared response rhythm. The only move animation is on the piece layer;
+   hit targets, dialogs, clocks and move rules never wait for feedback. */
+:root {
+  --control-transition: 145ms cubic-bezier(.2,.72,.28,1);
+  --instant-response: 65ms ease-out;
+}
+
+:where(button:not(.square), .topbar nav a, [role="button"], summary):not(:disabled, [aria-disabled="true"], [aria-busy="true"]):active {
+  box-shadow: inset 0 0 0 1px var(--press-ring);
+}
+:where(button:not(.square), .topbar nav a, summary):focus-visible {
+  scroll-margin-block: .5rem;
+}
+:where(button, summary, a[href], [role="button"]) {
+  -webkit-tap-highlight-color: color-mix(in srgb, var(--focus) 22%, transparent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* One hover language for disclosures and board controls, without changing
+     selection, errors, or last-move coloration. */
+  :where(details > summary):hover {
+    color: var(--text);
+    background-color: color-mix(in srgb, var(--button-hover) 65%, transparent);
+  }
+  button.square:not(.selected, .checked, .premove-trail):hover:is(.drag-enabled, .target) {
+    box-shadow: inset 0 0 0 2px var(--square-hover);
+  }
+}
+
+button.square:not(.selected, .checked, .premove-trail):active {
+  box-shadow: inset 0 0 0 3px var(--square-hover);
+}
+button.square.target[data-drag-over]:not(.checked) {
+  box-shadow: inset 0 0 0 2px var(--move-cue-rim), inset 0 0 0 4px var(--move-cue-ink);
+}
+button.square.target[data-drag-over] > .move-marker:not(.capture-marker) {
+  scale: 1.15;
+}
+
+@media (any-pointer: fine) {
+  .board:not(.sample) > .square:not(.drag-enabled) { cursor: auto; }
+  .board:not(.sample) > button.square.target { cursor: var(--cursor-point); }
+  .board:not(.sample) > button.square.drag-enabled { cursor: var(--cursor-open); }
+  .board:not(.sample) > button.square.drag-enabled.target { cursor: var(--cursor-point); }
+  :where(.piece-dragging) .board:not(.sample) > button.square { cursor: var(--cursor-fist); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :where(button:not(.square), .topbar nav a, select, textarea, input:not([type=checkbox],[type=radio],[type=range])) {
+    transition: background-color var(--control-transition), border-color var(--control-transition),
+      color var(--control-transition), box-shadow var(--control-transition), scale var(--control-transition);
+  }
+  :where(button:not(.square, .time-card), .topbar nav a):not(:disabled, [aria-disabled="true"], [aria-busy="true"], .tab-dragging, .drop-before, .drop-after):active {
+    scale: .98;
+    transition-duration: 65ms;
+  }
+  :where(details > summary) {
+    transition: background-color var(--control-transition), color var(--control-transition);
+  }
+  .pointer-piece.drag-ghost {
+    animation: drag-lift 100ms cubic-bezier(.18,.72,.28,1) both;
+    will-change: translate;
+    filter: drop-shadow(0 4px 3px #0a142559);
+  }
+  .square.target > .move-marker {
+    transition: scale var(--instant-response);
+  }
+  dialog[open] {
+    animation: inviting-dialog 150ms cubic-bezier(.16,.7,.28,1) both;
+  }
+}
+@keyframes drag-lift { from { scale: 1; } to { scale: 1.04; } }
+@keyframes inviting-dialog { from { opacity: .65; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  button.square.target[data-drag-over] > .move-marker { scale: 1; }
+}
+@media (forced-colors: active) {
+  button.square.target[data-drag-over] { outline: 2px solid Highlight; outline-offset: -3px; }
+}
