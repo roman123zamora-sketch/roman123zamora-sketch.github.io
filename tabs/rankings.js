@@ -4,7 +4,7 @@ import { accountRequest } from "../game/session.js";
 
 const categories = ["bullet", "blitz", "rapid"];
 const title = category => category[0].toUpperCase() + category.slice(1);
-const views = Object.fromEntries(categories.map(category => [category, { page: 1, query: "" }]));
+const views = Object.fromEntries(categories.map(category => [category, { page: 1, query: "", draft: "" }]));
 let category = "blitz";
 
 function addStat(list, name, value) {
@@ -80,16 +80,17 @@ export default function rankings(content) {
   }
 
   panel.innerHTML = `<h1 class="section-title">Rankings</h1>
-    <div class="ranking-categories" aria-label="Time control">${categories.map(type =>
+    <div class="ranking-categories" role="group" aria-label="Time control">${categories.map(type =>
       `<button type="button" data-category="${type}">${title(type)}</button>`).join("")}</div>
     <form class="rank-search" role="search"><label>Search by username <input name="q" maxlength="24" type="search"></label>
       <button type="submit" class="primary">Search</button><button type="button" data-clear>Clear</button></form>
     <p class="rank-status" role="status"></p>
+    <button type="button" data-rank-retry hidden>Retry rankings</button>
     <div class="ranking-table" role="region" aria-label="Leaderboard" tabindex="0">
       <table><thead><tr><th scope="col" aria-label="Place">#</th>${["Player","Elo","Wins","Draws","Losses"].map(label =>
         `<th scope="col">${label}</th>`).join("")}</tr></thead><tbody></tbody></table>
     </div>
-    <div class="rank-pages" aria-label="Rankings pages" hidden>
+    <div class="rank-pages" role="group" aria-label="Rankings pages" hidden>
       <button data-jump="-10" aria-label="Back ten pages">«</button>
       <button data-jump="-1" aria-label="Previous page">←</button>
       <output aria-live="polite"></output>
@@ -97,18 +98,30 @@ export default function rankings(content) {
       <button data-jump="10" aria-label="Forward ten pages">»</button>
     </div>`;
   const form = panel.querySelector("form");
-  const table = panel.querySelector("tbody");
+  const input = form.elements.q;
+  const clear = form.querySelector("[data-clear]");
+  const retry = panel.querySelector("[data-rank-retry]");
+  const region = panel.querySelector(".ranking-table");
+  const table = region.querySelector("tbody");
   const status = panel.querySelector(".rank-status");
   const pages = panel.querySelector(".rank-pages");
   const buttons = [...pages.querySelectorAll("[data-jump]")];
 
+  function updateClear() { clear.disabled = !input.value && !views[category].query; }
+  input.addEventListener("input", () => {
+    views[category].draft = input.value;
+    updateClear();
+  });
+
   async function load() {
     const id = ++generation;
     const view = views[category];
-    form.elements.q.value = view.query;
-    panel.querySelector("[data-clear]").disabled = !view.query;
+    input.value = view.draft;
+    updateClear();
     for (const button of panel.querySelectorAll("[data-category]")) button.setAttribute("aria-pressed", String(button.dataset.category === category));
-    buttons.forEach(button => { button.disabled = true; });
+    buttons.forEach(button => button.setAttribute("aria-disabled", "true"));
+    retry.hidden = true;
+    region.setAttribute("aria-busy", "true");
     status.textContent = "Loading rankings…";
     table.replaceChildren();
     try {
@@ -119,7 +132,10 @@ export default function rankings(content) {
       view.pages = result.pages;
       pages.hidden = result.pages <= 1;
       pages.querySelector("output").textContent = `Page ${result.page} of ${result.pages}`;
-      for (const button of buttons) button.disabled = Number(button.dataset.jump) < 0 ? view.page === 1 : view.page === view.pages;
+      for (const button of buttons) {
+        const disabled = Number(button.dataset.jump) < 0 ? view.page === 1 : view.page === view.pages;
+        button.setAttribute("aria-disabled", String(disabled));
+      }
       for (const player of result.rows) {
         const row = table.insertRow();
         row.insertCell().textContent = player.place;
@@ -147,15 +163,25 @@ export default function rankings(content) {
       if (id !== generation) return;
       pages.hidden = true;
       status.textContent = error.message;
+      retry.hidden = false;
+    } finally {
+      if (id === generation) region.removeAttribute("aria-busy");
     }
   }
 
   panel.addEventListener("click", event => {
     const button = event.target.closest("button");
-    if (!button) return;
-    if (button.hasAttribute("data-clear")) {
-      views[category].query = "";
-      views[category].page = 1;
+    if (!button || button.getAttribute("aria-disabled") === "true") return;
+    if (button === clear) {
+      const view = views[category];
+      const hadQuery = Boolean(view.query);
+      view.draft = input.value = "";
+      input.focus();
+      if (!hadQuery) { updateClear(); return; }
+      view.query = "";
+      view.page = 1;
+    } else if (button === retry) {
+      input.focus();
     } else if (button.dataset.category) category = button.dataset.category;
     else if (button.dataset.jump) {
       const view = views[category];
@@ -166,7 +192,7 @@ export default function rankings(content) {
   form.onsubmit = event => {
     event.preventDefault();
     views[category].page = 1;
-    views[category].query = form.elements.q.value.trim();
+    views[category].query = views[category].draft = input.value.trim();
     load();
   };
   load();

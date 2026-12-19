@@ -66,16 +66,56 @@ export function countAdaptiveResult(practice, hearts) {
   return up;
 }
 
+export function normalizeCustomFilters({ min, max, topics } = {}) {
+  return {
+    min: Number.isFinite(min) ? min : 100,
+    max: Number.isFinite(max) ? max : 3000,
+    topics: [...new Set(Array.isArray(topics) ? topics : [])].sort()
+  };
+}
+
+export function sameCustomFilters(first, second) {
+  const a = normalizeCustomFilters(first);
+  const b = normalizeCustomFilters(second);
+  return a.min === b.min && a.max === b.max && a.topics.length === b.topics.length &&
+    a.topics.every((topic, index) => topic === b.topics[index]);
+}
+
+function inCustomRange(entry, { min, max }) {
+  return !entry.challenge && entry.difficulty >= min && entry.difficulty <= max;
+}
+
+function matchesCustomTopics(tags, topics) {
+  return !topics.size || tags.some(tag => topics.has(tag));
+}
+
+export function customPuzzleAvailability(entries, filters, seen) {
+  const selection = normalizeCustomFilters(filters);
+  const selected = new Set(selection.topics);
+  const byTopic = new Map();
+  let matching = 0, fresh = 0;
+  for (const entry of entries) {
+    if (!inCustomRange(entry, selection)) continue;
+    const tags = puzzleTags[entry.id] ?? [];
+    for (const tag of tags) byTopic.set(tag, (byTopic.get(tag) ?? 0) + 1);
+    if (!matchesCustomTopics(tags, selected)) continue;
+    matching++;
+    if (!seen?.[entry.id]) fresh++;
+  }
+  return { byTopic, matching, fresh };
+}
+
 export function pickModeEntries(entries, practice, mode, afterId, random = Math.random) {
-  const filters = practice.custom ?? { min: 100, max: 3000, topics: [], category: "" };
+  const filters = normalizeCustomFilters(practice.custom);
+  const selected = new Set(filters.topics);
   const progress = adaptiveProgress(practice);
   const [low, high] = adaptiveBands[progress.band];
   const previous = mode === "adaptive" && entries.find(entry => entry.id === afterId);
   const eligible = entries.filter(entry => {
     if (entry.challenge) return false;
     if (mode === "adaptive") return entry.difficulty >= low && entry.difficulty < high;
-    return !practice.customSeen?.[entry.id] && entry.difficulty >= filters.min && entry.difficulty <= filters.max &&
-      (!filters.topics.length || filters.topics.some(topic => puzzleTags[entry.id]?.includes(topic)));
+    return !practice.customSeen?.[entry.id] && inCustomRange(entry, filters) &&
+      matchesCustomTopics(puzzleTags[entry.id] ?? [], selected);
   }).map(entry => ({
     entry, tie: random(), lastSeen: practice.seen?.[entry.id] ?? 0,
     familiar: Number(Boolean(practice.seen?.[entry.id] || bestHearts(practice.libraryProgress, entry.id) !== undefined)),

@@ -70,6 +70,15 @@ try{
  await click('[data-course]');
  assert.match(await text('[data-practice-count]'),/66 of 1,412 exercises/);
  for (const topic of ["Back-rank mate","Forks"]) assert.equal(await ev(q('[data-bank-topic="'+topic+'"]')+'.checked'),true);
+ // A profile recommendation can open a subject outside the picker. Next
+ // must follow that subject without changing the player's checked topics.
+ await go('#learn/practice/practice-pins/lichess-1BWsT');
+ await wait(q('.learn-workspace h1')+'?.textContent==="Pins"');
+ await click('[data-next-practice]');
+ assert.equal(await text('.learn-workspace h1'), "Pins");
+ await click('[data-course]');
+ assert.equal(await ev(q('[data-bank-topic="Pins"]')+'.checked'),false);
+ assert.match(await text('[data-practice-count]'),/66 of 1,412 exercises/);
  await click('[data-bank-play]');
  await click('.learn-back-home');
  assert.match(await text('[data-bank-count]'),/71 exercises/);

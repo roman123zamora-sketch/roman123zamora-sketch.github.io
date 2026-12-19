@@ -37,4 +37,30 @@ const black = Object.values(await run("review", { variant: "chess", setup, moves
 assert.equal(black[0].fullmove, 17);
 assert.equal(black[1].san, "Ng3");
 
+const escapedHeader = String.raw`[White "Chess \"King\"" ]`;
+const annotated = parsePgn("\uFEFF% private analysis metadata\r\n" + escapedHeader +
+  '\r\n[Black "Opponent"]\r\n1.e4 $1 {Main line} (1. d4 (1. c4)) e5 ; explanation\r\n2. Nf3 *');
+assert.deepEqual(annotated.players, { w: 'Chess "King"', b: "Opponent" });
+assert.deepEqual(annotated.line, ["e4", "e5", "Nf3"]);
+assert.equal(annotated.result, "*");
+assert.equal(parsePgn('[Result "0-1"] 1. e4 e5').result, "0-1");
+assert.equal(parsePgn('[Result "0-1"] 1. e4 e5 0-1').result, "0-1");
+assert.throws(() => parsePgn('[Result "1-0"] 1. e4 e5 0-1'), /Result tag must match/);
+assert.throws(() => parsePgn('[SetUp "1"] 1. e4 e5'), /FEN starting position/);
+assert.throws(() => parsePgn('[SetUp "0"] [FEN "k7/8/8/8/8/8/4n3/4K3 b - - 0 17"] 17... Ng3'),
+  /FEN starting position/);
+assert.throws(() => parsePgn('[White "First"] 1. e4 e5\n[White "Second"]\n1. d4 d5'),
+  /one PGN game at a time/);
+assert.throws(() => parsePgn('1. e4 e5\n[FEN "k7/8/8/8/8/8/4n3/4K3 b - - 0 17"] 17... Ng3'),
+  /one PGN game at a time/);
+assert.throws(() => parsePgn('1. e4 e5 1-0\n1. d4 d5 *'), /one PGN game at a time/);
+assert.throws(() => parsePgn('1. e4 (1. d4 {missing terminator)'), /Unclosed comment/);
+assert.throws(() => parsePgn('[White Invalid] 1. e4'), /Invalid tag/);
+assert.throws(() => parsePgn('[FEN ""] 1. e4'), /invalid starting position/);
+assert.throws(() => parsePgn('[FEN "k7/8/8/8/8/8/4n3/4K3 b - - 0 17 extra"] 17... Ng3'),
+  /invalid starting position/);
+assert.throws(() => parsePgn('[FEN "k7/8/8/8/8/8/4n3/4K3 b - - 0 999999999999999999999"] 17... Ng3'),
+  /invalid starting position/);
+
 console.log("SAN verified for mate, castling, en passant, underpromotion, disambiguation and legacy replay.");
+console.log("PGN comments, escaped headers, invalid starting positions and accidental multi-game pastes verified.");

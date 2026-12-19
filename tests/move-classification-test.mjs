@@ -222,3 +222,29 @@ assert.deepEqual(operations, ["reviewMove", "trickyMove"]);
 await prepareReviewGrades(trickyTools, trickyFrames, [trickyMove], reviewMatch);
 assert.equal(operations.length, 2, "Reopening Review must reuse the tactical proof.");
 console.log("Tricky stays within Good/Inaccuracy, preserves base grade, and verifies only once in Review.");
+
+const failureFrames = frames.map((position, index) => position && { ...position, halfmove: 100 + index });
+const failedProgress = [];
+const partial = await prepareReviewGrades({
+  async run(_op, { move }) {
+    if (move.to === "h6") throw Error("One work item failed");
+    return { best: move, bestScore: cp(30), playedScore: cp(30), depth: 4 };
+  }
+}, failureFrames, moves, reviewMatch, (_done, _total, ply) => failedProgress.push(ply));
+assert.deepEqual(failedProgress, [1, 2, 3]);
+assert.ok(partial[1] && 2 in partial && !partial[2] && partial[3]);
+
+const abortFrames = frames.map((position, index) => position && { ...position, halfmove: 110 + index });
+let resolveReview, activeReview = true;
+const aborted = [];
+const reviewJob = prepareReviewGrades({
+  run: () => new Promise(resolve => { resolveReview = resolve; })
+}, abortFrames, moves, reviewMatch, () => assert.fail("Canceled review published"), {
+  grades: aborted, isCurrent: () => activeReview
+});
+assert.equal(typeof resolveReview, "function");
+activeReview = false;
+resolveReview({ best: moves[0], bestScore: cp(30), playedScore: cp(30), depth: 4 });
+await reviewJob;
+assert.deepEqual(aborted, []);
+console.log("An unavailable move does not stop later review results; canceled jobs cannot publish.");

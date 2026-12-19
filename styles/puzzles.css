@@ -217,6 +217,21 @@
 .puzzle-topic-filter label:has(input:checked) { background: var(--turn-surface); }
 .puzzle-topic-filter label:focus-within { outline: 1px solid var(--focus); outline-offset: -2px; }
 .puzzle-topic-filter label input { flex: none; margin: 0 .08rem; accent-color: var(--input-accent); }
+.puzzle-topic-count {
+  margin-inline-start: auto;
+  flex: none;
+  color: var(--muted);
+  font-size: .76rem;
+  font-variant-numeric: tabular-nums;
+}
+.puzzle-topic-count-description {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
 @media (pointer: coarse) {
   .puzzle-topic-filter label { min-block-size: var(--control-size); }
 }

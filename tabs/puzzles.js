@@ -6,7 +6,7 @@ import { readPublishedIndex } from "../game/puzzle-pool.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { bestHearts, challengeLevel, levelEntries,
   libraryEntries, openLibraryPuzzle, practiceQueue, puzzleCategories, puzzleChoice, puzzleElo, isLegalPuzzleMove, isRejectedPuzzleMove, puzzleAlternativeRequest, puzzleMaterialTargetGain, puzzleTechnique } from "../game/puzzle-library.js";
-import { adaptiveBands, adaptiveLabel, adaptiveProgress, adaptiveTarget, advancePastEmptyBands, pickModeEntries, topicGroups } from "../game/puzzle-modes.js";
+import { adaptiveBands, adaptiveLabel, adaptiveProgress, adaptiveTarget, advancePastEmptyBands, customPuzzleAvailability, normalizeCustomFilters, pickModeEntries, sameCustomFilters, topicGroups } from "../game/puzzle-modes.js";
 import { loadPractice, migrateLibraryProgress, preserveLadderUnlocks, puzzleAttemptMode, resolvePuzzle, savePractice, spendPuzzleHints } from "../game/puzzle-progress.js";
 import { playPositionMove, playSound, subscribe } from "../game/session.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -62,16 +62,18 @@ export default function puzzles(content, { embedded = false } = {}) {
             <p class="help">A 3-heart solve adds two points. A 2-heart solve adds one. Reach six without a 0- or 1-heart result.</p>
             <button type="button" class="primary" data-start-adaptive>Play Adaptive</button>
           </section>
-          <form data-mode-panel="custom" hidden>
+          <form data-mode-panel="custom" hidden aria-describedby="custom-puzzle-availability">
             <div class="puzzle-filter-heading"><strong>Filter</strong><button type="button" data-select-topics>Select all</button></div>
             <div class="puzzle-topic-filter" aria-label="Puzzle type filters">
               ${Object.entries(topicGroups).map(([group, topics]) => `<fieldset><legend>${group}</legend>${Object.entries(topics).map(([id, label]) =>
-                `<label><input name="topic" type="checkbox" value="${id}"> ${label}</label>`).join("")}</fieldset>`).join("")}
+                `<label><input name="topic" type="checkbox" value="${id}"> <span>${label}</span><span class="puzzle-topic-count" data-topic-count="${id}" hidden><span aria-hidden="true"></span><span class="puzzle-topic-count-description"></span></span></label>`).join("")}</fieldset>`).join("")}
             </div>
             <div class="puzzle-rating-inputs">
               <label>Min Elo <input name="min" type="number" min="100" max="3000" value="100" required></label>
               <label>Max Elo <input name="max" type="number" min="100" max="3000" value="3000" required></label>
             </div>
+            <p class="help">Match any selected topic. Leave all topics unchecked to include all puzzles.</p>
+            <p class="help" id="custom-puzzle-availability" role="status"></p>
             <button type="submit" class="primary">Play</button>
           </form>
           <section data-mode-panel="challenge" hidden>
@@ -120,6 +122,12 @@ export default function puzzles(content, { embedded = false } = {}) {
   const modeButtons = [...picker.querySelectorAll("[data-mode]")];
   const modePanels = [...picker.querySelectorAll("[data-mode-panel]")];
   const customForm = picker.querySelector("form");
+  const customButton = customForm.querySelector("[type=submit]");
+  const customAvailability = customForm.querySelector("#custom-puzzle-availability");
+  const customCounts = [...customForm.querySelectorAll("[data-topic-count]")];
+  const topicInputs = [...customForm.querySelectorAll("[name=topic]")];
+  const toggleTopics = customForm.querySelector("[data-select-topics]");
+  const formatCount = new Intl.NumberFormat();
   const challengeGrid = picker.querySelector("[data-challenge-grid]");
   const turn = content.querySelector(".puzzle-turn");
   const heartLabel = content.querySelector(".puzzle-hearts");
@@ -356,7 +364,7 @@ export default function puzzles(content, { embedded = false } = {}) {
     const adaptiveButton = picker.querySelector("[data-start-adaptive]");
     adaptiveButton.textContent = playable() && puzzleAttemptMode(playable()) === "adaptive" ? "Continue Adaptive" : "Play Adaptive";
     adaptiveButton.disabled = generating || checkingSavedPuzzle;
-    customForm.querySelector("[type=submit]").disabled = generating || checkingSavedPuzzle;
+    if (mode === "custom") renderCustomFilters();
     retry.hidden = !libraryFailed;
     retry.disabled = generating;
     picker.setAttribute("aria-busy", String(generating));
@@ -768,9 +776,6 @@ export default function puzzles(content, { embedded = false } = {}) {
       mode = modeButton.dataset.mode;
       pickerNotice.textContent = "";
       renderLibrary();
-      if (mode === "adaptive" && playable() && puzzleAttemptMode(playable()) !== "adaptive") {
-        void startPuzzle("adaptive");
-      }
       return;
     }
     const button = event.target.closest("[data-puzzle]");
@@ -780,30 +785,72 @@ export default function puzzles(content, { embedded = false } = {}) {
       else startPuzzle("adaptive");
     }
   }, listeners);
-  const topicInputs = [...customForm.querySelectorAll("[name=topic]")];
-  const toggleTopics = customForm.querySelector("[data-select-topics]");
+  function customDraft() {
+    const min = customForm.elements.min.valueAsNumber;
+    const max = customForm.elements.max.valueAsNumber;
+    if (!Number.isInteger(min) || !Number.isInteger(max) || min < 100 || max > 3000 || min > max) return null;
+    return normalizeCustomFilters({ min, max, topics: topicInputs.filter(input => input.checked).map(input => input.value) });
+  }
+
+  function resumesCustom(filters) {
+    const active = playable();
+    return Boolean(active && puzzleAttemptMode(active) === "custom" && sameCustomFilters(filters, practice.custom));
+  }
+
+  function renderCustomFilters() {
+    const draft = customDraft();
+    const resume = draft && resumesCustom(draft);
+    const availability = draft && entries.length ? customPuzzleAvailability(entries, draft, practice.customSeen) : null;
+    const display = figure => formatCount.format(figure);
+    for (const count of customCounts) {
+      count.hidden = !availability;
+      if (!availability) continue;
+      const value = availability.byTopic.get(count.dataset.topicCount) ?? 0;
+      const label = display(value);
+      if (count.firstElementChild.textContent !== label) count.firstElementChild.textContent = label;
+      const description = `${label} published ${value === 1 ? "match" : "matches"} in this Elo range`;
+      if (count.lastElementChild.textContent !== description) {
+        count.lastElementChild.textContent = description;
+        count.title = description;
+      }
+    }
+    const countMessage = !draft ? "Enter an Elo range from 100 to 3000. The minimum cannot exceed the maximum."
+      : libraryFailed ? "Couldn’t load the puzzle counts. Retry the library."
+      : !availability ? "Loading puzzle counts…"
+      : !availability.matching ? "No published puzzles match. Try another topic or a wider Elo range."
+      : !availability.fresh && !resume ? `You’ve started all ${display(availability.matching)} matching ${availability.matching === 1 ? "puzzle" : "puzzles"}. Try another topic or a wider Elo range.`
+      : `${display(availability.fresh)} unplayed of ${display(availability.matching)} matching ${availability.matching === 1 ? "puzzle" : "puzzles"}.`;
+    const description = resume ? `Saved puzzle ready to continue. ${countMessage}` : countMessage;
+    if (customAvailability.textContent !== description) customAvailability.textContent = description;
+    customButton.textContent = resume ? "Continue Custom" : "Play";
+    customButton.disabled = generating || checkingSavedPuzzle || (!resume && !availability?.fresh);
+  }
+
   function syncTopicToggle() {
     const all = topicInputs.every(input => input.checked);
     toggleTopics.textContent = all ? "Unselect all" : "Select all";
     toggleTopics.setAttribute("aria-pressed", String(all));
+    if (mode === "custom") renderCustomFilters();
   }
   toggleTopics.addEventListener("click", () => {
     const checked = !topicInputs.every(input => input.checked);
     for (const input of topicInputs) input.checked = checked;
     syncTopicToggle();
   }, listeners);
-  customForm.addEventListener("change", syncTopicToggle, listeners);
+  customForm.addEventListener("input", syncTopicToggle, listeners);
   syncTopicToggle();
   customForm.addEventListener("submit", event => {
     event.preventDefault();
-    const data = new FormData(customForm);
-    const min = Number(data.get("min"));
-    const max = Number(data.get("max"));
-    if (min > max) {
-      pickerNotice.textContent = "Minimum Elo must be at or below maximum Elo.";
+    const draft = customDraft();
+    if (!draft || customButton.disabled) return;
+    if (resumesCustom(draft)) {
+      const bounds = turn.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > innerHeight) turn.scrollIntoView({ block: "center" });
+      turn.focus({ preventScroll: true });
       return;
     }
-    practice.custom = { min, max, topics: data.getAll("topic") };
+    practice.custom = draft;
+    pickerNotice.textContent = "";
     savePractice(practice);
     startPuzzle("custom");
   }, listeners);

@@ -360,6 +360,15 @@ function Engine.insufficientMaterial(state)
  return minors<=1 or onlySameColorBishops
 end
 
+-- A bare king cannot give mate, even with help from the opponent.
+-- Do not guess that other material is dead merely because it cannot force mate.
+function Engine.hasMatingPiece(state,color)
+ for _,piece in pairs(state.board) do
+  if string.sub(piece,1,1)==color and string.sub(piece,2,2)~="K" then return true end
+ end
+ return false
+end
+
 function Engine.claimReason(state,move)
  local position=move and applyPosition(state,move) or state
  local repetitions=(state.positions[Engine.positionKey(position)] or 0)+(move and 1 or 0)
@@ -412,14 +421,26 @@ function Engine.customPosition(setup)
       type(piece)~="string" or not string.match(piece,"^[wb][PNBRQK]$") then
    return nil,"The board contains an invalid square or piece."
   end
-  if string.sub(piece,2)=="K" then
+  local kind=string.sub(piece,2,2)
+  if kind=="K" then
    local color=string.sub(piece,1,1)
    kings[color]+=1
+  elseif kind=="P" and (string.sub(square,2,2)=="1" or string.sub(square,2,2)=="8") then
+   return nil,"A pawn on the first or eighth rank must already be promoted."
   end
   board[square]=piece
  end
  if kings.w~=1 or kings.b~=1 then return nil,"Place exactly one king of each color." end
+ local whiteFile,whiteRank=xy(kingSquare(board,"w"))
+ local blackFile,blackRank=xy(kingSquare(board,"b"))
+ if math.abs(whiteFile-blackFile)<=1 and math.abs(whiteRank-blackRank)<=1 then
+  return nil,"The kings cannot be next to each other."
+ end
  local state={board=board,turn=setup.turn,castling={},halfmove=0,fullmove=1,history={},positions={}}
+ local waiting=setup.turn=="w" and "b" or "w"
+ if Engine.inCheck(state,waiting) then
+  return nil,"Only the side to move can start in check. Change the turn or adjust the board."
+ end
  state.positions[Engine.positionKey(state)]=1
  return state
 end

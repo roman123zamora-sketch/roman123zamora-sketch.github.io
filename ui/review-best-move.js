@@ -58,13 +58,13 @@ export function createBestMoveControl(button, status, redraw, { staged = false }
       const response = recommendation ? { move: recommendation } :
         await (tools ??= createPositionTools()).run("bestMove", { variant, state });
       if (current !== request) return;
-      if (response.move) {
+      if (response?.move) {
         const resolver = tools ??= createPositionTools();
         const payload = {
           state, move: response.move, deep: true, recommended: true,
           mate: bestEval?.kind === "mate" && bestEval.side === state.turn ? bestEval.moves : undefined
         };
-        const dialogue = await resolver.run("moveReason", { state, move: response.move });
+        const dialogue = await resolver.run("moveReason", { state, move: response.move }).catch(() => undefined);
         if (current !== request) return;
         move = { ...response.move, dialogue };
         if (staged) button.textContent = "Show Destination";

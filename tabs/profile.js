@@ -3,7 +3,7 @@ import { profileInsights } from "../game/profile-insights.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { normalizeRecordedMoves } from "../game/game-notation.js";
 import { onPracticeChange, practiceData, reviewSavedGame } from "../game/practice.js";
-import { libraryEntries, puzzleElo } from "../game/puzzle-library.js";
+import { bestHearts, libraryEntries, puzzleElo } from "../game/puzzle-library.js";
 import { loadPractice } from "../game/puzzle-progress.js";
 import { startingElo } from "../game/match-season.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
@@ -120,9 +120,15 @@ export default function profile(content, resetTabOrder, shared) {
     addAccountControls(panel.querySelector(".profile-identity"));
     showInsights();
     const puzzleRating = panel.querySelector("[data-puzzle-elo]");
-    void libraryEntries().then(entries => {
-      if (!disposed && puzzleRating.isConnected) puzzleRating.textContent = puzzleElo(entries, loadPractice());
-    }).catch(() => {});
+    const progress = loadPractice();
+    const rating = puzzleElo([], progress);
+    puzzleRating.textContent = rating;
+    // Only legacy solves without a measured rating require the full catalog.
+    if (rating === "Unrated" && Object.keys(progress.libraryProgress ?? {}).some(id => bestHearts(progress.libraryProgress, id) > 0)) {
+      void libraryEntries().then(entries => {
+        if (!disposed && puzzleRating.isConnected) puzzleRating.textContent = puzzleElo(entries, loadPractice());
+      }).catch(() => {});
+    }
     const list = panel.querySelector(".game-history");
     const clear = panel.querySelector("[data-clear-bot-history]");
     clear?.addEventListener("click", () => {

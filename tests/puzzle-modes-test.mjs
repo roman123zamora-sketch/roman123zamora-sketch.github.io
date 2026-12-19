@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { adaptiveBands, adaptiveProgress, countAdaptiveResult, pickModeEntries } from "../game/puzzle-modes.js";
+import { adaptiveBands, adaptiveProgress, countAdaptiveResult, customPuzzleAvailability, pickModeEntries, sameCustomFilters } from "../game/puzzle-modes.js";
 import { puzzleTags } from "../game/puzzle-tags.js";
 import { resolvePuzzle } from "../game/puzzle-progress.js";
 import { createPuzzleBattles } from "../server/puzzle-battles.mjs";
@@ -51,6 +51,34 @@ assert.deepEqual(pickModeEntries(ratedEntries, practice, "custom"), []);
 practice.customSeen = {};
 practice.custom.min = 1001;
 assert.deepEqual(pickModeEntries(ratedEntries, practice, "custom"), []);
+
+// One canonical inclusion rule drives both the picker and its visible counts.
+const fork = Object.keys(puzzleTags).find(id => puzzleTags[id].includes("fork") && !puzzleTags[id].includes("pin"));
+const both = Object.keys(puzzleTags).find(id => puzzleTags[id].includes("pin") && puzzleTags[id].includes("fork"));
+assert.ok(both);
+const pinOnly = Object.keys(puzzleTags).find(id => puzzleTags[id].includes("pin") && !puzzleTags[id].includes("fork"));
+const customEntries = [
+  { id: pinOnly, difficulty: 990 },
+  { id: fork, difficulty: 1000 },
+  { id: both, difficulty: 999 },
+  { id: "untagged", difficulty: 995 },
+  { id: "outside", difficulty: 1001 },
+  { id: "challenge", difficulty: 1000, challenge: true }
+];
+const filters = { min: 990, max: 1000, topics: ["pin", "fork"] };
+const seen = { [pinOnly]: true };
+const counts = customPuzzleAvailability(customEntries, filters, seen);
+assert.equal(counts.matching, 3, "overlapping tags must not count a puzzle twice");
+assert.equal(counts.fresh, 2);
+assert.equal(counts.byTopic.get("pin"), 2);
+assert.equal(counts.byTopic.get("fork"), 2);
+assert.equal(pickModeEntries(customEntries, { custom: filters, customSeen: seen }, "custom").length, counts.fresh);
+assert.equal(customPuzzleAvailability(customEntries, { ...filters, min: 1001 }, seen).matching, 0);
+assert.equal(customPuzzleAvailability(customEntries, { ...filters, topics: ["not-a-tag"] }).matching, 0);
+assert.equal(customPuzzleAvailability(customEntries, { ...filters, topics: [] }).matching, 4);
+assert(sameCustomFilters(filters, { ...filters, topics: ["fork", "pin", "pin"] }));
+assert(!sameCustomFilters(filters, { ...filters, max: 1001 }));
+assert(!sameCustomFilters(filters, { ...filters, topics: ["pin"] }));
 
 const rate = (difficulty, outcome, { unfamiliar = true, hintsUsed = 0 } = {}) => {
   const record = { libraryProgress: {}, measuredRatings: { checkmate: 1000 } };

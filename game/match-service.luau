@@ -168,6 +168,16 @@ local function finish(m,winner,reason)
   else send(p,"result",{matchId=m.id,result=res,reason=reason,clocks=m.clocks,final=true}) end
  end
 end
+local function finishOnTime(m,flagged)
+ local winner=flagged=="w" and "b" or "w"
+ m.clocks[flagged]=0
+ if not Chess.hasMatingPiece(m.state,winner) then
+  finish(m,nil,"Timeout with no mating material")
+ else
+  finish(m,winner,"Timeout")
+ end
+end
+
 local function clearQueue(p,q)
  for i=#q,1,-1 do if q[i]==p then table.remove(q,i) end end
 end
@@ -367,6 +377,10 @@ local function claimDraw(p,data)
   return
  end
  if not matchesRequest(m,data) then send(p,"reject",{reason="The position changed. Try again."}); return end
+ if m.clocks and workspace:GetServerTimeNow()-m.turnStarted>=m.clocks[m.state.turn] then
+  finishOnTime(m,m.state.turn)
+  return
+ end
  local hasMove=data and data.from
  local move=hasMove and findMove(Chess,m.state,data) or nil
  local reason
@@ -397,7 +411,7 @@ local function requestMove(p,data)
  if m.clocks and m.mode=="online" then
   local now=workspace:GetServerTimeNow(); local elapsed=math.max(0,now-m.turnStarted); local remaining=m.clocks[side]-(data.premove==true and math.max(.1,elapsed) or elapsed)
   if remaining<=0 then
-   finish(m,side=="w" and "b" or "w","Timeout")
+   finishOnTime(m,side)
    return
   end
   m.clocks[side]=remaining+m.increment; m.turnStarted=now; m.firstDeadline=nil
@@ -780,7 +794,7 @@ task.spawn(function()
      continue
     end
     if m.clocks[side] and math.max(0,now-m.turnStarted)>=m.clocks[side] then
-     finish(m,side=="w" and "b" or "w","Timeout")
+     finishOnTime(m,side)
     end
    end
   end

@@ -1,4 +1,5 @@
 const coordinateMove = /^([a-h][1-8])[-–x]?([a-h][1-8])(?:=?([qrbn]))?$/i;
+const pgnResults = new Set(["1-0", "0-1", "1/2-1/2", "*"]);
 
 export function normalizeRecordedMoves(moves) {
   const list = typeof moves === "string" ? moves.trim().split(/\s+/).filter(Boolean) : Object.values(moves ?? {});
@@ -14,10 +15,12 @@ export function normalizeRecordedMoves(moves) {
 }
 
 function fenSetup(fen) {
-  const [layout, turn, rights, ep, halfmove, fullmove] = fen.trim().split(/\s+/);
+  const fields = fen.trim().split(/\s+/);
+  const [layout, turn, rights, ep, halfmove, fullmove] = fields;
   const ranks = layout.split("/");
-  if (ranks.length !== 8 || !/^[wb]$/.test(turn) || !/^(?:-|K?Q?k?q?)$/.test(rights) ||
-      !/^(?:-|[a-h][36])$/.test(ep) || !/^\d+$/.test(halfmove) || !/^[1-9]\d*$/.test(fullmove)) {
+  if (fields.length !== 6 || ranks.length !== 8 || !/^[wb]$/.test(turn) || !/^(?:-|K?Q?k?q?)$/.test(rights) ||
+      !/^(?:-|[a-h][36])$/.test(ep) || !/^\d+$/.test(halfmove) || !/^[1-9]\d*$/.test(fullmove) ||
+      !Number.isSafeInteger(Number(halfmove)) || !Number.isSafeInteger(Number(fullmove))) {
     throw new Error("The PGN has an invalid starting position.");
   }
   const board = {};
@@ -47,34 +50,51 @@ function fenSetup(fen) {
 
 export function parsePgn(text) {
   if (text.length > 120000) throw new Error("Paste a single game under 120,000 characters.");
-  let fen;
+  let fen, setupTag, resultTag;
   const players = {};
+  const seenTags = new Set();
   let depth = 0;
-  let main = "";
-  const tokens = /\[([A-Za-z0-9_]+)\s+"((?:\\.|[^"\\])*)"\]|\{[^}]*\}|;[^\n]*|[()]|\$\d+|[^\s();{}\[\]$]+|[^\s]/g;
-  for (const [token, tag, value] of text.matchAll(tokens)) {
+  const main = [];
+  const tokens = /\[([A-Za-z0-9_]+)\s+"((?:\\.|[^"\\])*)"\s*\]|(^%[^\r\n]*)|\{[^}]*\}|;[^\r\n]*|[()]|\$\d+|[^\s();{}\[\]$]+|[^\s]/gm;
+  for (const [token, tag, value, escapedLine] of text.replace(/^\uFEFF/, "").matchAll(tokens)) {
     if (tag) {
       if (!depth) {
-        if (tag === "FEN") fen = value;
-        if (tag === "White" || tag === "Black") players[tag === "White" ? "w" : "b"] = value;
+        // Never let a pasted second game's tags change the first game's FEN or players.
+        if (main.length || seenTags.has(tag)) throw new Error("Paste one PGN game at a time, with its tags before the moves.");
+        seenTags.add(tag);
+        const decoded = value.replace(/\\(["\\])/g, "$1");
+        if (tag === "FEN") fen = decoded;
+        if (tag === "SetUp") setupTag = decoded;
+        if (tag === "Result") resultTag = decoded;
+        if (tag === "White" || tag === "Black") players[tag === "White" ? "w" : "b"] = decoded;
       }
       continue;
     }
     if (token === "(") depth++;
     else if (token === ")") {
       if (--depth < 0) throw new Error("Unmatched variation in the PGN.");
-    } else if (!depth && token === "{") throw new Error("Unclosed comment in the PGN.");
-    else if (!depth && !/^[{;$]/.test(token)) main += " " + token;
+    } else if (token === "{") throw new Error("Unclosed comment in the PGN.");
+    else if (!depth && !escapedLine && !/^[{;$]/.test(token)) {
+      if (token === "[" || token === "]" || token === "}") throw new Error("Invalid tag or comment in the PGN.");
+      main.push(token);
+    }
   }
   if (depth) throw new Error("Unclosed variation in the PGN.");
-  const words = main.trim().split(/\s+/)
+  const words = main
     .map(token => token.replace(/^\d+\.(?:\.\.)?/, "").replace(/[!?]+$/, ""))
     .filter(token => token && !/^e\.p\.$/i.test(token));
-  const end = words.findIndex(token => ["1-0", "0-1", "1/2-1/2", "*"].includes(token));
+  const end = words.findIndex(token => pgnResults.has(token));
   if (end >= 0 && end !== words.length - 1) throw new Error("Paste one PGN game at a time.");
+  const result = end >= 0 ? words[end] : resultTag;
+  if (resultTag !== undefined && (!pgnResults.has(resultTag) || result !== resultTag)) {
+    throw new Error("The PGN’s Result tag must match the result after the moves.");
+  }
+  if (setupTag !== undefined && (setupTag === "1" ? fen === undefined : setupTag !== "0" || fen !== undefined)) {
+    throw new Error('Use SetUp "1" with a FEN starting position, or omit both tags for a normal game.');
+  }
   const line = (end >= 0 ? words.slice(0, end) : words).map(token =>
     token.replace(/^0-0(-0)?(?=[+#]?$)/, castle => castle.replaceAll("0", "O")).replace(/\+\+$/, "+"));
   if (!line.length) throw new Error("Paste a PGN with at least one move.");
   if (line.length > 1000) throw new Error("Import supports up to 1,000 half-moves.");
-  return { setup: fen ? fenSetup(fen) : undefined, line, players, result: end >= 0 ? words[end] : undefined };
+  return { setup: fen !== undefined ? fenSetup(fen) : undefined, line, players, result };
 }

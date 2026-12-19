@@ -105,6 +105,23 @@ try {
     const white=side==="w" ? a : b, black=side==="w" ? b : a;
     assert.equal(await white.read(session("s.match.matchId")),await black.read(session("s.match.matchId")));
     const square=id => '[data-square="'+id+'"]';
+    // Hold a move before it reaches the local service. Its timeout must release
+    // pending input without replaying the move or stopping the long-poll stream.
+    let stalledMoves=0;
+    white.events.set("Fetch.requestPaused", ({requestId,request}) => {
+      const action=JSON.parse(request.postData ?? "{}");
+      if(action.kind==="move") stalledMoves++;
+      else void white.send("Fetch.continueRequest",{requestId});
+    });
+    await white.send("Fetch.enable",{patterns:[{urlPattern:base+"/api/action"}]});
+    await white.click(square("e2"));
+    await white.click(square("e4"));
+    await white.wait(session("s.movePending"));
+    await white.wait(session('!s.movePending && s.notice.includes("wasn’t confirmed")'));
+    assert.equal(stalledMoves,1);
+    for (const page of [a,b]) assert(await page.read(session('s.match.state.board.e2==="wP" && s.match.state.turn==="w"')));
+    await white.send("Fetch.disable");
+    white.events.delete("Fetch.requestPaused");
     await white.click(square("e2"));
     await white.click(square("e4"));
     for (const page of [a,b]) await page.wait(session('s.match.state.board.e4==="wP" && s.match.state.turn==="b"'));
@@ -114,7 +131,7 @@ try {
     await white.read("window.confirm=()=>true");
     await white.click('.match-actions [data-action=resign]');
     for (const page of [a,b]) await page.wait(session("Boolean(s.result)"));
-    console.log("Two separate browser guests played, synchronized moves and finished a challenge.");
+    console.log("Two browser guests recovered from a stalled move, synchronized play, and finished a challenge.");
 
     await a.read("document.querySelector('.result-dialog')?.close()");
     await b.read("document.querySelector('.result-dialog')?.close()");
@@ -154,6 +171,12 @@ try {
     await b.wait(b.node('.chess-workbench .move-history-entry') + '?.getClientRects().length');
     for (let i=0;i<3;i++) await b.click('[data-step="1"]');
     await b.wait(b.node('[data-square=f3] .chess-piece') + '?.getClientRects().length');
+    const malformed='[White "First"] 1. e4 e5\n[White "Second"] 1. d4 d5';
+    await b.read(b.node('[data-import] textarea')+".value="+JSON.stringify(malformed));
+    await b.click('[data-import] button[type=submit]');
+    await b.wait(b.node('[data-status]') + '?.textContent.includes("one PGN game at a time")');
+    assert.equal(await b.read(b.node('[data-import] textarea')+".value"),malformed);
+    assert(await b.read("!!"+b.node('[data-square=f3] .chess-piece')));
     await b.click('[data-tool=analysis]');
     await b.wait(b.node('[data-square=e2] .chess-piece') + '?.getClientRects().length');
     console.log("Custom Pin puzzle filters, hint/skip, PGN import, and Analysis passed.");

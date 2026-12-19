@@ -529,8 +529,15 @@ export default function learn(content) {
   const route = location.hash.match(/^#learn\/practice\/([\w-]+)(?:\/([\w-]+))?$/);
   if (route) {
     const [, lessonId, drillId] = route;
-    const entry = practiceBank.find(item => item.lesson.id === lessonId && (!drillId || item.item.id === drillId));
-    open(entry ?? practiceBank.find(item => item.lesson.id === lessonId), undefined, practiceBank);
+    const entry = practiceBank.find(item => item.lesson.id === lessonId && (!drillId || item.item.id === drillId)) ??
+      practiceBank.find(item => item.lesson.id === lessonId);
+    if (entry) {
+      const filtered = matches();
+      // A recommendation link can open a topic outside the saved picker. Its
+      // next exercise should stay on that topic, without changing the picker.
+      const playlist = filtered.includes(entry) ? filtered : practiceBank.filter(item => item.topic === entry.topic);
+      open(entry, undefined, playlist);
+    }
   }
   return () => { closeExercise?.(); };
 }

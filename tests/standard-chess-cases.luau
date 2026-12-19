@@ -158,3 +158,17 @@ for _,sample in ipairs({
  local capture=play(position(board),from,to)
  assert(capture.board[to]==piece and capture.board[from]==nil)
 end
+
+-- Custom challenges may start with the side to move in check, but cannot
+-- start with adjacent kings, a pawn on a promotion rank, or a waiting king in check.
+local checkedBoard={h1="wK",e1="wR",e8="bK"}
+local checkedSetup=assert(Chess.customPosition({board=checkedBoard,turn="b"}))
+assert(Chess.inCheck(checkedSetup,"b") and not Chess.inCheck(checkedSetup,"w"))
+local badBoard,badReason=Chess.customPosition({board=checkedBoard,turn="w"})
+assert(not badBoard and string.find(badReason,"side to move"))
+badBoard,badReason=Chess.customPosition({board={e1="wK",f2="bK"},turn="w"})
+assert(not badBoard and string.find(badReason,"next to"))
+badBoard,badReason=Chess.customPosition({board={h1="wK",h8="bK",d8="wP"},turn="b"})
+assert(not badBoard and string.find(badReason,"promoted"))
+assert(not Chess.hasMatingPiece(checkedSetup,"b"))
+assert(Chess.hasMatingPiece(checkedSetup,"w"))

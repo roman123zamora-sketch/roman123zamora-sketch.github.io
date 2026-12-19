@@ -452,8 +452,26 @@ function failLocalWorker() {
 }
 
 function sendServerAction(kind, data) {
-  commands = commands.then(() => request("/action", { method: "POST", body: JSON.stringify({ kind, data }) }))
-    .catch(error => receive({ kind: "error", data: error.message }));
+  commands = commands.then(async () => {
+    try {
+      await request("/action", {
+        method: "POST",
+        body: JSON.stringify({ kind, data }),
+        signal: AbortSignal.timeout?.(8_000)
+      });
+    } catch (error) {
+      // Presence is informational. Its failure must not cancel a queued move or premove.
+      if (kind === "timePresence") return;
+      // The events poll might already have confirmed this move or advanced the match.
+      // Never clear input for a newer position or automatically resend an uncertain command.
+      const positionRequest = kind === "move" || kind === "claimDraw" || kind === "legal";
+      if (positionRequest && (session.result || data?.matchId !== session.match?.matchId ||
+          data?.revision !== session.match?.revision)) return;
+      receive({ kind: "error", data: error.name === "TimeoutError"
+        ? "That action wasn’t confirmed. Check the board before trying again."
+        : error.message });
+    }
+  });
 }
 
 export function action(first, second) {

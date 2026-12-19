@@ -81,7 +81,11 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
   }
 
   function reportAt(worker, index) {
-    if (!byIndex.has(index)) byIndex.set(index, getReport(worker, index));
+    if (!byIndex.has(index)) byIndex.set(index, getReport(worker, index).catch(error => {
+      if (isCurrent()) console.warn("Move review could not analyze ply", index + 1, error);
+      // Settle this ply as unavailable but continue the rest of the review.
+      return undefined;
+    }));
     return byIndex.get(index);
   }
 
