@@ -1,5 +1,6 @@
 // Use a local Exalted Chess server and a Chromium remote-debugging port.
 import assert from "node:assert/strict";
+import { writeFile } from "node:fs/promises";
 const base = process.env.EXALTED_QA_ORIGIN ?? 'http://127.0.0.1:8334';
 if (!new URL(base).hostname.match(/^(localhost|127\.0\.0\.1)$/)) throw Error('Use a local test server.');
 const tabs=await fetch(`http://127.0.0.1:${process.env.CDP_PORT ?? 9361}/json/list`).then(r=>r.json());
@@ -49,11 +50,13 @@ try{
 
  await go('#learn');
  await click('[data-category=Practice]');
- assert.match(await text('[data-bank-count]'),/1,412 exercises/);
+ assert.match(await text('[data-practice-count]'),/1,412 exercises/);
  assert(!await ev('document.querySelector(".learn-bank").textContent.includes("Elo")'));
- await click('[data-section="Mating patterns"]');
+ assert(await ev(q('[data-bank-play]')+'.disabled'));
  await click('[data-bank-topic="Back-rank mate"]');
- assert.match(await text('[data-bank-count]'),/41 exercises/);
+ await click('[data-bank-topic="Forks"]');
+ assert.match(await text('[data-practice-count]'),/66 of 1,412 exercises · 2 topics selected/);
+ await click('[data-practice-browse] summary');
  assert.match(await text('.bank-list li strong'),/Back-rank/);
  await click('[data-bank-play]');
  await wait(q('.learn-workspace .square:not([disabled])')+'?.offsetWidth');
@@ -61,12 +64,12 @@ try{
  await click('button[data-square=a8]');
  await wait(q('[data-next-practice]')+'?.textContent==="Next exercise"');
  await click('[data-next-practice]');
- await wait(q('[data-number]')+'?.textContent.includes("Exercise 2")');
+ assert.equal(await text('.learn-workspace h1'),"Forks");
  await click('[data-next-practice]');
- await wait(q('[data-number]')+'?.textContent.includes("Exercise 3")');
+ assert.equal(await text('.learn-workspace h1'),"Back-rank mate");
  await click('[data-course]');
- assert.match(await text('[data-bank-count]'),/41 exercises/);
- assert.equal(await ev(q('[data-bank-topic="Back-rank mate"]')+'.checked'),true);
+ assert.match(await text('[data-practice-count]'),/66 of 1,412 exercises/);
+ for (const topic of ["Back-rank mate","Forks"]) assert.equal(await ev(q('[data-bank-topic="'+topic+'"]')+'.checked'),true);
  await click('[data-bank-play]');
  await click('.learn-back-home');
  assert.match(await text('[data-bank-count]'),/71 exercises/);
@@ -79,17 +82,64 @@ try{
  await click('[data-course]');
  assert.match(await text('.bank-list li small'),/Black defenses/);
 
+ const snapshots=process.env.EXALTED_QA_SCREENSHOTS;
+ const capture=async label=> {
+  if (!snapshots) return;
+  const data=(await send('Page.captureScreenshot',{format:'png'})).data;
+  await writeFile(snapshots+'/'+label+'.png',Buffer.from(data,'base64'));
+ };
+ for (const [width,height] of [[320,720],[390,844],[768,1024],[1024,768],[1366,900]]) {
+  await viewport(width,height);
+  for (const [hash,target] of [
+   ['#profile','.profile-summary'],['#rankings','.rankings'], ['#chess/battle','[data-battle-create]'],
+   ['#tools','button[data-tool=analysis]'], ['#chess/puzzles','.puzzle-library-panel'],
+   ['#learn','.academy-tracks']
+  ]) {
+   await go(hash);
+   await wait(q(target)+'?.offsetWidth');
+   assert(await ev('document.documentElement.scrollWidth<=innerWidth'),hash+' at '+width);
+   const info=await ev(`(()=>{
+    const square=Array.from(document.querySelectorAll('.board:not(.sample)')).find(e=>e.offsetWidth);
+    if (!square) return null;
+    const r=square.getBoundingClientRect();
+    return [r.width,r.height,r.left,r.right];
+   })()`);
+   if(info) {
+    assert(Math.abs(info[0]-info[1])<1,hash+' must keep a square board');
+    assert(info[2]>=0&&info[3]<=width+1,hash+' board within viewport');
+   }
+   if(hash==='#tools'&&width===1024) {
+    const inputless=await ev("!matchMedia('(pointer:fine)').matches");
+    if(inputless) {
+     const layout=await ev("getComputedStyle(document.querySelector('.chess-workbench')).gridTemplateAreas");
+     assert(layout.startsWith('"board board"'),layout);
+    }
+   }
+  }
+  for(const category of ['Basics','Practice','Openings']){
+   await click('[data-category='+category+']');
+   assert(await ev('document.documentElement.scrollWidth<=innerWidth'),category+' at '+width);
+   const geometry=await ev(`Array.from(document.querySelectorAll('.academy-tracks button')).map(e=>e.getBoundingClientRect().width)`);
+   assert(Math.max(...geometry)-Math.min(...geometry)<.2,'Equal-width Learn tabs at '+width);
+   if([390,1366].includes(width)) { await sleep(175); await capture('learn-'+category+'-'+width); }
+  }
+ }
+
  await viewport(390,844);
  await click('[data-category=Practice]');
- assert(await ev('document.documentElement.scrollWidth<=innerWidth'));
- await click('[data-section=Tactics]');
- await click('[data-bank-topic=Forks]');
+ await ev(`(()=>{const node=document.querySelector('[data-practice-jump]');node.value="Endgames";node.dispatchEvent(new Event("change",{bubbles:true}));})()`);
+ assert(await ev(q('.practice-topic-filter') + '.scrollTop>0'));
+ await click('[data-bank-topic="Back-rank mate"]');
  await click('[data-bank-play]');
  await wait(q('.learn-workspace .square')+'?.offsetWidth');
+ assert.equal(await text('.learn-workspace h1'),"Forks");
  assert(await ev('document.documentElement.scrollWidth<=innerWidth'));
  await click('[data-course]');
- await click('[data-reset-filters]');
- assert.match(await text('[data-bank-count]'),/1,412 exercises/);
+ await click('[data-select-topics]');
+ assert.match(await text('[data-practice-count]'),/1,412 of 1,412/);
+ await click('[data-select-topics]');
+ assert(await ev(q('[data-bank-play]')+'.disabled'));
+
  assert.deepEqual(errors,[]);
- console.log('Tested Practice filter, solve → next → skip → return, Learn home, 71 Basics, 50 openings, and 390px viewport.');
+ console.log('Verified multi-topic Play/Next/Skip, Learn home, all three catalogs and six main views over five widths.');
 }finally{ws.close();}

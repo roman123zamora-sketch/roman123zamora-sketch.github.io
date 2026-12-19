@@ -191,7 +191,7 @@
   .topbar nav a { flex-direction: column; gap: .12rem; line-height: 1.15; }
   .topbar nav a .ui-glyph { inline-size: .95rem; block-size: .95rem; }
 }
-@media (37rem < width <= 49rem), (37rem < width <= 70rem) and (pointer: coarse) {
+@media (37rem < width <= 49rem), (37rem < width <= 70rem) and (not (pointer: fine)) {
   main:has(.board-layout) { --board-gap: 2.75rem; }
 }
 @media (width > 37rem) {

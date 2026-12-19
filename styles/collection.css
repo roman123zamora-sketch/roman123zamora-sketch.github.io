@@ -30,13 +30,14 @@
   gap: clamp(.45rem, 1vw, .75rem);
   margin: 0;
 }
+.public-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .profile-stats div { min-inline-size: 0; overflow-wrap: anywhere; padding: clamp(.55rem, 1vw, .85rem); border: 1px solid var(--stroke); border-radius: var(--radius); background: var(--recess); }
 .profile-stats dt { font-size: .8rem; }
 .profile-stats dd { margin-block-start: .25rem; color: var(--ice); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
 @media (max-width: 66rem) {
   .profile-summary { grid-template-columns: minmax(10rem, 24%) minmax(0, 1fr); }
-  .profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .profile-stats div:last-child { grid-column: span 2; }
+  .profile-stats:not(.public-stats) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .profile-stats:not(.public-stats) > div:last-child { grid-column: span 2; }
 }
 @media (max-width: 44rem) {
   .profile-summary { grid-template-columns: minmax(0, 1fr); }

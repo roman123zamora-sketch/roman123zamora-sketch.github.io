@@ -34,15 +34,13 @@
 .ranking-table td { border-top: 1px solid var(--stroke); }
 .ranking-table td:nth-child(n+4) { min-width: 4.1rem; }
 .ranking-table a { display: inline-flex; align-items: center; gap: .5rem; font-weight: 700; }
-.rank-percent { display: none; }
+.rank-count, .rank-percent { display: block; line-height: 1.35; }
+.rank-percent { color: var(--muted); font-size: .76em; }
 .ranking-table tr:focus-within { background: var(--turn-surface); }
-.ranking-table tr:focus-within .rank-count { display: none; }
-.ranking-table tr:focus-within .rank-percent { display: inline; }
 @media (hover: hover) {
   .ranking-table tbody tr:hover { background: var(--turn-surface); }
-  .ranking-table tbody tr:hover .rank-count { display: none; }
-  .ranking-table tbody tr:hover .rank-percent { display: inline; }
 }
+.rankings .public-stats { margin-block: var(--gap-stack) var(--section-gap); }
 .rank-pages { justify-content: center; margin-top: .75rem; }
 .rank-pages output { min-width: 6rem; text-align: center; font-variant-numeric: tabular-nums; }
 .rank-back { display: inline-block; margin-bottom: .6rem; }

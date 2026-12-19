@@ -204,11 +204,19 @@
   overflow: auto;
   padding: .4rem;
   border: 1px solid var(--stroke);
+  border-radius: var(--radius);
+  background: var(--recess);
+  scrollbar-gutter: stable;
+  scrollbar-color: var(--stroke) transparent;
+  scrollbar-width: thin;
+  scroll-padding-block: var(--gap-control);
 }
 .puzzle-topic-filter fieldset { display: grid; gap: .2rem; border: 0; padding: .45rem; }
 .puzzle-topic-filter legend { font-weight: 750; }
-.puzzle-topic-filter label { display: flex; align-items: center; min-block-size: 1.75rem; gap: var(--gap-control); }
-.puzzle-topic-filter label input { flex: none; margin: 0; }
+.puzzle-topic-filter label { display: flex; align-items: center; min-block-size: 1.75rem; gap: var(--gap-control); border-radius: var(--radius); cursor: pointer; }
+.puzzle-topic-filter label:has(input:checked) { background: var(--turn-surface); }
+.puzzle-topic-filter label:focus-within { outline: 1px solid var(--focus); outline-offset: -2px; }
+.puzzle-topic-filter label input { flex: none; margin: 0 .08rem; accent-color: var(--input-accent); }
 @media (pointer: coarse) {
   .puzzle-topic-filter label { min-block-size: var(--control-size); }
 }

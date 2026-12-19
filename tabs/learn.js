@@ -45,6 +45,12 @@ const openingsBank = openingFamilies.flatMap(family => family.lines.map(line => 
   section: family.side === "w" ? "White openings" : "Black defenses", line,
 })));
 const banks = { Basics: basicBank, Practice: practiceBank, Openings: openingsBank };
+const practiceGroups = new Map();
+for (const { section, topic } of practiceBank) {
+  if (!practiceGroups.has(section)) practiceGroups.set(section, new Set());
+  practiceGroups.get(section).add(topic);
+}
+const practiceTopics = new Set([...practiceGroups.values()].flatMap(items => [...items]));
 
 function mixTopics(entries) {
   const rows = new Map();
@@ -68,13 +74,14 @@ export default function learn(content) {
   let lastLesson = saved.lastLesson ?? (saved.view?.opening ? undefined : saved.view);
   let category = location.hash.startsWith("#learn/practice") ? "Practice" : saved.category ?? "Basics";
   if (!Object.hasOwn(tracks, category)) category = "Basics";
-  let section = "", search = "", page = 0, selectedTopics = new Set();
+  let section = "", search = "", page = 0, practicePage = 0, practiceBrowseOpen = false;
+  const selectedTopics = new Set((Array.isArray(saved.practiceTopics) ? saved.practiceTopics : []).filter(name => practiceTopics.has(name)));
   let closeExercise, returnId, returnScroll = 0, returnWindow = 0;
   const panel = document.createElement("article");
   panel.className = "panel page learn";
   content.append(panel);
 
-  const save = () => writeSetting(key, JSON.stringify({ ...saved, movement, basics, practice, lastLesson, category }));
+  const save = () => writeSetting(key, JSON.stringify({ ...saved, movement, basics, practice, lastLesson, category, practiceTopics: [...selectedTopics] }));
   const progressFor = entry => entry.type === "Basic" ? basics : practice;
   const exerciseKey = entry => entry.item?.id ?? entry.step;
   const pieceKey = entry => movementExerciseId(movementLessons[entry.piece], entry.step);
@@ -90,15 +97,16 @@ export default function learn(content) {
       entry.type === "Practice" && entry.lesson.id === last.practiceLesson));
   };
   const sections = () => [...new Set(banks[category].map(entry => entry.section))];
-  const visibleTopics = () => [...new Set(banks[category].filter(entry => !section || entry.section === section).map(entry => entry.topic))];
   function matches() {
+    if (category === "Practice") {
+      const eligible = practiceBank.filter(entry => selectedTopics.has(entry.topic));
+      return selectedTopics.size === 1 ? eligible : mixTopics(eligible);
+    }
     const terms = search.trim().toLowerCase().split(/\s+/);
-    const eligible = banks[category].filter(entry => (!section || entry.section === section) &&
-      (!selectedTopics.size || selectedTopics.has(entry.topic)) &&
+    return banks[category].filter(entry => (!section || entry.section === section) &&
       terms.every(term => `${entry.title} ${entry.topic} ${entry.section}`.toLowerCase().includes(term)));
-    return category === "Practice" && selectedTopics.size !== 1 ? mixTopics(eligible) : eligible;
   }
-  function resetFilters() { section = search = ""; page = 0; selectedTopics.clear(); }
+  function resetFilters() { section = search = ""; page = 0; }
   const body = () => panel.querySelector(".learn-bank-body");
   const back = (reset = false) => {
     closeExercise?.();
@@ -112,7 +120,8 @@ export default function learn(content) {
     save();
     if (location.hash !== "#learn") history.replaceState(history.state, "", "#learn");
     home();
-    const origin = [...panel.querySelectorAll("[data-bank-entry]")].find(control => control.dataset.bankEntry === returnId);
+    const origin = returnId === "@play" ? panel.querySelector("[data-bank-play]") :
+      [...panel.querySelectorAll("[data-bank-entry]")].find(control => control.dataset.bankEntry === returnId && control.getClientRects().length);
     (origin ?? panel.querySelector("h1")).focus({ preventScroll: true });
     panel.closest("main").scrollTop = returnScroll;
     window.scrollTo(0, returnWindow);
@@ -122,9 +131,8 @@ export default function learn(content) {
   function home() {
     panel.classList.remove("learn-in-lesson");
     panel.innerHTML = `<div class="learn-academy">
-      <header class="academy-masthead"><div><h1 tabindex="-1">Learn chess</h1>
-        <p>Pick what to work on and get straight to the board.</p></div>
-        <div class="academy-illustration" aria-hidden="true">${pieceArt("n")}${pieceArt("k")}${pieceArt("p")}</div>
+      <header class="academy-masthead"><h1 tabindex="-1">Learn chess</h1>
+        <p>Learn the rules, train a tactic, or explore an opening.</p>
       </header>
       <nav class="academy-tracks" aria-label="Learn sections">
         ${Object.entries(tracks).map(([name, track]) => `<button type="button" data-category="${name}" ${name === category ? 'aria-current="page"' : ""} aria-pressed="${name === category}" aria-controls="learn-bank">
@@ -159,7 +167,7 @@ export default function learn(content) {
     const label = safe(entry.title + numbered);
     const badge = completed(entry) ? "Complete" : "";
     const legacyMotion = entry.type === "Movement" ? `data-movement="${entry.piece}"` : "";
-    return `<li class="bank-row"${isOpening ? ` style="--line-color:${openingLineColors.get(entry.line.id)}"` : ""}>
+    return `<li class="bank-row${isOpening ? " bank-opening-row" : ""}"${isOpening ? ` style="--line-color:${openingLineColors.get(entry.line.id)}"` : ""}>
       <button type="button" class="exercise-launch bank-launch" data-bank-entry="${safe(entry.id)}" ${legacyMotion} aria-label="Play ${label}">
         <span class="bank-entry-title"><strong>${label}</strong><small>${safe(details)}</small></span>
         ${!isOpening && stars(entry) ? `<span class="puzzle-stars" aria-label="${stars(entry)} of 3 stars">${starDisplay(stars(entry))}</span>` : ""}
@@ -170,98 +178,184 @@ export default function learn(content) {
     </li>`;
   }
 
-  function renderBank() {
+  function launch(entry, list, button, start) {
+    if (!entry) return;
+    returnId = button?.hasAttribute("data-bank-play") ? "@play" : entry.id;
+    returnScroll = panel.closest("main").scrollTop;
+    returnWindow = window.scrollY;
+    open(entry, start, list);
+  }
+
+  function updateRows(area, list, pageIndex) {
+    const units = category === "Openings" ? "lines" : "exercises";
+    const pages = Math.max(1, Math.ceil(list.length / pageSize));
+    pageIndex = Math.max(0, Math.min(pageIndex, pages - 1));
+    const part = list.slice(pageIndex * pageSize, (pageIndex + 1) * pageSize);
+    area.querySelector(".bank-list").innerHTML = part.map(row).join("");
+    const count = area.querySelector("[data-bank-count]");
+    if (count) count.textContent = list.length
+      ? `${pageIndex * pageSize + 1}–${pageIndex * pageSize + part.length} of ${list.length.toLocaleString()} ${units}` : `0 ${units}`;
+    area.querySelector("[data-bank-empty]").hidden = Boolean(list.length);
+    area.querySelector(".bank-pages").hidden = pages === 1;
+    area.querySelector("[data-bank-page-label]").textContent = `Page ${pageIndex + 1} of ${pages}`;
+    area.querySelector('[data-bank-page="-1"]').disabled = pageIndex === 0;
+    area.querySelector('[data-bank-page="1"]').disabled = pageIndex + 1 >= pages;
+    return pageIndex;
+  }
+
+  const rowsHtml = `<ul class="bank-list"></ul>
+    <div class="empty-state" data-bank-empty hidden>No matches. Try a different filter.</div>
+    <nav class="bank-pages" aria-label="Exercise pages">
+      <button type="button" data-bank-page="-1">Previous</button><span data-bank-page-label></span><button type="button" data-bank-page="1">Next</button>
+    </nav>`;
+
+  function renderPractice() {
+    const area = body();
     const recent = recentEntry();
-    body().innerHTML = `<aside class="panel learn-bank-filter" aria-label="${category} filters">
-      <h2>Filter by ${category === "Openings" ? "side" : "topic"}</h2>
-      <div class="bank-sections" role="group" aria-label="Exercise sections">
-        ${["", ...sections()].map(name => `<button type="button" data-section="${safe(name)}" aria-pressed="${name === section}">${safe(name || (category === "Openings" ? "Both sides" : "All topics"))}</button>`).join("")}
-      </div>
-      <label class="bank-search">Search <input type="search" data-bank-search placeholder="${category === "Practice" ? "Fork, back-rank, endgame…" : category === "Basics" ? "Pawn, castling, capture…" : "Italian, Sicilian…"}" autocomplete="off"></label>
-      <div data-bank-topics></div>
-      <button type="button" data-reset-filters hidden>Clear filters</button>
-    </aside>
-    <div class="panel learn-bank-results">
-      <header class="bank-results-head"><div><h2 tabindex="-1">${category === "Practice" ? "Practice bank" : category === "Basics" ? "Basics exercises" : "Opening library"}</h2>
-        <p data-bank-count role="status"></p></div>
-        <div class="action-row">
-        ${recent ? `<button type="button" data-continue title="${safe(recent.title)}">Resume</button>` : ""}
-        ${category === "Practice" ? '<button type="button" class="primary" data-bank-play>Start practice</button>' : ""}</div>
+    area.innerHTML = `<section class="panel practice-filter-card" aria-labelledby="practice-heading">
+      <header class="bank-section-head">
+        <h2 id="practice-heading">Practice</h2>
+        <p>Check the subjects you want to train, then press Play.</p>
       </header>
-      <ul class="bank-list"></ul>
-      <div class="empty-state" data-bank-empty hidden>No matches. Clear a filter or try a different search.</div>
-      <nav class="bank-pages" aria-label="Exercise pages">
-        <button type="button" data-bank-page="-1">Previous</button><span data-bank-page-label></span><button type="button" data-bank-page="1">Next</button>
-      </nav>
-    </div>`;
+      <form class="practice-filter-form" data-practice-filter>
+        <div class="puzzle-filter-heading">
+          <strong>Filter</strong>
+          <select data-practice-jump aria-label="Jump to a Practice section">
+            <option value="">Go to section</option>
+            ${["Mating patterns", "Tactics", "Endgames", "Piece checkmates"].map(name => `<option>${name}</option>`).join("")}
+          </select>
+          <button type="button" data-select-topics>Select all</button>
+        </div>
+        <div class="puzzle-topic-filter practice-topic-filter" aria-label="Practice topics">
+          ${[["Mating patterns", "Piece checkmates"], ["Tactics", "Endgames"]].map(groups => `<div class="practice-topic-column">
+            ${groups.map(group => `<fieldset data-practice-section="${safe(group)}"><legend>${safe(group)}</legend>
+              ${[...practiceGroups.get(group)].map(topic => `<label><input name="topic" type="checkbox" data-bank-topic="${safe(topic)}"${selectedTopics.has(topic) ? " checked" : ""}> <span>${safe(topic)}</span></label>`).join("")}
+            </fieldset>`).join("")}
+          </div>`).join("")}
+        </div>
+        <footer class="practice-filter-footer">
+          <p data-practice-count role="status"></p>
+          <div class="action-row">
+            ${recent ? `<button type="button" data-continue hidden>Resume</button>` : ""}
+            <button type="submit" class="primary" data-bank-play>Play</button>
+          </div>
+        </footer>
+      </form>
+    </section>
+    <details class="panel practice-browse-card" data-practice-browse${practiceBrowseOpen ? " open" : ""} hidden>
+      <summary>Browse matching exercises</summary>
+      <div class="practice-browse-body">${rowsHtml}</div>
+    </details>`;
+    const form = area.querySelector("form");
+    const browse = area.querySelector("[data-practice-browse]");
+    const all = [...form.querySelectorAll("[data-bank-topic]")];
+    const select = form.querySelector("[data-select-topics]");
+    const play = form.querySelector("[data-bank-play]");
+    const resume = form.querySelector("[data-continue]");
+    let list = [];
+    function update() {
+      list = matches();
+      form.querySelector("[data-practice-count]").textContent = selectedTopics.size
+        ? `${list.length.toLocaleString()} of ${practiceBank.length.toLocaleString()} exercises · ${selectedTopics.size} ${selectedTopics.size === 1 ? "topic" : "topics"} selected`
+        : `Select a topic to play · ${practiceBank.length.toLocaleString()} exercises available`;
+      play.disabled = !list.length;
+      if (resume) resume.hidden = !list.some(item => item.id === recent.id);
+      select.textContent = all.every(input => input.checked) ? "Clear all" : "Select all";
+      browse.hidden = !list.length;
+      if (browse.open && list.length) practicePage = updateRows(browse, list, practicePage);
+    }
+    function change() {
+      selectedTopics.clear();
+      for (const input of all) if (input.checked) selectedTopics.add(input.dataset.bankTopic);
+      practicePage = 0;
+      save();
+      update();
+    }
+    form.onchange = event => {
+      if (event.target.hasAttribute("data-bank-topic")) change();
+    };
+    form.querySelector("[data-practice-jump]").onchange = event => {
+      const group = [...form.querySelectorAll("[data-practice-section]")]
+        .find(entry => entry.dataset.practiceSection === event.target.value);
+      if (!group) return;
+      const scroller = form.querySelector(".practice-topic-filter");
+      const delta = group.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      scroller.scrollTop += delta - 12;
+      event.target.value = "";
+    };
+    select.onclick = () => {
+      const enabled = all.some(input => !input.checked);
+      for (const input of all) input.checked = enabled;
+      change();
+    };
+    form.onsubmit = event => {
+      event.preventDefault();
+      launch(list.find(entry => !completed(entry)) ?? list[0], list, play);
+    };
+    if (resume) resume.onclick = () => {
+      if (list.some(item => item.id === recent.id)) launch(recent, list, play);
+    };
+    browse.ontoggle = () => {
+      practiceBrowseOpen = browse.open;
+      if (browse.open && list.length) practicePage = updateRows(browse, list, practicePage);
+    };
+    browse.onclick = event => {
+      const button = event.target.closest("button");
+      if (!button) return;
+      if (button.hasAttribute("data-bank-page")) {
+        practicePage = updateRows(browse, list, practicePage + Number(button.dataset.bankPage));
+        browse.querySelector("summary").focus();
+      } else launch(list.find(entry => entry.id === button.dataset.bankEntry), list, button);
+    };
+    update();
+  }
+
+  function renderBank() {
+    if (category === "Practice") { renderPractice(); return; }
+    const recent = recentEntry();
+    const opening = category === "Openings";
+    body().innerHTML = `<section class="panel bank-library">
+      <header class="bank-section-head">
+        <h2 tabindex="-1">${opening ? "Opening library" : "Basics"}</h2>
+        <p>${opening ? "Choose a line to play from the start or jump to a decision." : "Choose an exercise and go straight to the board."}</p>
+      </header>
+      <div class="bank-toolbar">
+        <div class="bank-sections" role="group" aria-label="Exercise sections">
+          ${["", ...sections()].map(name => `<button type="button" data-section="${safe(name)}" aria-pressed="${name === section}">${safe(name || (opening ? "Both sides" : "All topics"))}</button>`).join("")}
+        </div>
+        <label class="bank-search"><span>Search ${opening ? "openings" : "Basics"}</span><input type="search" data-bank-search placeholder="${opening ? "Italian, Sicilian…" : "Pawn, castling…"}" autocomplete="off"></label>
+      </div>
+      <div class="bank-list-hud">
+        <p data-bank-count role="status"></p>
+        ${recent ? `<button type="button" data-continue title="${safe(recent.title)}">Resume</button>` : ""}
+      </div>
+      ${rowsHtml}
+    </section>`;
     const area = body();
     const field = area.querySelector("[data-bank-search]");
     field.value = search;
-    const topics = area.querySelector("[data-bank-topics]");
-    function renderTopics() {
-      // Like Custom Puzzles: pick one or more named tactics inside a section.
-      topics.innerHTML = category !== "Openings" && section ? `<fieldset class="bank-topics"><legend>Choose any topics</legend>
-        ${visibleTopics().map(name => `<label><input type="checkbox" data-bank-topic="${safe(name)}"${selectedTopics.has(name) ? " checked" : ""}> ${safe(name)}</label>`).join("")}
-      </fieldset>` : "";
-    }
-    function update() {
-      const list = matches();
-      const units = category === "Openings" ? "lines" : "exercises";
-      const pages = Math.max(1, Math.ceil(list.length / pageSize));
-      page = Math.max(0, Math.min(page, pages - 1));
-      const part = list.slice(page * pageSize, (page + 1) * pageSize);
-      area.querySelector(".bank-list").innerHTML = part.map(row).join("");
-      area.querySelector("[data-bank-count]").textContent = list.length
-        ? `${page * pageSize + 1}–${page * pageSize + part.length} of ${list.length.toLocaleString()} ${units}` : `0 ${units}`;
-      area.querySelector("[data-bank-empty]").hidden = Boolean(list.length);
-      area.querySelector(".bank-pages").hidden = pages === 1;
-      area.querySelector("[data-bank-page-label]").textContent = `Page ${page + 1} of ${pages}`;
-      area.querySelector('[data-bank-page="-1"]').disabled = page === 0;
-      area.querySelector('[data-bank-page="1"]').disabled = page + 1 >= pages;
-      if (category === "Practice") area.querySelector("[data-bank-play]").disabled = !list.length;
-      area.querySelector("[data-reset-filters]").hidden = !(section || search || selectedTopics.size);
-    }
+    function update() { page = updateRows(area, matches(), page); }
     field.oninput = () => { search = field.value; page = 0; update(); };
-    topics.onchange = event => {
-      const name = event.target.dataset.bankTopic;
-      if (!name) return;
-      if (event.target.checked) selectedTopics.add(name); else selectedTopics.delete(name);
-      page = 0;
-      update();
-    };
     area.onclick = event => {
       const button = event.target.closest("button");
       if (!button) return;
       if (button.hasAttribute("data-section")) {
         section = button.dataset.section;
-        selectedTopics.clear();
         page = 0;
         for (const chip of area.querySelectorAll("[data-section]")) chip.setAttribute("aria-pressed", String(chip === button));
-        renderTopics(); update(); return;
-      }
-      if (button.hasAttribute("data-reset-filters")) {
-        resetFilters();
-        field.value = "";
-        for (const chip of area.querySelectorAll("[data-section]")) chip.setAttribute("aria-pressed", String(!chip.dataset.section));
-        renderTopics(); update(); field.focus({ preventScroll: true }); return;
+        update(); return;
       }
       if (button.hasAttribute("data-bank-page")) {
         page += Number(button.dataset.bankPage);
         update();
-        area.querySelector(".bank-results-head h2").focus();
+        area.querySelector(".bank-section-head h2").focus();
         return;
       }
       const list = matches();
-      const chosen = button.hasAttribute("data-continue") ? recent :
-        button.hasAttribute("data-bank-play") ? (list.find(entry => !completed(entry)) ?? list[0]) :
-        banks[category].find(entry => entry.id === button.dataset.bankEntry);
-      if (!chosen) return;
-      returnId = chosen.id;
-      returnScroll = panel.closest("main").scrollTop;
-      returnWindow = window.scrollY;
-      open(chosen, button.hasAttribute("data-decision") ? "decision" : undefined, list);
+      const choice = button.hasAttribute("data-continue") ? recent :
+        list.find(entry => entry.id === button.dataset.bankEntry);
+      launch(choice, list, button, button.hasAttribute("data-decision") ? "decision" : undefined);
     };
-    renderTopics();
     update();
   }
 

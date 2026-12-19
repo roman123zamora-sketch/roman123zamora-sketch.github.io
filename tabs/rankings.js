@@ -12,7 +12,9 @@ function addStat(list, name, value) {
   const data = document.createElement("dd");
   label.textContent = name;
   data.textContent = value;
-  list.append(label, data);
+  const tile = document.createElement("div");
+  tile.append(label, data);
+  list.append(tile);
 }
 
 export default function rankings(content) {
@@ -81,7 +83,7 @@ export default function rankings(content) {
     <div class="ranking-categories" aria-label="Time control">${categories.map(type =>
       `<button type="button" data-category="${type}">${title(type)}</button>`).join("")}</div>
     <form class="rank-search" role="search"><label>Search by username <input name="q" maxlength="24" type="search"></label>
-      <button type="submit">Search</button><button type="button" data-clear>Clear</button></form>
+      <button type="submit" class="primary">Search</button><button type="button" data-clear>Clear</button></form>
     <p class="rank-status" role="status"></p>
     <div class="ranking-table" role="region" aria-label="Leaderboard" tabindex="0">
       <table><thead><tr><th scope="col" aria-label="Place">#</th>${["Player","Elo","Wins","Draws","Losses"].map(label =>
