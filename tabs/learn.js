@@ -131,8 +131,10 @@ export default function learn(content) {
   function home() {
     panel.classList.remove("learn-in-lesson");
     panel.innerHTML = `<div class="learn-academy">
-      <header class="academy-masthead"><h1 tabindex="-1">Learn chess</h1>
-        <p>Learn the rules, train a tactic, or explore an opening.</p>
+      <header class="academy-masthead">
+        <div><h1 tabindex="-1">Learn chess</h1>
+          <p>Learn the rules, train a tactic, or explore an opening.</p></div>
+        <div class="academy-illustration" aria-hidden="true">${pieceArt("n")}${pieceArt("k")}${pieceArt("p")}</div>
       </header>
       <nav class="academy-tracks" aria-label="Learn sections">
         ${Object.entries(tracks).map(([name, track]) => `<button type="button" data-category="${name}" ${name === category ? 'aria-current="page"' : ""} aria-pressed="${name === category}" aria-controls="learn-bank">
