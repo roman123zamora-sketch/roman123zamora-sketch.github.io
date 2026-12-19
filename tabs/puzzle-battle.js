@@ -54,6 +54,7 @@ export default function puzzleBattle(content) {
   const playersList = find("[data-battle-players]");
   const promotion = find("dialog");
   const createForm = find("[data-battle-create]");
+  const createButton = createForm.querySelector("button[type=submit]");
   const controller = new AbortController();
   const options = { signal: controller.signal };
   const annotations = bindBoardAnnotations(slot);
@@ -224,13 +225,19 @@ export default function puzzleBattle(content) {
   async function send(command) {
     if (controller.signal.aborted) return;
     if (busy) {
-      if (command.command !== "poll") queued = command;
+      if (!["poll", "create"].includes(command.command)) queued = command;
       return;
     }
     clearTimeout(timer);
     busy = true;
+    const creating = command.command === "create";
+    if (creating) {
+      createButton.disabled = true;
+      createButton.setAttribute("aria-busy", "true");
+      notice.textContent = "Creating battle…";
+    }
     try {
-      const response = await requestPuzzleBattle({ code: matchCode, viewed, ...command });
+      const response = await requestPuzzleBattle({ code: matchCode, viewed, ...command }, controller.signal);
       if (controller.signal.aborted) return;
       if (command.command === "leave") { location.hash = "#chess/puzzles"; return; }
       state = response;
@@ -243,6 +250,10 @@ export default function puzzleBattle(content) {
       if (!controller.signal.aborted) notice.textContent = error.message;
     } finally {
       busy = false;
+      if (creating) {
+        createButton.disabled = false;
+        createButton.removeAttribute("aria-busy");
+      }
       if (queued && !controller.signal.aborted) {
         const next = queued;
         queued = undefined;

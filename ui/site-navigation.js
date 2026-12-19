@@ -7,14 +7,41 @@ import { changeAccount, returnToWelcome, restoreBotGame } from "../game/session.
 import chess from "../tabs/chess.js";
 import { createTabOrder } from "./tab-order.js";
 import profile from "../tabs/profile.js";
-import learn from "../tabs/learn.js";
 import { backfillProfileReviews, onPracticeChange, reviewGame, syncPractice } from "../game/practice.js";
+
+let learnPage;
+function loadLearn(content) {
+  if (learnPage) return learnPage(content);
+  let disposed = false;
+  let close;
+  const status = document.createElement("section");
+  status.className = "panel page learn-load";
+  status.innerHTML = '<h1>Learn chess</h1><p role="status">Loading lessons…</p>';
+  content.append(status);
+  void import("../tabs/learn.js").then(({ default: learn }) => {
+    learnPage = learn;
+    if (disposed) return;
+    status.remove();
+    close = learn(content);
+  }).catch(error => {
+    if (disposed) return;
+    console.error("Learn could not open.", error);
+    if (!status.isConnected) content.replaceChildren(status);
+    status.querySelector("[role=status]").textContent = "Learn couldn’t load. Reload to try again.";
+    const reload = document.createElement("button");
+    reload.type = "button";
+    reload.textContent = "Reload Learn";
+    reload.onclick = () => location.reload();
+    status.append(reload);
+  });
+  return () => { disposed = true; close?.(); };
+}
 
 const pages = new Map([
   ["chess", chess],
   ["profile", content => profile(content, tabOrder.reset)],
   ["rankings", rankings],
-  ["learn", learn],
+  ["learn", loadLearn],
   ["tools", tools]
 ]);
 const content = document.querySelector("#content");

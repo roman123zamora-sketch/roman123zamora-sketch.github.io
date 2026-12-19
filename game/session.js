@@ -233,9 +233,16 @@ async function request(path, options = {}) {
   return response.json();
 }
 
-export async function requestPuzzleBattle(data) {
+export async function requestPuzzleBattle(data, signal) {
   if (!token) throw new Error("Puzzle Battle requires a connection to the match server.");
-  return request("/puzzle-battle", { method: "POST", body: JSON.stringify(data) });
+  const timeout = AbortSignal.timeout?.(10_000);
+  const deadline = signal && timeout ? (AbortSignal.any?.([signal, timeout]) ?? signal) : signal ?? timeout;
+  try {
+    return await request("/puzzle-battle", { method: "POST", body: JSON.stringify(data), signal: deadline });
+  } catch (error) {
+    if (error.name === "TimeoutError") throw new Error("Puzzle Battle is taking too long. Try again.");
+    throw error;
+  }
 }
 
 export function serverNow() {
@@ -258,8 +265,9 @@ function applySession(data) {
   notify("network");
 }
 
+const joinTimeoutMs = 5_000;
 async function joinServer() {
-  const options = { method: "POST" };
+  const options = { method: "POST", signal: AbortSignal.timeout?.(joinTimeoutMs) };
   const data = await request("/join", options);
   if (guestMode && data.token) token = data.token;
   applySession(data);
@@ -270,8 +278,9 @@ export async function enterAsGuest() {
   try {
     await joinServer();
     poll();
-  } catch (error) {
-    if (!startLocalWorker()) session.notice = error.message;
+    return true;
+  } catch {
+    return startLocalWorker();
   }
 }
 
@@ -353,7 +362,9 @@ export async function connect() {
   } catch (error) {
     if (error.status === 401) writeSetting(tokenKey, "");
     token = undefined;
-    session.notice = error.message;
+    session.notice = error.name === "TimeoutError"
+      ? "The match server is taking too long. Try logging in again or play as a guest."
+      : error.message;
     return false;
   }
 }

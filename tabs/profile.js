@@ -1,6 +1,5 @@
 import { lineIcon } from "../ui/icon-art.js";
 import { profileInsights } from "../game/profile-insights.js";
-import { practiceRecommendations } from "./practice-recommendations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { normalizeRecordedMoves } from "../game/game-notation.js";
 import { onPracticeChange, practiceData, reviewSavedGame } from "../game/practice.js";
@@ -24,6 +23,7 @@ const escapeInsightText = text => String(text).replace(/[&<>"]/g, character =>
 export default function profile(content, resetTabOrder, shared) {
   let disposed = false;
   let opening = false;
+  let recommend, recommendationLoad, recommendationFailed = false;
   let replayTools;
   let closeReplay;
   const panel = document.createElement("section");
@@ -34,9 +34,21 @@ export default function profile(content, resetTabOrder, shared) {
     const region = panel.querySelector("[data-profile-insights]");
     if (!region) return;
     const summary = profileInsights(practiceData().reviews);
-    let progress;
-    try { progress = JSON.parse(readSetting(accountStorageKey("exalted-chess-learn-v2")))?.practice; } catch {}
-    const recommendations = practiceRecommendations(summary.mistakes, summary.strengths, progress);
+    let recommendations = [];
+    if (summary.mistakes.length && recommend) {
+      let progress;
+      try { progress = JSON.parse(readSetting(accountStorageKey("exalted-chess-learn-v2")))?.practice; } catch {}
+      recommendations = recommend(summary.mistakes, summary.strengths, progress);
+    } else if (summary.mistakes.length && !recommendationLoad) {
+      recommendationLoad = import("./practice-recommendations.js").then(module => {
+        recommend = module.practiceRecommendations;
+      }, () => { recommendationFailed = true; }).then(() => {
+        if (!disposed) showInsights();
+      });
+    }
+    const emptyRecommendations = !summary.games ? "No analyzed games yet." : summary.mistakes.length && !recommend
+      ? (recommendationFailed ? "Practice suggestions couldn’t load." : "Loading practice suggestions…")
+      : "No matching lessons for your detected mistakes yet.";
     const markup = `
       <div class="profile-insight-columns">
         ${insightSection("Strengths", "Share of verified strong decisions by category.", summary.strong, "No strong decisions detected yet.")}
@@ -47,7 +59,7 @@ export default function profile(content, resetTabOrder, shared) {
         ${recommendations.length ? `<ul class="profile-recommendations">${recommendations.map(item => `
           <li><a href="${item.href}">${escapeInsightText(item.title)}</a>
             <small>${escapeInsightText(item.path)}</small><p>${escapeInsightText(item.reason)}</p></li>`).join("")}</ul>` :
-          `<p class="help">${summary.games ? "No matching lessons for your detected mistakes yet." : "No analyzed games yet."}</p>`}
+          `<p class="help">${emptyRecommendations}</p>`}
       </section>`;
     if (region.dataset.content !== markup) {
       region.dataset.content = markup;

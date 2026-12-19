@@ -158,7 +158,7 @@ try {
   // Learn's apple exercises still accept drag-and-drop.
   await click('.topbar nav a[href="#learn"]');
   await click("[data-category=Basics]");
-  await click(".exercise-launch[data-movement='0']");
+  await click('[data-catalog-action=lesson][data-bank-entry^="piece-0/"]');
   await wait(sel(".movement-workspace .drag-enabled") + "?.tagName === 'BUTTON'");
   const lessonFrom = await run(sel(".movement-workspace .drag-enabled") + ".dataset.square");
   const apple = await run(sel(".movement-workspace .lesson-apple") + ".parentElement.dataset.square");

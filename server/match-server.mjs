@@ -3,7 +3,7 @@ import { resetPreviousSeason } from "../game/match-season.js";
 import { timeChoices } from "../game/time-controls.js";
 import { defaultTabOrder, normalizeTabOrder } from "../game/tab-order.js";
 import { checkName, checkPassword, hashPassword, nameKey, newToken, passwordMatches, publicProfile, rankings, sessionKey } from "./accounts.mjs";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { openProfileStore } from "./profile-store.mjs";
 import { createServer } from "node:http";
@@ -25,9 +25,12 @@ const actions = new Set([
 const types = { ".html": "text/html; charset=utf-8", ".css": "text/css; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".svg": "image/svg+xml", ".webp": "image/webp", ".json": "application/json; charset=utf-8" };
 const runtime = await createRuntime(path => readFile(resolve(root, "game", path), "utf8"));
 const catalog = await runtime("catalog");
-let battleVerifier;
+let battleVerifier, battleIndex;
 const puzzleBattles = createPuzzleBattles({
-  readIndex: async () => JSON.parse(await readFile(resolve(root, "assets/puzzles/index.json"), "utf8")),
+  readIndex: () => battleIndex ??= readFile(resolve(root, "assets/puzzles/index.json"), "utf8").then(JSON.parse).catch(error => {
+    battleIndex = undefined;
+    throw error;
+  }),
   readPuzzle: async entry => JSON.parse(await readFile(resolve(root, "assets/puzzles", entry.category, entry.id + ".json"), "utf8")),
   verifyAlternative: async data => {
     battleVerifier ??= createRuntime(path => readFile(resolve(root, "game", path), "utf8"), { puzzleOnly: true });
@@ -536,6 +539,16 @@ async function serve(request, response) {
   catch (error) { if (error.code === "ENOENT") return respond(response, 404, "Not found."); throw error; }
   if (path === "index.html") {
     contents = contents.toString().replace(/name="exalted-server" content="[^"]*"/, 'name="exalted-server" content="/api"');
+  }
+  // Asset URLs are not versioned. Revalidate instead of pinning an old release
+  // in a player's cache. Weak validators also work through compression proxies.
+  const tag = 'W/"' + createHash("sha256").update(contents).digest("base64url") + '"';
+  response.setHeader("ETag", tag);
+  response.setHeader("Cache-Control", "no-cache");
+  const validators = request.headers["if-none-match"]?.split(",").map(value => value.trim().replace(/^W\//, ""));
+  if (validators?.some(value => value === "*" || value === tag.slice(2))) {
+    response.writeHead(304);
+    return response.end();
   }
   response.writeHead(200, { "Content-Type": types[extname(path)] ?? "text/plain; charset=utf-8" });
   response.end(request.method === "HEAD" ? undefined : contents);

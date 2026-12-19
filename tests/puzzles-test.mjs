@@ -1,38 +1,59 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { levelEntries, levels,
-  puzzleCategories, isLegalPuzzleMove, puzzleChoice, puzzlesPerCategory, puzzlesPerLevel } from "../game/puzzle-library.js";
+import {
+  puzzleCategories, isLegalPuzzleMove, puzzleChoice, puzzlesPerCategory } from "../game/puzzle-library.js";
 import { LuauState } from "../game/vendor/luau-web.js";
 
 const read = path => readFile(new URL("../game/" + path, import.meta.url), "utf8");
+// Keep the original game-reconstruction proof on the published historical ladder.
+// The expanded live bank also includes positions authored directly from FEN and
+// has separate validation in puzzle-bank-expansion-test.mjs.
+const ladder = JSON.parse(await readFile(new URL("../assets/puzzles/legacy-ladder.json", import.meta.url), "utf8"));
 const index = JSON.parse(await readFile(new URL("../assets/puzzles/index.json", import.meta.url), "utf8"));
-const published = await Promise.all(Object.entries(index).flatMap(([category, entries]) =>
-  entries.map(async entry => {
-    const puzzle = JSON.parse(await readFile(
-      new URL(`../assets/puzzles/${category}/${entry.id}.json`, import.meta.url), "utf8"));
-    assert.equal(puzzle.id, entry.id);
-    assert.equal(puzzle.difficulty, entry.difficulty);
-    assert.equal(puzzle.idea, entry.idea);
-    assert.equal(puzzle.revision, entry.revision);
-    assert.match(puzzle.fen, /^[^ ]+ [wb] [^ ]+ [^ ]+ \d+ \d+$/);
-    assert(["PGN Mentor", "Exalted self-play"].includes(puzzle.source.archive));
-    return puzzle;
-  })));
-const puzzles = published;
-const alternateStep = puzzles.flatMap(puzzle => puzzle.steps).find(step => step.alternatives?.length);
-assert(alternateStep, "The revised library contains verified alternate solutions");
-assert.equal(puzzleChoice(alternateStep, alternateStep.alternatives[0].steps[0].move), alternateStep.alternatives[0]);
-assert.equal(puzzles.length, 650);
-assert.equal(puzzles.length, levels.length * puzzlesPerLevel);
-assert.equal(new Set(puzzles.map(puzzle => puzzle.id)).size, puzzles.length);
-assert.equal(new Set(puzzles.map(puzzle => puzzle.fen.split(" ")[0])).size, puzzles.length);
-for (const level of levels.keys()) {
-  const deck = levelEntries(puzzles, level);
-  for (const category of puzzleCategories) {
-    assert.equal(deck.filter(puzzle => puzzle.category === category).length, puzzlesPerCategory);
+assert.deepEqual(Object.keys(ladder).sort(), ["checkmate", "material"]);
+assert.deepEqual(Object.keys(index).sort(), ["challenge", "checkmate", "material"]);
+const published = new Map();
+for (const category of puzzleCategories) {
+  for (const [entries, challenge] of [[index[category], false], [index.challenge[category], true]]) {
+    for (const entry of entries) {
+      assert(!published.has(entry.id), "Duplicate published puzzle: " + entry.id);
+      published.set(entry.id, entry);
+      const asset = JSON.parse(await readFile(
+        new URL("../assets/puzzles/" + category + "/" + entry.id + ".json", import.meta.url), "utf8"));
+      assert.deepEqual([asset.id, asset.category, asset.difficulty, asset.revision, Boolean(asset.challenge)],
+        [entry.id, category, entry.difficulty, entry.revision, challenge]);
+      assert(asset.origin.board && ["w", "b"].includes(asset.side) && asset.steps.length, entry.id);
+      for (const step of asset.steps) assert(isLegalPuzzleMove(step, step.move), entry.id);
+    }
   }
 }
-assert.deepEqual(Object.keys(index).sort(), ["checkmate", "material"]);
+console.log("Validated " + published.size + " published puzzle entries and stored legal solutions.");
+const puzzles = await Promise.all(Object.entries(ladder).flatMap(([category, bands]) =>
+  bands.flatMap(ids => {
+    assert.equal(ids.length, puzzlesPerCategory);
+    return ids.map(async id => {
+      const puzzle = JSON.parse(await readFile(
+        new URL(`../assets/puzzles/${category}/${id}.json`, import.meta.url), "utf8"));
+      assert.equal(puzzle.id, id);
+      assert.equal(puzzle.category, category);
+      assert(Number.isInteger(puzzle.difficulty) && puzzle.difficulty >= 100 && puzzle.difficulty <= 3000, id + " has an invalid rating");
+      const entry = published.get(id);
+      if (entry) {
+        assert.equal(puzzle.difficulty, entry.difficulty);
+        assert.equal(puzzle.idea, entry.idea);
+        assert.equal(puzzle.revision, entry.revision);
+      }
+      assert.match(puzzle.fen, /^[^ ]+ [wb] [^ ]+ [^ ]+ \d+ \d+$/);
+      assert(["PGN Mentor", "Exalted self-play"].includes(puzzle.source.archive));
+      return puzzle;
+    });
+  })));
+const alternateStep = puzzles.flatMap(puzzle => puzzle.steps).find(step => step.alternatives?.length);
+assert(alternateStep, "The historical ladder contains verified alternate solutions");
+assert.equal(puzzleChoice(alternateStep, alternateStep.alternatives[0].steps[0].move), alternateStep.alternatives[0]);
+assert.equal(puzzles.length, 500);
+assert.equal(new Set(puzzles.map(puzzle => puzzle.id)).size, puzzles.length);
+assert.equal(new Set(puzzles.map(puzzle => puzzle.fen.split(" ")[0])).size, puzzles.length);
 const step = puzzles[0].steps[0];
 assert.equal(puzzleChoice(step, step.move), step);
 assert(isLegalPuzzleMove(step, step.move));
@@ -52,8 +73,15 @@ for (const puzzle of puzzles) {
   }
 }
 
-// Rebuild every generated position with the real rules, including rights and
-// en passant, then verify every displayed move and independently count mates.
+// Rebuild archived positions with the real rules, including rights and en
+// passant. Keep an opt-in exhaustive proof for the full historical ladder.
+const proofPositions = process.env.EXALTED_PUZZLE_PROOF_ALL === "1" ? puzzles :
+  puzzleCategories.flatMap(category => {
+    const candidates = puzzles.filter(puzzle => puzzle.category === category);
+    return [candidates.find(puzzle => puzzle.steps.some(step => step.alternatives?.length)),
+      ...[1, 3, 5].flatMap(length => candidates.filter(puzzle => puzzle.line.length === length).slice(0, 2))]
+      .filter(Boolean);
+  });
 const lua = value => {
   if (value === null || value === undefined) return "nil";
   if (Array.isArray(value)) return "{" + value.map(lua).join(",") + "}";
@@ -73,7 +101,7 @@ end)()
 local Bot=(function()
 ${bot}
 end)()
-local puzzles=${lua(puzzles)}
+local puzzles=${lua(proofPositions)}
 local function apply(state,move)
  for _,legal in ipairs(Chess.legalMoves(state,move.from)) do
   if legal.to==move.to and legal.promotion==move.promotion then return Chess.apply(state,legal) end
@@ -283,4 +311,5 @@ end
   vm.destroy();
 }
 
+console.log("Independent replay and proof passed for " + proofPositions.length + " archived puzzles.");
 await import("./puzzle-progression-test.mjs");

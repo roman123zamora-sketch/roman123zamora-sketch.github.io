@@ -76,7 +76,8 @@ const mateFrames = await dispatch("review", time, 0, { variant: "chess", moves: 
   { f: "g2", t: "g4", c: "w" }, { f: "d8", t: "h4", c: "b" }
 ] });
 const winningMove = await dispatch("bestMove", time, 0, { variant: "chess", state: mateFrames[3] });
-assert.deepEqual(winningMove.move, { from: "d8", to: "h4" });
+const { from: mateFrom, to: mateTo, san: mateSan, color: mateColor } = winningMove.move;
+assert.deepEqual([mateFrom, mateTo, mateSan, mateColor], ["d8", "h4", "Qh4#", "b"]);
 assert.deepEqual(await dispatch("bestMove", time, 0, { variant: "chess", state: mateFrames[4] }), {});
 console.log("Best-move analysis returns a legal reply or forced mate, and handles game over.");
 

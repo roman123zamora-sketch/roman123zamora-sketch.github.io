@@ -13,8 +13,12 @@ export function showWelcome(content, enter, notice) {
   const guest = content.querySelector("[data-guest]");
   guest.onclick = async () => {
     for (const control of content.querySelectorAll("button")) control.disabled = true;
-    await enterAsGuest();
-    enter();
+    status.textContent = "Connecting… If the server is unavailable, guest play will start offline.";
+    if (await enterAsGuest()) enter();
+    else {
+      status.textContent = session.notice || "Guest play couldn’t start. Try again.";
+      for (const control of content.querySelectorAll("button")) control.disabled = false;
+    }
   };
   accountRequest("/account-status").then(({ accountsEnabled }) => {
     if (!accountsEnabled && !status.textContent) {
