@@ -414,8 +414,9 @@ return function(op, time, id, first, second)
   profiles[tostring(id)] = nil
  elseif op == "action" and users[id] then
   action.OnServerEvent.handler(users[id], first, second)
- elseif op == "replay" or op == "review" then
-  local reviewing=op=="review"
+ elseif op == "replay" or op == "review" or op == "reviewFrame" then
+  local reviewing=op~="replay"
+  local frameOnly=op=="reviewFrame"
   local variant,moves=first,second
   if reviewing then variant,moves=first.variant,first.moves end
   local engine=modules.ChessEngine
@@ -438,7 +439,7 @@ return function(op, time, id, first, second)
     view.analysis={castling=state.castling,ep=state.ep,positions=state.positions}
    return view
   end
-  local positions={snapshot()}
+  local positions=not frameOnly and {snapshot()}
   for _,entry in ipairs(moves) do
    if reviewing and entry.c and state.turn~=entry.c then error("Match history is out of turn.") end
    local found=false
@@ -446,13 +447,14 @@ return function(op, time, id, first, second)
     if move.to==entry.t then
      if move.promotion then move.promotion=entry.p or "Q" end
      state=engine.applyRecorded(state,move)
-     table.insert(positions,snapshot())
+     if positions then table.insert(positions,snapshot()) end
      found=true
      break
     end
    end
    if reviewing and not found then error("Match history could not be replayed.") end
   end
+  if frameOnly then return snapshot() end
   return positions
  end
  local events = outgoing

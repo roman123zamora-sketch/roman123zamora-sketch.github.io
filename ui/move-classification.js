@@ -60,9 +60,9 @@ async function practicalReview(worker, frame, move, report, isCurrent) {
 }
 
 export async function prepareReviewGrades(tools, positions, moves, match, onProgress = () => {},
-  { grades = [], focus = () => 1, isCurrent = () => true } = {}) {
+  { grades = [], focus = () => 1, isCurrent = () => true, indices = moves.keys(), parallel = true } = {}) {
   if (match.variant !== "chess") return grades;
-  const pending = new Set(moves.keys());
+  const pending = new Set([...indices].filter(index => !(index + 1 in grades)));
   const byIndex = new Map();
   let completed = 0;
 
@@ -119,7 +119,7 @@ export async function prepareReviewGrades(tools, positions, moves, match, onProg
   // Give the selected move the first search. Use one additional worker for
   // longer reviews when the device reports enough room for concurrent work.
   await next(tools);
-  const canParallelize = pending.size >= 15 && (globalThis.navigator?.hardwareConcurrency ?? 0) >= 4 &&
+  const canParallelize = parallel && pending.size >= 15 && (globalThis.navigator?.hardwareConcurrency ?? 0) >= 4 &&
     typeof window !== "undefined" && isCurrent() &&
     [...pending].some(index => positions[index]?.analysis && !verifiedReport(moves[index]) &&
       !reports.get(analysisKey(positions[index], moves[index]))?.review);

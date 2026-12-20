@@ -1,4 +1,5 @@
 import { lineIcon } from "./icon-art.js";
+import { paintResultMoveStats, resultMoveStatsMarkup } from "./result-move-stats.js";
 import { glidePiece } from "./piece-glide.js";
 import { timeIcon } from "./time-control-art.js";
 import { addBoardFlip, bindHistoryWheel } from "./board-controls.js";
@@ -13,6 +14,7 @@ import { hasLiveCoaching } from "../game/winning-odds.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "./move-classification.js";
 import { drawMoveList } from "./move-history.js";
 import { bestMoveButton, createBestMoveControl } from "./review-best-move.js";
+import { matchReviewPreparation, subscribeMatchReview } from "./match-review-prep.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { createEvaluationBar } from "./evaluation-bar.js";
 import { bindBoardDrag } from "../game/board-drag.js";
@@ -77,6 +79,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   let starting = false;
   let claiming = false;
   let shownResult;
+  let lastResultStats;
   let review;
   let reviewTools;
   let historyPly = null;
@@ -150,12 +153,14 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       <form method="dialog"><button type="submit" class="result-close" aria-label="Close result">${lineIcon("close")}</button></form>
       <h2 id="match-result-title"></h2>
       <p></p>
-      <p class="result-grade help" role="status" hidden></p>
-      <div class="action-row">
-        <button type="button" class="primary" data-action="rematch">Rematch</button>
-        ${custom ? '<a class="practice-cta" href="#tools">Back to Tools</a>' : '<button type="button" data-action="newOpponent">New game</button>'}
-        <button type="button" data-action="review">Review</button>
-        ${custom ? "" : '<button type="button" data-action="backPuzzles">Back to puzzles</button>'}
+      ${resultMoveStatsMarkup()}
+      <div class="result-actions">
+        <button type="button" class="primary" data-action="review" autofocus>Game Review</button>
+        <div class="result-followup">
+          <button type="button" data-action="newOpponent" hidden>New Match</button>
+          <button type="button" data-action="rematch">Rematch</button>
+          <button type="button" data-action="backPuzzles">Back to Puzzles</button>
+        </div>
       </div>
     </dialog>
     <dialog class="promotion-dialog" aria-labelledby="match-promotion-title">
@@ -191,17 +196,12 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     content.querySelector(".match-hint-status"), drawBoard, { staged: true });
   const reviewAnalysis = content.querySelector(".review-analysis");
   const gradeStatus = content.querySelector(".move-grade-status");
-  const resultGrade = resultDialog.querySelector(".result-grade");
   const classifier = createMoveClassification((result, odds) => {
     grade = result;
     if (review) reviewAnalysis.textContent = describeGrade(result.name, odds);
     else {
       gradeStatus.hidden = false;
       gradeStatus.textContent = `${sides[result.color]} · ${result.name}`;
-      if (historyPly === null && coaching(match()) && (match()?.state.terminal || session.result)) {
-        resultGrade.textContent = "Final move · " + result.name;
-        resultGrade.hidden = false;
-      }
     }
     drawBoard();
   }, () => {
@@ -218,6 +218,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     return claiming ? moves.filter(move => move.claimable) : moves;
   };
   const active = () => match() && !match().state.terminal && !result();
+  const timedOnline = data => data?.mode === "online" && Number.isFinite(data.baseSeconds) && data.baseSeconds > 0;
   const control = () => {
     const [minutes, increment] = preferences.control.split(" | ").map(Number);
     return { baseSeconds: minutes * 60, increment };
@@ -514,6 +515,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   }
 
   function drawReview(sound = false) {
+    review?.preparation?.focus(review.ply);
     content.firstElementChild.toggleAttribute("data-reviewing", Boolean(review));
     reviewAnalysis.textContent = "";
     reviewControls.hidden = !review;
@@ -527,7 +529,6 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     grade = undefined;
     gradeStatus.hidden = !coaching(match());
     gradeStatus.textContent = "";
-    resultGrade.hidden = true;
     const data = match();
     classifier.update(positions, Object.values(data?.state.history ?? {}), !review && custom && !coaching(data) ? 0 : ply, data, {
       sound, prepared: review?.grades,
@@ -558,7 +559,8 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         variant, setup: data.setup, moves: history.map(move => ({ f: move.from, t: move.to, c: move.color, p: move.promotion }))
       }));
       if (reviewTools !== worker || data.matchId !== match()?.matchId) return;
-      const current = { moves: history, positions, grades: [], ply: positions.length - 1 };
+      const preparation = matchReviewPreparation.forResult(data.matchId);
+      const current = { moves: history, positions, preparation, grades: preparation?.grades ?? [], ply: positions.length - 1 };
       review = current;
       loader.close();
       drawReview();
@@ -569,7 +571,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       if (matchMedia("(width <= 37rem)").matches) {
         slot.closest(".board-stage")?.scrollIntoView({ block: "start", behavior: "instant" });
       }
-      await prepareReviewGrades(worker, positions, history, data, (_done, _total, ply) => {
+      if (!preparation) await prepareReviewGrades(worker, positions, history, data, (_done, _total, ply) => {
         if (ply === current.ply) {
           drawReview();
           drawBoard();
@@ -596,6 +598,21 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     }
   }
 
+  function updateResultStats(event) {
+    const stats = event.detail;
+    if (!stats || stats.matchId !== match()?.matchId ||
+        (stats.startedAt != null && stats.startedAt !== match()?.startedAt)) return;
+    lastResultStats = stats;
+    if (resultDialog.open && result()?.matchId === stats.matchId) paintAnalytics();
+  }
+
+  function paintAnalytics() {
+    const data = match();
+    const stats = lastResultStats?.matchId === data?.matchId ? lastResultStats : undefined;
+    paintResultMoveStats(resultDialog.querySelector(".result-analytics"), stats,
+      Object.values(data?.state.history ?? {}).length);
+  }
+
   function drawResult() {
     const outcome = result();
     if (!outcome || outcome.final === false || outcome.result === "aborted" || shownResult === outcome.matchId || (displayedResults.has(outcome) && location.hash !== "#chess/result")) return;
@@ -605,15 +622,17 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const title = labels[outcome.result];
     resultDialog.querySelector("h2").textContent = title;
     resultDialog.querySelector("p").textContent = outcome.reason === title ? "" : outcome.reason;
-    const newOpponent = resultDialog.querySelector('[data-action="newOpponent"]');
-    if (newOpponent) newOpponent.hidden = match().mode !== "online";
-    resultDialog.querySelector('[data-action="rematch"]').hidden = legacyGuided(match());
+    const data = match();
+    const online = timedOnline(data);
+    const followup = resultDialog.querySelector(".result-followup");
+    followup.classList.toggle("result-online", online);
+    followup.querySelector('[data-action="newOpponent"]').hidden = !online;
+    const rematch = followup.querySelector('[data-action="rematch"]');
+    const puzzles = followup.querySelector('[data-action="backPuzzles"]');
+    followup.append(...(online ? [rematch, puzzles] : [puzzles, rematch]));
+    paintAnalytics();
     if (dialog.open) dialog.close();
     resultDialog.showModal();
-    if (hasLiveCoaching(match()) && grade) {
-      resultGrade.textContent = "Final move · " + grade.name;
-      resultGrade.hidden = false;
-    }
   }
 
   function drawStatus() {
@@ -955,10 +974,10 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     const actions = content.querySelector(".match-actions");
     const bot = /bot/i.test(data?.mode ?? "");
     const abort = !custom && !bot && data?.mode !== "guidedOnline" && !Object.values(data?.state.history ?? {}).some(move => move.color === data?.side);
-    const onlineFinished = data?.mode === "online";
-    actions.innerHTML = result() ? `${legacyGuided(data) ? "" : '<button class="primary" data-action="rematch">Rematch</button>'}
-      ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New game</button>' : ""}
-      ${review ? "" : (custom ? '<button data-action="review">Review</button>' : '<button data-action="review">Review</button><button data-action="backPuzzles">Back to puzzles</button>')}` :
+    const onlineFinished = timedOnline(data);
+    actions.innerHTML = result() ? `<button class="primary" data-action="rematch">Rematch</button>
+      ${onlineFinished && !session.queue && !queued ? '<button data-action="newOpponent">New Match</button>' : ""}
+      ${review ? "" : '<button data-action="review">Game Review</button><button data-action="backPuzzles">Back to Puzzles</button>'}` :
       active() ? `${data.guidedChallenge ? challengeControls(data) : ""}${bot ? `<button data-action="undo"${Object.values(data.state.history).some(move => move.color === data.side) ? "" : " disabled"}>Undo</button>
         <button data-action="reset"${resetting ? ' disabled aria-busy="true"' : ""}>${resetting ? "Resetting…" : "Reset game"}</button>` : ""}
         ${data.state.turn === data.side && data.state.claimReason ? '<button data-action="claim">Claim draw</button>' :
@@ -1077,13 +1096,25 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         drawHistory();
         content.querySelector('.match-actions [data-action="review"]')?.focus();
         break;
-      case "newOpponent":
-        if (!session.network || !result() || session.invite || creatingInvite || queued || session.queue) break;
+      case "newOpponent": {
+        const data = match();
+        if (!session.network || !result() || !timedOnline(data) || session.invite || creatingInvite || queued || session.queue) break;
+        const previousControl = `${data.baseSeconds / 60} | ${data.increment ?? 0}`;
+        const previousGroup = timeGroups.find(([, options]) => options.includes(previousControl))?.[0];
+        if (previousGroup) {
+          preferences.control = previousControl;
+          timeGroup = previousGroup;
+          onlineTimeSelected = true;
+        }
+        choosingGame = true;
+        showTimeControlPrompt = false;
+        afterResultPuzzles = false;
         resultDialog.close();
         queued = true;
         action("queue", { ...control(), newOpponent: true });
         drawControls();
         break;
+      }
       case "rematch":
         resultDialog.close();
         if (session.queue || queued) {
@@ -1296,6 +1327,8 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
         claiming = false;
       }
       if (newMatch) {
+        shownResult = undefined;
+        lastResultStats = undefined;
         if (data) afterResultPuzzles = false;
         resetting = false;
         reviewTools?.close();
@@ -1333,6 +1366,10 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
       onlineInfo = false;
     }
     if (kind === "leave") {
+      // The online server and the local Teacher worker can reuse numeric IDs.
+      lastMatch = undefined;
+      shownResult = undefined;
+      lastResultStats = undefined;
       choosingGame = false;
       timeGroup = undefined;
       showTimeControlPrompt = false;
@@ -1390,9 +1427,24 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
   drawPlayers();
   drawHistory();
   drawStatus();
+  content.addEventListener("result-move-stats", updateResultStats);
+  const stopReviewPrep = subscribeMatchReview((stats, ply) => {
+    if (stats.matchId !== match()?.matchId) return;
+    updateResultStats({ detail: stats });
+    if (!review?.preparation) return;
+    if (ply === review.ply) {
+      drawReview();
+      drawBoard();
+    } else if (ply === review.ply + 1) {
+      bestMove.update(review.positions[review.ply], variant, review.grades[ply]?.best, review.grades[ply]?.bestEval);
+    }
+  });
+  const savedStats = matchReviewPreparation.forResult(match()?.matchId)?.summary();
+  if (savedStats) updateResultStats({ detail: savedStats });
   drawResult();
   if (coaching(match()) && lastMoveCount) void goToHistory(lastMoveCount, { sound: false });
   return () => {
+    stopReviewPrep();
     notationTools?.close();
     notationTools = undefined;
     classifier.close();
@@ -1413,6 +1465,7 @@ export function renderMatch(content, { title, custom = false, idlePuzzles = fals
     cancelAnimationFrame(scrollFrame);
     clearInterval(clock);
     content.removeEventListener("click", click);
+    content.removeEventListener("result-move-stats", updateResultStats);
     content.removeEventListener("change", change);
   };
 }

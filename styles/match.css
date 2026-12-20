@@ -113,13 +113,14 @@
 
 .result-dialog {
   box-sizing: border-box;
-  inline-size: min(calc(100% - 2rem), 30rem);
+  inline-size: min(calc(100% - 1rem), 36rem);
   max-inline-size: none;
-  padding: clamp(1.25rem, 5vw, 2rem);
+  max-block-size: calc(100dvh - 1rem);
+  overflow-y: auto;
+  padding: clamp(.75rem, 4vw, 1.75rem);
 }
 .result-dialog h2 { font-size: clamp(1.4rem, 4vw, 1.8rem); }
 .result-dialog p { margin-block: .65rem 0; }
-.result-dialog .action-row { gap: var(--gap-stack); margin-block-start: 1.35rem; }
 
 .result-close { min-inline-size: 2.75rem; min-block-size: 2.75rem; font-size: 1.25rem; }
 
@@ -132,7 +133,6 @@
 
 
 .result-dialog h2 { color: var(--text); letter-spacing: -.02em; text-transform: none; }
-.result-dialog .action-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr)); }
 .move-list { scrollbar-gutter: stable; font-variant-numeric: tabular-nums; }
 .move-list li + li { border-block-start: 1px solid color-mix(in srgb, var(--stroke) 40%, transparent); }
 .match-notice:not(:empty) { border-inline-start: 3px solid var(--active-border); }
@@ -354,3 +354,31 @@
 }
 .custom-invite .custom-features label { justify-content: flex-start; }
 .custom-features input { flex: none; }
+
+/* Game results keep all grade columns aligned, even on a narrow phone. */
+.result-analytics { margin-block-start: 1rem; }
+.result-analytics-table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(.68rem, 2.35vw, .88rem);
+}
+.result-analytics-table thead tr > :first-child { inline-size: clamp(2.3rem, 8vw, 3.35rem); }
+.result-analytics-table :is(th, td) { padding: .28rem 0; }
+.result-analytics-table th[scope="row"] { color: var(--muted); text-align: start; }
+.result-analytics-table tbody tr { border-block-start: 1px solid var(--stroke); }
+.result-analytics-table .move-medal {
+  display: block;
+  inline-size: min(100%, 1.55rem);
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.result-dialog .result-analytics-status { font-size: .86rem; }
+.result-actions { display: grid; gap: var(--gap-control); margin-block-start: 1rem; }
+.result-actions button { min-block-size: 2.75rem; }
+.result-followup { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap-control); }
+.result-online [data-action="backPuzzles"] {
+  grid-column: 1 / -1;
+}

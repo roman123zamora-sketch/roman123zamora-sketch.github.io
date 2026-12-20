@@ -10,6 +10,7 @@ import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { createMoveClassification, createReviewLoader, describeGrade, prepareReviewGrades } from "../ui/move-classification.js";
 import { addAccountControls } from "../ui/account-view.js";
 import { drawMoveList } from "../ui/move-history.js";
+import { matchReviewCache } from "../ui/match-review-prep.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { createEvaluationBar } from "../ui/evaluation-bar.js";
 import { bestMoveButton, createBestMoveControl } from "../ui/review-best-move.js";
@@ -192,10 +193,12 @@ export default function profile(content, resetTabOrder, shared) {
       const match = replayContext(record);
       const intents = Object.values(record.moves).map((move, index) => ({ from: move.f, to: move.t, promotion: move.p, color: move.c ?? positions[index]?.turn }));
       if (disposed || canceled) return;
-      const grades = [];
+      const cache = !shared && matchReviewCache();
+      const grades = cache ? cache.load(record, intents) : [];
       loader.close();
       replay = showReplay(record, positions, grades, match);
       await prepareReviewGrades(worker, positions, intents, match, (_done, _total, ply) => {
+        if (cache && grades[ply]) cache.save(record, intents, ply, grades[ply]);
         if (replay.ply === ply) replay.refresh();
         else if (replay.ply + 1 === ply) replay.updateBest();
       }, { grades, focus: () => replay.ply, isCurrent: () => !disposed && replayTools === worker && Boolean(closeReplay) });
