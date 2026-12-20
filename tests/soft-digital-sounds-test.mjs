@@ -37,7 +37,7 @@ assert.ok(move.duration >= .04 && move.duration <= .07);
 assert.ok(capture.duration >= .04 && capture.duration <= .08);
 assert.ok(peak(capture.samples) / peak(move.samples) > .85);
 assert.ok(peak(capture.samples) / peak(move.samples) < 1.2);
-for (const cue of ["button", "clock", "grade-best-move", "wrong"]) assert.ok(peak(digitalSample(cue).samples) < peak(move.samples) / 2);
+for (const cue of ["button", "clock", "grade-best-move", "wrong"]) assert.ok(peak(digitalSample(cue).samples) < peak(move.samples) * .6);
 assert.notDeepEqual(digitalSample("move", 1).samples, move.samples);
 const url = digitalSampleUrl(move);
 try {
@@ -59,16 +59,20 @@ assert.equal(countContacts(capture), 2);
 assert.equal(countContacts(digitalSample("castle")), 2);
 const buzzer = digitalSample("illegal");
 assert.equal(countContacts(buzzer), 1);
-assert.ok(buzzer.duration >= .06 && buzzer.duration <= .10);
-assert.ok(peak(buzzer.samples) < peak(move.samples) / 2);
+assert.ok(buzzer.duration >= .09 && buzzer.duration <= .12);
+assert.ok(peak(buzzer.samples) < .15);
 assert.notDeepEqual(buzzer.samples, digitalSample("wrong").samples);
 assert.equal(countContacts(digitalSample("clock")), 3);
 // Fast double contact for a capture; longer gap for the two castling placements.
 const span = (sample, start, end) => peak(sample.samples.subarray(start * 48, end * 48));
-assert.ok(span(move, 0, 3) > .2 && span(move, 20, 44) < .015);
-assert.ok(span(capture, 0, 3) > .08 && span(capture, 16, 19) > .25);
+assert.ok(span(move, 0, 3) > .16 && span(move, 20, 44) < .015);
+assert.ok(peak(move.samples) <= .22 && peak(capture.samples) <= .235);
+assert.ok(span(move, 0, .25) < peak(move.samples) * .42);
+assert.ok(span(buzzer, 40, 70) > .09 && span(buzzer, 92, 99) > .09,
+  "Wrong-move buzzer should sustain before cutting off, not fade into a note");
+assert.ok(span(capture, 0, 3) > .07 && span(capture, 16, 19) > .20);
 assert.ok(span(digitalSample("castle"), 30, 48) < .015);
-assert.ok(span(digitalSample("castle"), 49, 52) > .18);
+assert.ok(span(digitalSample("castle"), 49, 52) > .14);
 const checkedCapture = boardSound({captured:true},{status:"check"});
 assert.ok(checkedCapture.accents[0][1] > capture.duration);
 assert.equal(countContacts(digitalSample(checkedCapture.name, 0, checkedCapture.accents)), 3);
@@ -113,6 +117,11 @@ const toneStrength = (cue, frequency, start, end) => {
   }
   return Math.hypot(sin,cos);
 };
+// A recognizable electrical buzz has audible harmonics at a steady pitch.
+for (const [start, end] of [[960, 2160], [2880, 4080]]) {
+  assert.ok(toneStrength("illegal", 346, start, end) > .36 * toneStrength("illegal", 173, start, end));
+  assert.ok(toneStrength("illegal", 173, start, end) > 4 * toneStrength("illegal", 270, start, end));
+}
 for (const [cue, start, end, pitch, other] of [
   ["mate",0,1300,988*4/3,988],["mate",2544,4100,988,988*4/3],
   ["setup",0,1300,988,988*4/3],["setup",2064,3470,988*4/3,988]

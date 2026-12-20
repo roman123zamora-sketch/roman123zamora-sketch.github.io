@@ -8,14 +8,14 @@ const checkPitch = signaturePitch * 1.5;
 const stoneContact = (pitch, level, milliseconds, weight, seed) =>
   ({ pitch, level, milliseconds, weight, seed });
 // A lighter piece lifts clear just before the shoulder of the capturing piece lands.
-const tap = stoneContact(1, .34, 44, .70, 874);
-const glancingContact = stoneContact(1.21, .14, 21, .23, 139);
-const captureContact = stoneContact(.92, .36, 48, .79, 516);
-const rookContact = stoneContact(.96, .27, 40, .59, 246);
+const tap = stoneContact(1, .213, 44, .70, 874);
+const glancingContact = stoneContact(1.16, .091, 21, .23, 139);
+const captureContact = stoneContact(.92, .227, 48, .79, 516);
+const rookContact = stoneContact(.96, .172, 40, .59, 246);
 const clockTick = tone(1940, .12, 17, 0, .22);
 const events = {
   move: [[0, tap]],
-  finalImpact: [[0, stoneContact(.87, .38, 47, .91, 570)]],
+  finalImpact: [[0, stoneContact(.87, .238, 47, .91, 570)]],
   capture: [[0, glancingContact], [.016, captureContact]],
   check: [[0, tone(checkPitch, .215, 32)]],
   castle: [[0, tap], [.049, rookContact]],
@@ -23,7 +23,7 @@ const events = {
   mate: [[0, tone(crestPitch, .20, 43, .045)], [.053, tone(signaturePitch, .175, 57)]],
   clock: [[0, clockTick], [.041, clockTick], [.082, clockTick]],
   lift: [[0, tone(680, .083, 31)]],
-  illegal: [[0, { buzzer: true, level: .157, milliseconds: 78 }]],
+  illegal: [[0, { buzzer: true, level: .14, milliseconds: 106 }]],
   wrong: [[0, tone(449, .12, 43, .08)]],
   button: [[0, tone(875, .10, 29, .06)]],
   "toggle-on": [[0, tone(1040, .105, 31)]],
@@ -55,11 +55,11 @@ function normalize(samples, peak, level) {
 
 function stonePulse({ pitch, level, milliseconds, weight, seed }, variant) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
-  // Separate the board's low knock from inharmonic resonances of a hard piece.
-  // Each mode damps independently so the contact stays dry rather than ringing.
+  // Felt under the base rounds off the impact; the short stone modes still
+  // color the contact without the bright edge of bare stone hitting the board.
   const modes = [
-    [418, weight * .37, 5.5], [1033, weight * .34, 4.2], [1817, .37, 3.1],
-    [2749, .32, 2.2], [3773, .23, 1.6], [5867, .13, .95]
+    [426, weight * .43, 4.8], [909, weight * .36, 4.0], [1579, .28, 2.7],
+    [2393, .14, 1.8], [3371, .065, 1.1], [4741, .026, .70]
   ].map(([frequency, amplitude, decay]) => ({
     step: 2 * Math.PI * frequency * pitch * tuning[variant] / sampleRate,
     amplitude, damping: 1000 / (decay * sampleRate)
@@ -67,12 +67,12 @@ function stonePulse({ pitch, level, milliseconds, weight, seed }, variant) {
   let peak = 0, lowPass = 0, floor = 0, noise = seed + variant * 193;
   for (let i = 1; i < samples.length - 1; i++) {
     noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
-    lowPass += .53 * (noise / 2147483648 - 1 - lowPass);
+    lowPass += .28 * (noise / 2147483648 - 1 - lowPass);
     floor += .11 * (lowPass - floor);
-    const grain = (lowPass - floor) * .51 * Math.exp(-i / 39);
+    const grain = (lowPass - floor) * .15 * Math.exp(-i / 44);
     const body = modes.reduce((sum, { step, amplitude, damping }, mode) =>
       sum + amplitude * Math.sin(step * i + mode * .71) * Math.exp(-damping * i), 0);
-    const attack = Math.sin(Math.PI / 2 * Math.min(1, i / 12)) ** 2;
+    const attack = Math.sin(Math.PI / 2 * Math.min(1, i / 40)) ** 2;
     const fade = Math.min(1, (samples.length - 1 - i) / 144);
     samples[i] = attack * fade * (body + grain);
     peak = Math.max(peak, Math.abs(samples[i]));
@@ -80,18 +80,22 @@ function stonePulse({ pitch, level, milliseconds, weight, seed }, variant) {
   return normalize(samples, peak, level);
 }
 
-// A restrained fail buzzer, not a piece strike or the puzzle feedback tone.
+// A steady, harmonically rich pulse with slight mains-like flutter, rather
+// than a falling note. The quick gate sounds like releasing a real buzzer.
 function buzzerPulse({ level, milliseconds }) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
-  const length = samples.length - 1;
+  const duration = (samples.length - 1) / sampleRate;
+  const harmonics = [.80, .50, .26, -.045, -.15, -.09, .065, .055, -.045];
   let peak = 0;
-  for (let i = 1; i < length; i++) {
-    const t = i / sampleRate, progress = i / length;
-    const phase = 2 * Math.PI * t * (280 - 39 * progress);
-    const envelope = Math.sin(Math.PI / 2 * Math.min(1, t / .005)) ** 2 *
-      Math.min(1, (1 - progress) * 2.5) ** 2;
-    samples[i] = envelope * (.66 * Math.sin(phase) + .32 * Math.sin(phase * 2) +
-      .29 * Math.sin(phase * 3) + .12 * Math.sin(phase * 5));
+  for (let i = 1; i < samples.length - 1; i++) {
+    const t = i / sampleRate;
+    const phase = 2 * Math.PI * 173 * t;
+    const envelope = Math.sin(Math.PI / 2 * Math.min(1, t / .003)) ** 2 *
+      Math.sin(Math.PI / 2 * Math.min(1, (duration - t) / .007)) ** 2;
+    const flutter = .86 + .14 * Math.cos(2 * Math.PI * 62 * t);
+    const signal = harmonics.reduce((sum, amplitude, n) =>
+      sum + amplitude * Math.sin(phase * (n + 1) + n * .2), 0);
+    samples[i] = envelope * flutter * signal;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   return normalize(samples, peak, level);
