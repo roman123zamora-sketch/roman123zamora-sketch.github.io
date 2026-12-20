@@ -58,6 +58,16 @@ try {
   await send("Page.enable");
   await send("Runtime.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 1366, height: 900, deviceScaleFactor: 1, mobile: false });
+  // Observe Web Audio playback from real board inputs, without replacing the audio engine.
+  await send("Page.addScriptToEvaluateOnNewDocument", { source: `
+    globalThis.qaAudio = [];
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      const result = start.apply(this, args);
+      if (this.buffer) globalThis.qaAudio.push(this.buffer.length);
+      return result;
+    };
+  ` });
   await send("Page.navigate", { url: origin + "/#chess/self" });
   await click("[data-guest]");
   await wait(has("e2", "p-white"));
@@ -74,10 +84,16 @@ try {
   assert.equal(await run(`(()=>{const r=document.querySelector(".drag-ghost").getBoundingClientRect(); return Math.abs(r.x+r.width/2-${to.x})<2 && Math.abs(r.y+r.height/2-${to.y})<2;})()`), true);
   await mouseUp(to);
   await wait(has("e4", "p-white"));
+  const soundFrames = name => run(`import("/game/soft-digital-sounds.js").then(m=>m.digitalSample(${JSON.stringify(name)}).samples.length)`);
+  const moveFrames = await soundFrames("move");
+  const captureFrames = await soundFrames("capture");
+  const illegalFrames = await soundFrames("illegal");
+  await wait(`qaAudio.includes(${moveFrames})`);
   await wait("!document.querySelector('.pointer-piece,[data-drag-over]')");
   assert.equal(await run("document.querySelectorAll('.move-history-entry').length"), 1);
 
   // Invalid drop returns to its square without committing a second move.
+  await run("qaAudio.length=0");
   const badFrom = await target(sq("e7")), badTo = await target(sq("a5"));
   await pointerIn(badFrom);
   await mouseDown(badFrom);
@@ -86,6 +102,7 @@ try {
   await mouseUp(badTo);
   await wait("!document.querySelector('.pointer-piece,[data-drag-over]')");
   assert.equal(await run(has("e7", "p-black")), true);
+  await wait(`qaAudio.includes(${illegalFrames})`);
   assert.equal(await run("document.querySelectorAll('.move-history-entry').length"), 1);
 
   // Keyboard remains independent of the drag's click suppression.
@@ -138,8 +155,26 @@ try {
   await mouseUp(settings);
   await wait(sel("#settings-dialog") + ".open");
   assert.equal(await run(sel("#settings") + ".hasAttribute('data-cursor-pressed')"), false);
+  await click('input[name="muted"]');
+  assert.equal(await run(sel("[data-test-sound]") + ".disabled"), true);
   await pressKey("Escape");
   await wait("!" + sel("#settings-dialog") + ".open");
+  await run("qaAudio.length=0");
+  await click(sq("d2"));
+  await click(sq("d4"));
+  await wait(has("d4", "p-white"));
+  assert.deepEqual(await run("qaAudio"), []);
+  await click("#settings");
+  await click('input[name="muted"]');
+  await click("[data-test-sound]");
+  await wait(`qaAudio.includes(${moveFrames})`);
+  await pressKey("Escape");
+  await wait("!" + sel("#settings-dialog") + ".open");
+  await run("qaAudio.length=0");
+  await click(sq("e5"));
+  await click(sq("d4"));
+  await wait(has("d4", "p-black"));
+  await wait(`qaAudio.includes(${captureFrames})`);
 
   // Palette pieces use the same responsive drag paint path.
   await click('.topbar nav a[href="#tools"]');
@@ -184,5 +219,5 @@ try {
   await mouseUp(landing);
   await wait("!document.querySelector('.pointer-piece,[data-drag-over]')");
   assert.deepEqual(errors, []);
-  console.log("Mouse drag, legal hover, invalid return, keyboard, touch tap/drag, cancel, reduced motion, button feedback, editor palette, Learn and Adaptive passed.");
+  console.log("Mouse drag, legal hover, invalid return, keyboard, touch tap/drag, cancel, reduced motion, button feedback, editor palette, Learn, Adaptive, and move/capture audio with mute passed.");
 } finally { socket.close(); }

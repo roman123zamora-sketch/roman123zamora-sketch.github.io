@@ -4,7 +4,7 @@ import { toolIcon } from "../ui/tool-art.js";
 import { createPositionTools } from "../game/position-tools.js";
 import { parsePgn } from "../game/game-notation.js";
 import { bindBoardDrag } from "../game/board-drag.js";
-import { action, playHistoryStepSound, playManualStepSound, playSound, session, subscribe } from "../game/session.js";
+import { action, playHistoryStepSound, playManualStepSound, playPositionMove, playSound, session, subscribe } from "../game/session.js";
 import { bindBoardAnnotations } from "../ui/board-annotations.js";
 import { addBoardFlip, bindHistoryWheel } from "../ui/board-controls.js";
 import { getTheme } from "../ui/board-themes.js";
@@ -230,7 +230,8 @@ export default function tools(content, { self = false } = {}) {
     draw();
     try {
       const next = { from: move.from, to: move.to, promotion: move.promotion };
-      const result = await worker.run("workbenchMove", { state: frames[ply].state, move: next });
+      const before = frames[ply].state;
+      const result = await worker.run("workbenchMove", { state: before, move: next });
       if (!result) throw new Error("Illegal move.");
       if (generation !== current) return;
       frames = [...frames, result];
@@ -238,7 +239,7 @@ export default function tools(content, { self = false } = {}) {
       if (self) saved.selfGame = selfGame = Object.values(result.legal).length ? { frames, ply } : undefined;
       status.textContent = frames[ply].state.status === "checkmate" ? "Checkmate." :
         ["draw", "stalemate"].includes(frames[ply].state.status) ? "Draw." : "";
-      playManualStepSound(move, false);
+      playPositionMove(result.move, before, result.state);
       draw();
       if (!dragged) glidePiece(slot, result.move);
       classify(true);

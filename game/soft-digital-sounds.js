@@ -1,26 +1,29 @@
-// Dry impacts layer a brief filtered transient over the short sine body.
+// Original stone-on-board impacts are synthesized locally; no audio assets are fetched.
 const sampleRate = 48000;
 const tone = (pitch, level, milliseconds, body = 0, texture = 0) => ({ pitch, level, milliseconds, body, texture });
 // The tail is the low note of the finish. The start inverts the same fourth.
 const signaturePitch = 988;
 const crestPitch = signaturePitch * 4 / 3;
 const checkPitch = signaturePitch * 1.5;
-const stamp = { edge: .32, echo: .30, tail: .15, delay: 6, tailLength: 19 };
-const boardContact = (pitch, level, length, body, texture) =>
-  ({ ...tone(pitch, level, length, body, texture), stamp });
-const tap = boardContact(745, .39, 45, .16, .60);
+const stoneContact = (pitch, level, milliseconds, weight, seed) =>
+  ({ pitch, level, milliseconds, weight, seed });
+// A lighter piece lifts clear just before the shoulder of the capturing piece lands.
+const tap = stoneContact(1, .34, 44, .70, 874);
+const glancingContact = stoneContact(1.21, .14, 21, .23, 139);
+const captureContact = stoneContact(.92, .36, 48, .79, 516);
+const rookContact = stoneContact(.96, .27, 40, .59, 246);
 const clockTick = tone(1940, .12, 17, 0, .22);
 const events = {
   move: [[0, tap]],
-  finalImpact: [[0, boardContact(638, .42, 47, .20, .85)]],
-  capture: [[0, boardContact(562, .41, 50, .23, .83)]],
+  finalImpact: [[0, stoneContact(.87, .38, 47, .91, 570)]],
+  capture: [[0, glancingContact], [.016, captureContact]],
   check: [[0, tone(checkPitch, .215, 32)]],
-  castle: [[0, tap], [.063, { ...tap, level: .285 }]],
+  castle: [[0, tap], [.049, rookContact]],
   promote: [[0, tone(signaturePitch, .16, 42, .075)], [.047, tone(checkPitch, .145, 51, .04)]],
   mate: [[0, tone(crestPitch, .20, 43, .045)], [.053, tone(signaturePitch, .175, 57)]],
   clock: [[0, clockTick], [.041, clockTick], [.082, clockTick]],
   lift: [[0, tone(680, .083, 31)]],
-  illegal: [[0, tone(608, .15, 28, .08)], [.029, tone(438, .11, 37)]],
+  illegal: [[0, { buzzer: true, level: .157, milliseconds: 78 }]],
   wrong: [[0, tone(449, .12, 43, .08)]],
   button: [[0, tone(875, .10, 29, .06)]],
   "toggle-on": [[0, tone(1040, .105, 31)]],
@@ -41,18 +44,70 @@ for (const [name, pitch] of Object.entries(badges)) {
 }
 
 export const digitalCueNames = Object.keys(events);
-const tuning = [1, .99, 1.012, .996];
+const tuning = [1, .983, 1.018, .992];
 const cache = new Map();
 
-function pulse({ pitch, level, milliseconds, body, texture, stamp }, variant) {
+function normalize(samples, peak, level) {
+  const gain = level / peak;
+  for (let i = 1; i < samples.length - 1; i++) samples[i] *= gain;
+  return samples;
+}
+
+function stonePulse({ pitch, level, milliseconds, weight, seed }, variant) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
-  const angular = 2 * Math.PI * pitch * tuning[variant] / sampleRate;
+  // Separate the board's low knock from inharmonic resonances of a hard piece.
+  // Each mode damps independently so the contact stays dry rather than ringing.
+  const modes = [
+    [418, weight * .37, 5.5], [1033, weight * .34, 4.2], [1817, .37, 3.1],
+    [2749, .32, 2.2], [3773, .23, 1.6], [5867, .13, .95]
+  ].map(([frequency, amplitude, decay]) => ({
+    step: 2 * Math.PI * frequency * pitch * tuning[variant] / sampleRate,
+    amplitude, damping: 1000 / (decay * sampleRate)
+  }));
+  let peak = 0, lowPass = 0, floor = 0, noise = seed + variant * 193;
+  for (let i = 1; i < samples.length - 1; i++) {
+    noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
+    lowPass += .53 * (noise / 2147483648 - 1 - lowPass);
+    floor += .11 * (lowPass - floor);
+    const grain = (lowPass - floor) * .51 * Math.exp(-i / 39);
+    const body = modes.reduce((sum, { step, amplitude, damping }, mode) =>
+      sum + amplitude * Math.sin(step * i + mode * .71) * Math.exp(-damping * i), 0);
+    const attack = Math.sin(Math.PI / 2 * Math.min(1, i / 12)) ** 2;
+    const fade = Math.min(1, (samples.length - 1 - i) / 144);
+    samples[i] = attack * fade * (body + grain);
+    peak = Math.max(peak, Math.abs(samples[i]));
+  }
+  return normalize(samples, peak, level);
+}
+
+// A restrained fail buzzer, not a piece strike or the puzzle feedback tone.
+function buzzerPulse({ level, milliseconds }) {
+  const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
+  const length = samples.length - 1;
+  let peak = 0;
+  for (let i = 1; i < length; i++) {
+    const t = i / sampleRate, progress = i / length;
+    const phase = 2 * Math.PI * t * (280 - 39 * progress);
+    const envelope = Math.sin(Math.PI / 2 * Math.min(1, t / .005)) ** 2 *
+      Math.min(1, (1 - progress) * 2.5) ** 2;
+    samples[i] = envelope * (.66 * Math.sin(phase) + .32 * Math.sin(phase * 2) +
+      .29 * Math.sin(phase * 3) + .12 * Math.sin(phase * 5));
+    peak = Math.max(peak, Math.abs(samples[i]));
+  }
+  return normalize(samples, peak, level);
+}
+
+function renderVoice(voice, variant) {
+  if (voice.buzzer) return buzzerPulse(voice);
+  if (voice.weight != null) return stonePulse(voice, variant);
+  return pulse(voice, variant);
+}
+
+function pulse({ pitch, level, milliseconds, body, texture }, variant) {
+  const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
+  const angular = 2 * Math.PI * pitch / sampleRate;
   const attackSamples = Math.round(sampleRate * (texture ? .00072 : .0015));
   const sustainSamples = samples.length - attackSamples - 1;
-  const echoOffset = Math.round(sampleRate * .0018);
-  const tailStart = stamp ? stamp.delay * sampleRate / 1000 : 0;
-  const tailSamples = stamp ? stamp.tailLength * sampleRate / 1000 : 1;
-  const tailAngular = 2 * Math.PI * signaturePitch / sampleRate;
   let peak = 0, seed = 46801 + pitch * 37 + variant, smoothed = 0, bodyNoise = 0;
   for (let i = 1; i < samples.length - 1; i++) {
     const attack = Math.sin(Math.PI / 2 * Math.min(1, i / attackSamples)) ** 2;
@@ -62,23 +117,14 @@ function pulse({ pitch, level, milliseconds, body, texture, stamp }, variant) {
     let impact = 0;
     if (texture && i < 288) {
       seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      smoothed += (stamp?.edge ?? .39) * (seed / 2147483648 - 1 - smoothed);
+      smoothed += .39 * (seed / 2147483648 - 1 - smoothed);
       bodyNoise += .085 * (smoothed - bodyNoise);
-      const secondary = i - echoOffset;
-      const echo = stamp && secondary > 0 && secondary < 98 ?
-        stamp.echo * Math.sin(Math.PI * secondary / 98) ** 2 : 0;
-      impact = (smoothed - bodyNoise * .8) * texture * attack * ((1 - i / 288) ** 3 + echo);
+      impact = (smoothed - bodyNoise * .8) * texture * attack * (1 - i / 288) ** 3;
     }
-    const tailTime = i - tailStart;
-    const tail = stamp && tailTime > 0 && tailTime < tailSamples ?
-      stamp.tail * Math.sin(tailAngular * tailTime) *
-        Math.min(1, tailTime / 68) ** 2 * (1 - tailTime / tailSamples) ** 2 : 0;
-    samples[i] = (Math.sin(angular * i) + upper) * envelope + impact + tail;
+    samples[i] = (Math.sin(angular * i) + upper) * envelope + impact;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
-  const gain = level / peak;
-  for (let i = 0; i < samples.length; i++) samples[i] *= gain;
-  return samples;
+  return normalize(samples, peak, level);
 }
 
 // The network can resend a committed snapshot during clock sync or reconnect.
@@ -123,7 +169,7 @@ export function boardSound(move, after, completion) {
   const mate = after?.status === "checkmate" && completion !== "solved";
   const name = mate && placement === "move" ? "finalImpact" : placement;
   const accents = [];
-  let next = name === "castle" ? .119 : name === "capture" ? .065 : .057;
+  let next = name === "castle" ? .104 : name === "capture" ? .074 : .055;
   if (move.promotion) {
     accents.push(["promote", next]);
     next += .098;
@@ -142,7 +188,7 @@ export function digitalSample(name, variation = 0, accents = []) {
   const key = JSON.stringify([name, variant, accents]);
   if (cache.has(key)) return cache.get(key);
   const layers = [[name, 0], ...accents].flatMap(([cue, delay]) => events[cue].map(([offset, voice]) =>
-    [Math.round((delay + offset) * sampleRate), pulse(voice, cue === name ? variant : 0)]));
+    [Math.round((delay + offset) * sampleRate), renderVoice(voice, cue === name ? variant : 0)]));
   const samples = new Float32Array(Math.max(...layers.map(([offset, voice]) => offset + voice.length)));
   for (const [offset, voice] of layers) {
     voice.forEach((value, index) => { samples[offset + index] += value; });

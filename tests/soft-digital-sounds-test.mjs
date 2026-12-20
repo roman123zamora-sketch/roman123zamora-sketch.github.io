@@ -45,7 +45,7 @@ try {
   assert.equal(wav.getUint32(24, true), move.sampleRate);
   assert.equal(wav.getUint32(40, true), move.samples.length * 2);
 } finally { URL.revokeObjectURL(url); }
-console.log("Soft Digital cue inventory, levels, fades, compound moves, and WAV fallback passed.");
+console.log("Marble board cues, levels, fades, compound moves, and WAV fallback passed.");
 
 const countContacts = sample => {
   const active = [];
@@ -55,12 +55,26 @@ const countContacts = sample => {
   return active.filter((time,index) => !index || time - active[index-1] > 288).length;
 };
 assert.equal(countContacts(move), 1);
-assert.equal(countContacts(capture), 1);
+assert.equal(countContacts(capture), 2);
 assert.equal(countContacts(digitalSample("castle")), 2);
+const buzzer = digitalSample("illegal");
+assert.equal(countContacts(buzzer), 1);
+assert.ok(buzzer.duration >= .06 && buzzer.duration <= .10);
+assert.ok(peak(buzzer.samples) < peak(move.samples) / 2);
+assert.notDeepEqual(buzzer.samples, digitalSample("wrong").samples);
 assert.equal(countContacts(digitalSample("clock")), 3);
+// Fast double contact for a capture; longer gap for the two castling placements.
+const span = (sample, start, end) => peak(sample.samples.subarray(start * 48, end * 48));
+assert.ok(span(move, 0, 3) > .2 && span(move, 20, 44) < .015);
+assert.ok(span(capture, 0, 3) > .08 && span(capture, 16, 19) > .25);
+assert.ok(span(digitalSample("castle"), 30, 48) < .015);
+assert.ok(span(digitalSample("castle"), 49, 52) > .18);
 const checkedCapture = boardSound({captured:true},{status:"check"});
 assert.ok(checkedCapture.accents[0][1] > capture.duration);
-assert.equal(countContacts(digitalSample(checkedCapture.name, 0, checkedCapture.accents)), 2);
+assert.equal(countContacts(digitalSample(checkedCapture.name, 0, checkedCapture.accents)), 3);
+const checkedSample = digitalSample(checkedCapture.name, 0, checkedCapture.accents);
+const checkStart = Math.round(checkedCapture.accents[0][1] * checkedSample.sampleRate);
+assert.deepEqual(checkedSample.samples.slice(checkStart), digitalSample("check").samples);
 const final = boardSound({}, {status:"checkmate",checkedColors:["b"]});
 assert.equal(final.name, "finalImpact");
 assert.deepEqual(final.accents.map(([name])=>name), ["mate"]);
