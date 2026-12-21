@@ -22,6 +22,7 @@ export function terminalScore(state, outcome, playerSide) {
   if ((outcome && outcome !== "*") || state?.terminal) return { kind: "ended", terminal: true };
 }
 
+const completedEval = score => score?.kind === "cp" && score.depth === 0 ? undefined : score;
 const orderedEntries = object => Object.entries(object ?? {}).sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
 
 function positionKey({ board, turn, halfmove, fullmove, analysis }) {
@@ -80,13 +81,13 @@ export function createEvaluationCalculator(createTools = createPositionTools) {
       publish(score);
       try {
         if (!score) {
-          score = await search(state, key, false, current);
+          score = completedEval(await search(state, key, false, current));
           remember(key, { score });
           if (current !== generation) return;
           if (score) publish(score);
         }
         if (!refined && !score?.terminal) {
-          const deeper = await search(state, key, true, current);
+          const deeper = completedEval(await search(state, key, true, current));
           if (deeper) {
             if (!score || deeper.terminal || (!score.terminal && (deeper.depth ?? 0) >= (score.depth ?? 0))) score = deeper;
             remember(key, { score, refined: !!deeper.terminal || score === deeper && (deeper.depth ?? 0) > 0 });
@@ -99,7 +100,7 @@ export function createEvaluationCalculator(createTools = createPositionTools) {
         if (previousState?.analysis && onChange) {
           const previousKey = positionKey(previousState);
           const saved = cache.get(previousKey);
-          const upgraded = saved?.refined ? undefined : await search(previousState, previousKey, true, current);
+          const upgraded = saved?.refined ? undefined : completedEval(await search(previousState, previousKey, true, current));
           const useUpgrade = upgraded && (!saved?.score || upgraded.terminal ||
             (upgraded.depth ?? 0) >= (saved.score.depth ?? 0));
           const previous = useUpgrade ? upgraded : saved?.score;

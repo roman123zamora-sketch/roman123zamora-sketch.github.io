@@ -206,7 +206,7 @@ export default function tools(content, { self = false } = {}) {
   function classify(sound) {
     grade = undefined;
     gradeLabel.textContent = "";
-    if (badges()) classifier.update(positions(), moves(), ply, defaultContext, { sound, live: mode !== "import" });
+    if (badges()) classifier.update(positions(), moves(), ply, defaultContext, { sound, live: false });
     else classifier.update([], [], 0, defaultContext);
   }
 

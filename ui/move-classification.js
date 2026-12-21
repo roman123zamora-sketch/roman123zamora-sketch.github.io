@@ -19,7 +19,7 @@ function gradeReport(move, report, previous, prior, book, practical = false) {
   const priorOdds = prior && !prior.provisional && (prior.depth == null || prior.depth >= 2) && previous && reviewOdds(prior, context(previous.color));
   const { badge, baseGrade, tags, odds, tricky } = assessMove({ ...report, move, tricky: practical ? report.tricky : undefined }, context(move.color), { book, prior: priorOdds });
   if (badge) return { grade: { name: badge, square: move.to, color: move.color }, baseGrade, tags, confidence: report.confidence ?? (report.provisional ? "provisional" : undefined), best: report.best, played: move, bestEval: report.bestScore, playedEval: report.playedScore,
-    odds: { ...odds, tricky, baseGrade, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
+    odds: { ...odds, tricky, baseGrade, enabledPin: badge === "Brilliant" ? report.enabledPin : undefined, mateReply: report.mateReply, avoidableMate: report.avoidableMate, materialError: report.materialError,
       unavoidableMate: report.unavoidableMate, missedMate: report.missedMate, provisional: report.provisional } };
 }
 
@@ -264,6 +264,10 @@ export function createMoveClassification(onGrade, onUnavailable = () => {}) {
 }
 
 export function describeGrade(name, odds) {
+  if (name === "Brilliant" && odds?.enabledPin) {
+    const { offer, pin } = odds.enabledPin;
+    return `Brilliant · Offers a piece on ${offer.to}. If taken, ${pin.from}–${pin.to} pins the queen to the king.`;
+  }
   if (name === "Tricky" && odds?.tricky) {
     const { kind, adequate, total } = odds.tricky;
     const danger = ({ mate: "Threatens checkmate", fork: "Sets up a fork", sacrifice: "Offers a tempting sacrifice" })[kind];

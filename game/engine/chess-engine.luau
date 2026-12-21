@@ -673,6 +673,30 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    explanation="A legal checkmate was available in one move."}
  end
  local best,details=reviewRoot(engine,state,deep,practice,live,refine,legal)
+ local shortlisted=false
+ -- A broad, full-window pass often stops before a quiet tactical reply.
+ -- Re-search the played move and the most promising alternatives *together*
+ -- at the same completed depth. Never compare a deep candidate to a
+ -- shallow best score or treat an unfinished iteration as evidence.
+ if refine and classification and not practice and not live and details and details.depth<5 and details.lines then
+  local ordered=table.clone(details.lines)
+  table.sort(ordered,function(a,b)
+   return a.score>b.score or (a.score==b.score and moveId(a.move)<moveId(b.move))
+  end)
+  local roots={candidate}
+  for _,line in ipairs(ordered) do
+   if moveId(line.move)~=moveId(candidate) then table.insert(roots,line.move) end
+   if #roots>=4 then break end
+  end
+  if #roots<#legal then
+   local found,checked=Bot.choose(engine,state,1000,{lines=true,variations=true,rootMoves=roots,depth=8,nodes=96000,timeMs=1550})
+   if found and checked and checked.lines and checked.depth>=3 and checked.depth>details.depth then
+    checked.nodes+=details.nodes
+    best,details=found,checked
+    shortlisted=true
+   end
+  end
+ end
  if not details or not details.lines then
   if not classification then return practice and not deep and {uncertain=true} or nil end
   details={depth=0,lines={},score=-MATE}
@@ -748,7 +772,13 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
    return weakest,reply
   end
   local loss,punishment=immediateLoss(candidate)
-  if punishment and loss<=original-280 then
+  -- A same-square exchange alone cannot prove the explanation when the
+  -- full search points to another defense or an off-square forcing move.
+  local defense=playedLine and playedLine[2]
+  local response=playedLine and playedLine[3]
+  if punishment and loss<=original-280 and
+     (punishment.to==candidate.to or (details.depth>=4 and defense and moveId(defense)==moveId(punishment)
+       and (not response or response.to==punishment.to))) then
    local alternative=immediateLoss(best)
    if alternative-loss>=280 then
     materialError={reply=punishment, points=original-loss}
@@ -790,6 +820,39 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  local explanation,motif,alternatives,labels,avoid,follow
  local possibleSacrifice=classification and details.depth>=2 and actual>=-20 and details.score-actual<=80 and
   (materialValue[string.sub(state.board[played.from] or "",2,2)] or 0)>=280
+ local enabledPin
+ local castled=candidate.special=="castleK" or candidate.special=="castleQ"
+ -- A quiet move can offer an *unmoved* piece. Verify this conservatively:
+ -- accepting must cost a real piece in the immediate exchange, and a
+ -- slider enabled by our move must then pin the capturer to its own king.
+ -- The pinned line is searched, not inferred from geometry alone.
+ local function pinsToKing(position,attacker,target)
+  local piece=position.board[attacker]
+  if not piece then return false end
+  local x,y=string.byte(attacker,1),tonumber(string.sub(attacker,2))
+  local tx,ty=string.byte(target,1),tonumber(string.sub(target,2))
+  local dx,dy=tx-x,ty-y
+  local diagonal=math.abs(dx)==math.abs(dy) and dx~=0
+  local straight=(dx==0)~=(dy==0)
+  local kind=string.sub(piece,2)
+  if not ((diagonal and (kind=="B" or kind=="Q")) or (straight and (kind=="R" or kind=="Q"))) then return false end
+  dx,dy=math.sign(dx),math.sign(dy)
+  local enemy=piece:sub(1,1)=="w" and "bK" or "wK"
+  x,y=x+dx,y+dy
+  while x>=97 and x<=104 and y>=1 and y<=8 do
+   local square=string.char(x)..tostring(y)
+   if x==tx and y==ty then break end
+   if position.board[square] then return false end
+   x,y=x+dx,y+dy
+  end
+  x,y=tx+dx,ty+dy
+  while x>=97 and x<=104 and y>=1 and y<=8 do
+   local occupant=position.board[string.char(x)..tostring(y)]
+   if occupant then return occupant==enemy end
+   x,y=x+dx,y+dy
+  end
+  return false
+ end
  if not live and (deep or practice or details.score-actual>=70) then
   local bestMaterial,mate,bestResponse,bestPosition=continuation(best)
   bestReply=bestResponse
@@ -895,14 +958,46 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
     end
    end
   end
-  if sacrificed then
+ end
+ if not sacrificed and classification and deep and not live and not practice and details.depth>=4
+     and actual>=35 and details.score-actual<=50 and not state.board[candidate.to] then
+  local child=engine.apply(state,candidate)
+  local enabled=castled and ((candidate.special=="castleK" and "f" or "d")..candidate.to:sub(2)) or candidate.to
+  local kind=string.sub(child.board[enabled] or "",2,2)
+  if kind=="R" or kind=="B" or kind=="Q" then
+   for _,accept in ipairs(engine.tacticalMoves(child)) do
+    local offered=child.board[accept.to]
+    if accept.to~=candidate.to and offered and (materialValue[offered:sub(2,2)] or 0)>=280
+        and child.board[accept.from]==child.turn.."Q" then
+     local accepted=engine.apply(child,accept)
+     if exchange(accepted,accept.to,4)<=original-280 then
+      for _,reply in ipairs(engine.legalMoves(accepted,enabled,state.turn)) do
+       if not accepted.board[reply.to] then
+        local pinned=engine.apply(accepted,reply,false)
+        if pinsToKing(pinned,reply.to,accept.to) then
+         local _,proof=Bot.choose(engine,accepted,1000,{rootMoves={reply},depth=4,nodes=10000,clock=function() return 0 end})
+         if proof and proof.depth>=3 and proof.score>=math.max(75,actual+25) then
+          sacrificed=true
+          enabledPin={offer=accept,pin=reply}
+          sacrificeReply=accept
+          break
+         end
+        end
+       end
+      end
+     end
+    end
+    if sacrificed then break end
+   end
+  end
+ end
+ if sacrificed then
    for _,line in ipairs(details.lines) do
     local alternative=line.move
     if line.score>=155 and moveId(alternative)~=moveId(candidate) then
      if continuation(alternative)>=original-75 then simpleWin=true; break end
     end
    end
-  end
  end
  local function scoreFor(move,score)
   if classification then
@@ -978,11 +1073,11 @@ function Bot.reviewMove(engine,state,played,deep,classification,tacticalGrade,pr
  return {best=best,bestScore=scoreFor(best,details.score), depth=details.depth, nodes=details.nodes,
   provisional=details.depth==0, scoreBound=details.depth>0 and "exact" or nil,
   perspective=state.turn, confidence=details.depth>0 and "completed-iteration" or "provisional",
-  ranked=ranked,bestLine=bestLine,playedLine=playedLine,strongEvidence=strongEvidence,
+  ranked=ranked,bestLine=bestLine,playedLine=playedLine,strongEvidence=strongEvidence,shortlisted=shortlisted,castled=castled,
   playedScore=scoreFor(candidate,actual), secondScore=analysisScore(state,second,details.depth),
   materialError=materialError,skill=skill,avoid=avoid,uncertain=uncertain,labels=labels,motif=motif,explanation=explanation,alternatives=alternatives,
   reply=reply,threat=threat,after=replyBoard and engine.public(replyBoard),bestReply=bestReply,
-  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed,simpleWin=simpleWin,sacrificeReply=sacrificeReply}
+  playedGain=playedGain,bestGain=bestGain,tacticGain=tacticGain,playedTacticGain=playedTacticGain,playedTacticFollow=playedTacticFollow,bestFollow=bestFollow,brilliant=sacrificed,enabledPin=enabledPin,simpleWin=simpleWin,sacrificeReply=sacrificeReply}
 end
 
 function Bot.analyze(engine,state,refine)

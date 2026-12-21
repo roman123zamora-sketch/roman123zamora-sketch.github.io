@@ -51,8 +51,11 @@ for (const to of ["g7", "f8"]) assert.equal((await grade(queens, { from: "f7", t
 const choices = { best: { from: "a1", to: "a2" }, move: { from: "a1", to: "b1" } };
 assert.equal(assessMove({ ...choices, bestScore: draw, playedScore: draw, brilliant: true }, { side: "w" }).badge, "Brilliant");
 assert.equal(assessMove({ ...choices, bestScore: draw, playedScore: draw, brilliant: true, simpleWin: true }, { side: "w" }).badge, "Best Move");
-assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) }, { side: "w" },
+assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-30) }, { side: "w" },
   { book: true, prior: { best: { expected: .55 }, played: { expected: .25 } } }).badge, "Miss");
+assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) }, { side: "w" },
+  { prior: { best: { expected: .55 }, played: { expected: .25 } } }).badge, "Blunder",
+  "Missing a chance cannot promote an objectively disastrous move");
 assert.equal(assessMove({ ...choices, bestScore: cp(100), playedScore: cp(-100) }, { side: "w" },
   { book: true }).badge, "Blunder");
 const knightTrap = state({ a1: "wK", c3: "wN", h1: "wR", g1: "wR", f2: "wP", g2: "wP",

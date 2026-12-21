@@ -1,6 +1,6 @@
 import { gradeLoss, winningOdds } from "./winning-odds.js";
 
-export const reviewVersion = 6;
+export const reviewVersion = 7;
 export const sameMove = (a, b) => Boolean(a && b && a.from === b.from && a.to === b.to &&
   (a.promotion || null) === (b.promotion || null));
 
@@ -51,15 +51,21 @@ export async function analyzeReviewMove(tools, payload, cached) {
       report.forced || report.depth == null) return report;
   const { loss } = reviewOdds(report, { side: payload.state.turn });
   const nearCutoff = [2, 5, 10, 20].some(points => Math.abs(loss * 100 - points) < .75);
-  const stable = report.depth >= 3 && !nearCutoff && !report.brilliant && loss < .10;
-  if (report.depth >= 4 || stable) return report;
+  const stable = report.depth >= 3 && !nearCutoff && !report.brilliant && !report.materialError && !report.castled && loss < .10;
+  if (report.depth >= 5 || stable ||
+      (report.depth >= 4 && !nearCutoff && loss < .10 && !report.materialError && !report.castled)) return report;
   // Live play should not delay the next turn for an uncertain grade; full
   // review can retry with a larger budget. Exact tactical proofs are above.
-  if (payload.live) return report.depth < 2 || nearCutoff
+  if (payload.live) return report.depth < 2 || nearCutoff || (report.depth < 3 && loss >= .10)
     ? { ...report, provisional: true } : report;
   const refined = await tools.run("reviewMove", { ...payload, classification: true, deep: true, refine: true });
   const strongest = refined && (refined.depth ?? 0) >= report.depth ? refined : report;
-  return strongest.depth < 2 ? { ...strongest, provisional: true } : strongest;
+  const strongestLoss = reviewOdds(strongest, { side: payload.state.turn }).loss;
+  // Never publish a severe label based on an unfinished tactical horizon.
+  const shallowTactical = strongest.depth < 3 &&
+    (strongestLoss >= .10 || strongest.materialError || strongest.brilliant ||
+      [2, 5, 10, 20].some(points => Math.abs(strongestLoss * 100 - points) < .75));
+  return strongest.depth < 2 || shallowTactical ? { ...strongest, provisional: true } : strongest;
 }
 
 // A practical label must never change the underlying objective grade.
@@ -104,16 +110,16 @@ export function assessMove(report, context, { book = false, prior } = {}) {
     1 - prior.played.expected - before >= .10 && loss >= .10 &&
     played.expected <= before + .05;
   const outcome = score => score >= .80 ? 2 : score >= .46 ? 1 : 0;
-  const important = best && second && outcome(best.expected) > outcome(second.expected) &&
+  const important = (report.depth == null || report.depth >= 3) && best && second && outcome(best.expected) > outcome(second.expected) &&
     (gradeLoss(best, second) >= .12 || ideal.kind === "mate" || ideal.kind === "draw" ||
       best.expected >= .48 && second.expected < .40);
-  const brilliant = verified && !materialError && played && loss <= .02 && report.brilliant &&
+  const brilliant = verified && (report.depth == null || report.depth >= 3) && !materialError && played && loss <= .02 && report.brilliant &&
     played.expected >= .46 && !report.simpleWin;
   const tricky = ["Good", "Inaccuracy"].includes(quality) &&
     eligibleForTricky(report, report.move, context, book) &&
     ["mate", "fork", "sacrifice"].includes(report.tricky?.kind);
   const badge = immediate ? "Best Move" : report.avoidableMate ? "Blunder" :
-    report.forced || report.unavoidableMate ? "Forced Move" : miss ? "Miss" :
+    report.forced || report.unavoidableMate ? "Forced Move" : quality === "Blunder" ? "Blunder" : miss ? "Miss" :
       book && verified && !materialError && loss < .05 && !report.missedMate ? "Book Move" :
         brilliant ? "Brilliant" : isBest && important && !report.missedMate ? "Great" : tricky ? "Tricky" : quality;
   return { badge, baseGrade: quality === "Bad" ? "Mistake" : quality, tags, odds, verified, tricky: tricky ? report.tricky : undefined };

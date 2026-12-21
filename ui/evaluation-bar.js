@@ -49,6 +49,7 @@ export function createEvaluationBar(element) {
         rating: side === "w" ? oddsContext?.rating : oddsContext?.opponent,
         opponent: side === "w" ? oddsContext?.opponent : oddsContext?.rating
       });
+      if (!score?.terminal && Number.isInteger(score?.depth) && score.depth > 0) label.title += ` · Search depth: ${score.depth} half-moves`;
       if (odds) {
         const percent = value => Math.round(value * 100) + "%";
         label.title += ` · Model estimate: win ${percent(odds.win)}, draw ${percent(odds.draw)}, loss ${percent(odds.loss)}.`;
