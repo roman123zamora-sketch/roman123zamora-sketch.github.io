@@ -58,19 +58,19 @@ assert.equal(countContacts(move), 1);
 assert.equal(countContacts(capture), 2);
 assert.equal(countContacts(digitalSample("castle")), 2);
 const buzzer = digitalSample("illegal");
-assert.equal(countContacts(buzzer), 1);
+assert.equal(countContacts(buzzer), 2);
 assert.ok(buzzer.duration >= .09 && buzzer.duration <= .12);
 assert.ok(peak(buzzer.samples) < .15);
 assert.notDeepEqual(buzzer.samples, digitalSample("wrong").samples);
 assert.equal(countContacts(digitalSample("clock")), 3);
 // Fast double contact for a capture; longer gap for the two castling placements.
 const span = (sample, start, end) => peak(sample.samples.subarray(start * 48, end * 48));
-assert.ok(span(move, 0, 3) > .16 && span(move, 20, 44) < .015);
+assert.ok(span(move, 0, 3) > .14 && span(move, 20, 44) < .015);
 assert.ok(peak(move.samples) <= .22 && peak(capture.samples) <= .235);
 assert.ok(span(move, 0, .25) < peak(move.samples) * .42);
-assert.ok(span(buzzer, 40, 70) > .09 && span(buzzer, 92, 99) > .09,
+assert.ok(span(buzzer, 35, 49) > .09 && span(buzzer, 57, 67) === 0 && span(buzzer, 82, 99) > .08,
   "Wrong-move buzzer should sustain before cutting off, not fade into a note");
-assert.ok(span(capture, 0, 3) > .07 && span(capture, 16, 19) > .20);
+assert.ok(span(capture, 0, 3) > .07 && span(capture, 17, 20) > .17);
 assert.ok(span(digitalSample("castle"), 30, 48) < .015);
 assert.ok(span(digitalSample("castle"), 49, 52) > .14);
 const checkedCapture = boardSound({captured:true},{status:"check"});
@@ -82,6 +82,9 @@ assert.deepEqual(checkedSample.samples.slice(checkStart), digitalSample("check")
 const final = boardSound({}, {status:"checkmate",checkedColors:["b"]});
 assert.equal(final.name, "finalImpact");
 assert.deepEqual(final.accents.map(([name])=>name), ["mate"]);
+const mated = {status:"checkmate", turn:"b"};
+assert.deepEqual(boardSound({}, mated, undefined, "w").accents.map(([name])=>name), ["mate-win"]);
+assert.deepEqual(boardSound({}, mated, undefined, "b").accents.map(([name])=>name), ["mate-loss"]);
 
 const tracker = createMatchSoundTracker();
 const match = (revision, terminal = false, startedAt = 42) => ({
@@ -118,11 +121,26 @@ const toneStrength = (cue, frequency, start, end) => {
   return Math.hypot(sin,cos);
 };
 // A recognizable electrical buzz has audible harmonics at a steady pitch.
-for (const [start, end] of [[960, 2160], [2880, 4080]]) {
-  assert.ok(toneStrength("illegal", 346, start, end) > .36 * toneStrength("illegal", 173, start, end));
-  assert.ok(toneStrength("illegal", 173, start, end) > 4 * toneStrength("illegal", 270, start, end));
+for (const [start, end] of [[960, 2160], [3456, 4704]]) {
+  assert.ok(toneStrength("illegal", 392, start, end) > .48 * toneStrength("illegal", 196, start, end));
+  assert.ok(toneStrength("illegal", 196, start, end) > 4 * toneStrength("illegal", 270, start, end));
 }
+// A sustained, clear lead pitch gives each ending its own contour.
 for (const [cue, start, end, pitch, other] of [
-  ["mate",0,1300,988*4/3,988],["mate",2544,4100,988,988*4/3],
-  ["setup",0,1300,988,988*4/3],["setup",2064,3470,988*4/3,988]
+  ["mate",0,1600,1174.66,587.33], ["mate",5600,7000,587.33,1174.66],
+  ["setup",0,1600,587.33,1174.66], ["win",6200,7600,1174.66,587.33],
+  ["loss",6000,7600,293.665,783.99], ["draw",4050,5900,391.995,783.99]
 ]) assert.ok(toneStrength(cue,pitch,start,end) > 2*toneStrength(cue,other,start,end), cue);
+
+const paletteSamples = digitalCueNames.map(name => digitalSample(name));
+assert.equal(new Set(paletteSamples.map(sample => sample.samples.join(","))).size, paletteSamples.length, "No two event waveforms should be identical");
+for (const { samples } of paletteSamples) {
+  const difference = peak(samples.map((value, index) => index ? value - samples[index - 1] : value));
+  assert.ok(difference < .12, "Avoid sample discontinuities");
+}
+const finished = createMatchSoundTracker();
+finished.state(match(1), [], false);
+assert.equal(finished.result(match(1), {matchId:"match-1",result:"win"}), "win");
+finished.state(match(1,false,43), [], false);
+assert.equal(finished.result(match(1,false,43), {matchId:"match-1",result:"loss"}), "loss");
+console.log("Distinct non-clipping cue palette, smooth envelopes, and electrical buzz timing passed.");

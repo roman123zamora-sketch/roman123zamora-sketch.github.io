@@ -166,7 +166,7 @@ function receive({ kind, data, requestId }, fromWorker = false) {
     }
     const moves = Object.values(data.state.history);
     const cue = matchSounds.state(data, moves, Boolean(prior && matchSoundKey(prior) === matchSoundKey(data)));
-    if (cue === "move") playBoardSound(moves.at(-1), data.state);
+    if (cue === "move") playBoardSound(moves.at(-1), data.state, undefined, data.side);
     else if (cue) playSound(cue);
     session.match = data;
     if (fromWorker && data.mode === "bot") {
@@ -664,8 +664,8 @@ export function playSound(name, { accents = [], level = 1 } = {}) {
   source.onended = () => playingSounds.delete(source);
 }
 
-function playBoardSound(move, after, completion) {
-  const { name, accents } = boardSound(move, after, completion);
+function playBoardSound(move, after, completion, playerSide) {
+  const { name, accents } = boardSound(move, after, completion, playerSide);
   playSound(name, { accents });
 }
 

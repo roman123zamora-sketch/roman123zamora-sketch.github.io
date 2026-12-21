@@ -1,46 +1,54 @@
 // Original stone-on-board impacts are synthesized locally; no audio assets are fetched.
 const sampleRate = 48000;
-const tone = (pitch, level, milliseconds, body = 0, texture = 0) => ({ pitch, level, milliseconds, body, texture });
-// The tail is the low note of the finish. The start inverts the same fourth.
-const signaturePitch = 988;
-const crestPitch = signaturePitch * 4 / 3;
-const checkPitch = signaturePitch * 1.5;
-const stoneContact = (pitch, level, milliseconds, weight, seed) =>
-  ({ pitch, level, milliseconds, weight, seed });
-// A lighter piece lifts clear just before the shoulder of the capturing piece lands.
-const tap = stoneContact(1, .213, 44, .70, 874);
-const glancingContact = stoneContact(1.16, .091, 21, .23, 139);
-const captureContact = stoneContact(.92, .227, 48, .79, 516);
-const rookContact = stoneContact(.96, .172, 40, .59, 246);
-const clockTick = tone(1940, .12, 17, 0, .22);
+// Four pitches give the interface, match, and feedback tones a common voice
+// without making every action sound like the same beep.
+const tonic = 587.33;
+const third = 698.46;
+const fourth = 783.99;
+const fifth = 880;
+const octave = 1174.66;
+const tone = (pitch, level, milliseconds, attack = 3.0, color = .12) =>
+  ({ pitch, level, milliseconds, attack, color });
+const stoneContact = (pitch, level, milliseconds, weight) => ({ pitch, level, milliseconds, weight });
+const tap = stoneContact(1, .186, 44, .70);
+const glancingContact = stoneContact(1.10, .076, 21, .22);
+const captureContact = stoneContact(.92, .199, 48, .85);
+const rookContact = stoneContact(.87, .163, 42, .55);
+const clockTick = tone(1421, .071, 20, 1.5, .21);
 const events = {
   move: [[0, tap]],
-  finalImpact: [[0, stoneContact(.87, .238, 47, .91, 570)]],
-  capture: [[0, glancingContact], [.016, captureContact]],
-  check: [[0, tone(checkPitch, .215, 32)]],
+  finalImpact: [[0, stoneContact(.82, .215, 51, 1)]],
+  capture: [[0, glancingContact], [.017, captureContact]],
+  check: [[0, tone(1110, .139, 47, 1.8, .23)]],
   castle: [[0, tap], [.049, rookContact]],
-  promote: [[0, tone(signaturePitch, .16, 42, .075)], [.047, tone(checkPitch, .145, 51, .04)]],
-  mate: [[0, tone(crestPitch, .20, 43, .045)], [.053, tone(signaturePitch, .175, 57)]],
-  clock: [[0, clockTick], [.041, clockTick], [.082, clockTick]],
-  lift: [[0, tone(680, .083, 31)]],
-  illegal: [[0, { buzzer: true, level: .14, milliseconds: 106 }]],
-  wrong: [[0, tone(449, .12, 43, .08)]],
-  button: [[0, tone(875, .10, 29, .06)]],
-  "toggle-on": [[0, tone(1040, .105, 31)]],
-  "toggle-off": [[0, tone(680, .10, 31)]],
-  open: [[0, tone(720, .09, 31)], [.032, tone(915, .065, 32)]],
-  close: [[0, tone(605, .10, 37)]],
-  setup: [[0, tone(signaturePitch, .13, 34)], [.043, tone(crestPitch, .115, 39)]],
-  ending: [[0, tone(590, .17, 44)], [.052, tone(450, .13, 57)]],
-  draw: [[0, tone(555, .14, 45)], [.052, tone(518, .11, 52)]],
-  solved: [[0, tone(signaturePitch * .8, .135, 37)], [.048, tone(signaturePitch, .105, 45)]]
+  promote: [[0, tone(fourth, .116, 62)], [.035, tone(octave, .097, 76, 4)]],
+  mate: [[0, tone(octave, .145, 73, 2.8, .17)], [.048, tone(fourth, .126, 94, 4)], [.087, tone(tonic, .110, 99, 5)]],
+  "mate-win": [[0, tone(octave, .143, 58, 2.8, .17)], [.042, tone(fifth, .112, 65)], [.084, tone(octave * 1.5, .101, 91, 5)]],
+  "mate-loss": [[0, tone(octave, .139, 58, 2.8, .17)], [.042, tone(third, .111, 72)], [.088, tone(tonic * .5, .104, 98, 5)]],
+  clock: [[0, clockTick], [.044, clockTick], [.088, clockTick]],
+  lift: [[0, tone(747, .063, 30, 6, .06)]],
+  illegal: [[0, { buzzer: true, level: .129, milliseconds: 111 }]],
+  wrong: [[0, tone(523.25, .073, 51, 4.4)], [.030, tone(440, .045, 59, 4.4)]],
+  button: [[0, tone(910, .062, 27, 1.7, .17)]],
+  "toggle-on": [[0, tone(fifth, .071, 40, 2.8, .19)]],
+  "toggle-off": [[0, tone(tonic, .067, 37, 2.1)]],
+  open: [[0, tone(tonic, .060, 44)], [.022, tone(fourth, .052, 52, 4.2)]],
+  close: [[0, tone(fourth, .050, 36)], [.020, tone(tonic, .060, 45, 4.0)]],
+  setup: [[0, tone(tonic, .105, 66)], [.045, tone(fourth, .100, 61)], [.085, tone(fifth, .078, 67)]],
+  ending: [[0, tone(third, .091, 64)], [.040, tone(tonic, .108, 80)]],
+  win: [[0, tone(tonic, .111, 59)], [.048, tone(fifth, .118, 68)], [.089, tone(octave, .102, 96, 4)]],
+  loss: [[0, tone(fourth, .108, 69)], [.042, tone(third, .082, 79)], [.084, tone(tonic * .5, .079, 101, 6)]],
+  draw: [[0, tone(fourth, .086, 67)], [.038, tone(fourth * .5, .098, 95, 5)]],
+  solved: [[0, tone(third, .106, 58)], [.041, tone(octave, .100, 72, 3.6, .17)]]
 };
 const badges = {
-  "forced-move": 515, "book-move": 635, blunder: 295, bad: 353, inaccuracy: 455,
-  good: 660, excellent: 761, "best-move": 874, brilliant: 1047, great: 940, tricky: 826, miss: 415
+  "forced-move": [tonic,.03], "book-move": [fourth,.04],
+  blunder: [329.63,.19,47], bad: [392,.16,44], inaccuracy: [466.16,.10,43],
+  good: [third,.08], excellent: [fifth,.10], "best-move": [octave,.17],
+  brilliant: [1396.91,.19,50], great: [1046.50,.14,43], tricky: [830.61,.22], miss: [415.30,.22,47]
 };
-for (const [name, pitch] of Object.entries(badges)) {
-  events["grade-" + name] = [[0, tone(pitch, .10, 36)]];
+for (const [name, [pitch, color, duration = 38]] of Object.entries(badges)) {
+  events["grade-" + name] = [[0, tone(pitch, .072, duration, 2.5, color)]];
 }
 
 export const digitalCueNames = Object.keys(events);
@@ -53,49 +61,44 @@ function normalize(samples, peak, level) {
   return samples;
 }
 
-function stonePulse({ pitch, level, milliseconds, weight, seed }, variant) {
+const ease = ratio => Math.sin(Math.PI / 2 * Math.max(0, Math.min(1, ratio))) ** 2;
+
+function stonePulse({ pitch, level, milliseconds, weight }, variant) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
-  // Felt under the base rounds off the impact; the short stone modes still
-  // color the contact without the bright edge of bare stone hitting the board.
+  // Model two physical parts: the felt-backed board's low response and
+  // shorter, inharmonic stone modes. No broadband/random excitation.
   const modes = [
-    [426, weight * .43, 4.8], [909, weight * .36, 4.0], [1579, .28, 2.7],
-    [2393, .14, 1.8], [3371, .065, 1.1], [4741, .026, .70]
-  ].map(([frequency, amplitude, decay]) => ({
-    step: 2 * Math.PI * frequency * pitch * tuning[variant] / sampleRate,
-    amplitude, damping: 1000 / (decay * sampleRate)
-  }));
-  let peak = 0, lowPass = 0, floor = 0, noise = seed + variant * 193;
+    [278, .37 * weight, 5.2, 1.5], [489, .53 * weight, 4.4, 1.0],
+    [831, .35, 3.9, .71], [1559, .24, 2.6, .40],
+    [2367, .097, 1.55, .28], [3761, .030, .81, .23]
+  ];
+  let peak = 0;
   for (let i = 1; i < samples.length - 1; i++) {
-    noise = (Math.imul(noise, 1664525) + 1013904223) >>> 0;
-    lowPass += .28 * (noise / 2147483648 - 1 - lowPass);
-    floor += .11 * (lowPass - floor);
-    const grain = (lowPass - floor) * .15 * Math.exp(-i / 44);
-    const body = modes.reduce((sum, { step, amplitude, damping }, mode) =>
-      sum + amplitude * Math.sin(step * i + mode * .71) * Math.exp(-damping * i), 0);
-    const attack = Math.sin(Math.PI / 2 * Math.min(1, i / 40)) ** 2;
-    const fade = Math.min(1, (samples.length - 1 - i) / 144);
-    samples[i] = attack * fade * (body + grain);
+    const ms = i * 1000 / sampleRate;
+    let body = 0;
+    for (const [frequency, amplitude, decay, rise] of modes) {
+      const phase = 2 * Math.PI * frequency * pitch * tuning[variant] * ms / 1000;
+      body += ease(ms / rise) * amplitude * Math.sin(phase) * Math.exp(-ms / decay);
+    }
+    samples[i] = ease(ms / .48) * ease((milliseconds - ms) / 5) * body;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   return normalize(samples, peak, level);
 }
 
-// A steady, harmonically rich pulse with slight mains-like flutter, rather
-// than a falling note. The quick gate sounds like releasing a real buzzer.
+// A clipped electrical reed has a stationary harmonic pattern, a brief pause,
+// and a hard stop. Shaped edges remove clicks without making it sound fuzzy.
 function buzzerPulse({ level, milliseconds }) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
-  const duration = (samples.length - 1) / sampleRate;
-  const harmonics = [.80, .50, .26, -.045, -.15, -.09, .065, .055, -.045];
   let peak = 0;
   for (let i = 1; i < samples.length - 1; i++) {
-    const t = i / sampleRate;
-    const phase = 2 * Math.PI * 173 * t;
-    const envelope = Math.sin(Math.PI / 2 * Math.min(1, t / .003)) ** 2 *
-      Math.sin(Math.PI / 2 * Math.min(1, (duration - t) / .007)) ** 2;
-    const flutter = .86 + .14 * Math.cos(2 * Math.PI * 62 * t);
-    const signal = harmonics.reduce((sum, amplitude, n) =>
-      sum + amplitude * Math.sin(phase * (n + 1) + n * .2), 0);
-    samples[i] = envelope * flutter * signal;
+    const ms = i * 1000 / sampleRate;
+    const phase = 2 * Math.PI * 196 * ms / 1000;
+    const first = ease(ms / 2.4) * ease((57 - ms) / 4);
+    const second = .82 * ease((ms - 67) / 2.4) * ease((milliseconds - ms) / 5);
+    const reed = .65 * Math.sin(phase) + .57 * Math.sin(phase * 2 + .35) +
+      .27 * Math.sin(phase * 3 + .72) - .14 * Math.sin(phase * 4) + .065 * Math.sin(phase * 6);
+    samples[i] = (first + second) * reed;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   return normalize(samples, peak, level);
@@ -104,28 +107,20 @@ function buzzerPulse({ level, milliseconds }) {
 function renderVoice(voice, variant) {
   if (voice.buzzer) return buzzerPulse(voice);
   if (voice.weight != null) return stonePulse(voice, variant);
-  return pulse(voice, variant);
+  return pulse(voice);
 }
 
-function pulse({ pitch, level, milliseconds, body, texture }, variant) {
+function pulse({ pitch, level, milliseconds, attack, color }) {
   const samples = new Float32Array(Math.round(sampleRate * milliseconds / 1000));
   const angular = 2 * Math.PI * pitch / sampleRate;
-  const attackSamples = Math.round(sampleRate * (texture ? .00072 : .0015));
-  const sustainSamples = samples.length - attackSamples - 1;
-  let peak = 0, seed = 46801 + pitch * 37 + variant, smoothed = 0, bodyNoise = 0;
+  let peak = 0;
   for (let i = 1; i < samples.length - 1; i++) {
-    const attack = Math.sin(Math.PI / 2 * Math.min(1, i / attackSamples)) ** 2;
-    const remaining = 1 - Math.max(0, i - attackSamples) / sustainSamples;
-    const envelope = attack * remaining ** 3;
-    const upper = body * Math.sin(2 * angular * i) * Math.exp(-i / (sampleRate * .005));
-    let impact = 0;
-    if (texture && i < 288) {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      smoothed += .39 * (seed / 2147483648 - 1 - smoothed);
-      bodyNoise += .085 * (smoothed - bodyNoise);
-      impact = (smoothed - bodyNoise * .8) * texture * attack * (1 - i / 288) ** 3;
-    }
-    samples[i] = (Math.sin(angular * i) + upper) * envelope + impact;
+    const ms = i * 1000 / sampleRate;
+    const envelope = ease(ms / attack) * Math.exp(-ms / (milliseconds * .34)) *
+      ease((milliseconds - ms) / (milliseconds * .38));
+    const phase = angular * i;
+    const overtones = color * (.78 * Math.sin(phase * 2) + .22 * Math.sin(phase * 3)) * Math.exp(-ms / 16);
+    samples[i] = (Math.sin(phase) + overtones) * envelope;
     peak = Math.max(peak, Math.abs(samples[i]));
   }
   return normalize(samples, peak, level);
@@ -158,7 +153,7 @@ export function createMatchSoundTracker() {
       const entry = games.get(matchSoundKey(match));
       if (!entry || entry.finished) return;
       entry.finished = true;
-      return result.result === "draw" ? "draw" : "ending";
+      return ["win", "loss", "draw"].includes(result.result) ? result.result : "ending";
     }
   };
 }
@@ -168,7 +163,7 @@ export function placementCue(move) {
   return move.captured || move.special === "enpassant" ? "capture" : "move";
 }
 
-export function boardSound(move, after, completion) {
+export function boardSound(move, after, completion, playerSide) {
   const placement = placementCue(move);
   const mate = after?.status === "checkmate" && completion !== "solved";
   const name = mate && placement === "move" ? "finalImpact" : placement;
@@ -176,10 +171,14 @@ export function boardSound(move, after, completion) {
   let next = name === "castle" ? .104 : name === "capture" ? .074 : .055;
   if (move.promotion) {
     accents.push(["promote", next]);
-    next += .098;
+    next += .113;
   }
   if (completion === "solved") accents.push(["solved", next + .018]);
-  else if (mate) accents.push(["mate", next + .024]);
+  else if (mate) {
+    const knownSides = ["w", "b"].includes(playerSide) && ["w", "b"].includes(after.turn);
+    const cue = knownSides ? (playerSide === after.turn ? "mate-loss" : "mate-win") : "mate";
+    accents.push([cue, next + .024]);
+  }
   else if (after?.status === "draw" || after?.status === "stalemate") accents.push(["draw", next + .018]);
   else if (after?.terminal) accents.push(["ending", next + .018]);
   else if (after?.status === "check" ||
@@ -204,7 +203,7 @@ export function digitalSample(name, variation = 0, accents = []) {
 
 export function preloadDigitalSounds() {
   for (let variation = 0; variation < tuning.length; variation++) digitalSample("move", variation);
-  for (const cue of ["capture", "castle", "check", "ending", "setup", "clock", "finalImpact", "mate", "promote"]) digitalSample(cue);
+  for (const cue of ["capture", "castle", "check", "ending", "setup", "clock", "finalImpact", "mate", "mate-win", "mate-loss", "win", "loss", "draw", "illegal", "promote"]) digitalSample(cue);
   for (const move of [{}, {captured:true}, {special:"castleK"}]) {
     const { name, accents } = boardSound(move, {status:"check"});
     digitalSample(name, 0, accents);
